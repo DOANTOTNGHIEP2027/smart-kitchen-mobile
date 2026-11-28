@@ -63,7 +63,7 @@ import 'app_localizations_vi.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,16 +86,16 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('vi'),
+    Locale('vi')
   ];
 
   /// Application name shown in the OS task switcher
@@ -427,11 +427,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Week {startDay}/{startMonth} – {endDay}/{endMonth}'**
   String mealPlanWeekRange(
-    int startDay,
-    int startMonth,
-    int endDay,
-    int endMonth,
-  );
+      int startDay, int startMonth, int endDay, int endMonth);
 
   /// No description provided for @mealPlanDaySchedule.
   ///
@@ -1368,11 +1364,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Need {required} · Have {available} · Short {shortfall} {unit}'**
   String cookingShortfallLine(
-    String required,
-    String available,
-    String shortfall,
-    String unit,
-  );
+      String required, String available, String shortfall, String unit);
 
   /// No description provided for @cookingShortfallNoDetail.
   ///
@@ -4506,6 +4498,36 @@ abstract class AppLocalizations {
   /// **'You need to be online and synced to edit or delete this item'**
   String get shoppingItemActionOffline;
 
+  /// No description provided for @shoppingClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get shoppingClearAll;
+
+  /// No description provided for @shoppingClearAllConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all unbought items?'**
+  String get shoppingClearAllConfirmTitle;
+
+  /// No description provided for @shoppingClearAllConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unbought items will be removed from this week\'s shopping list. Bought items are kept.'**
+  String shoppingClearAllConfirmMessage(int count);
+
+  /// No description provided for @shoppingClearAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {count} items'**
+  String shoppingClearAllDone(int count);
+
+  /// No description provided for @shoppingClearAllDoneSkippedAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {deleted} items. {skipped} meal-plan items can only be removed by the owner.'**
+  String shoppingClearAllDoneSkippedAuto(int deleted, int skipped);
+
   /// No description provided for @shoppingDeleteForbidden.
   ///
   /// In en, this message translates to:
@@ -7577,13 +7599,7 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Day {day}/{month}\n• Protein: {p} g\n• Carbs: {c} g\n• Fat: {f} g\nTotal: {total} g'**
   String insightsMacroTooltip(
-    int day,
-    int month,
-    String p,
-    String c,
-    String f,
-    String total,
-  );
+      int day, int month, String p, String c, String f, String total);
 
   /// No description provided for @mealPlanNoSlotsForDay.
   ///
@@ -7889,9 +7905,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }

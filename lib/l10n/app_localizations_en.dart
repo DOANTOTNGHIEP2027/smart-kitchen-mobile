@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -180,11 +179,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mealPlanWeekRange(
-    int startDay,
-    int startMonth,
-    int endDay,
-    int endMonth,
-  ) {
+      int startDay, int startMonth, int endDay, int endMonth) {
     return 'Week $startDay/$startMonth – $endDay/$endMonth';
   }
 
@@ -689,11 +684,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cookingShortfallLine(
-    String required,
-    String available,
-    String shortfall,
-    String unit,
-  ) {
+      String required, String available, String shortfall, String unit) {
     return 'Need $required · Have $available · Short $shortfall $unit';
   }
 
@@ -2504,6 +2495,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shoppingItemActionOffline =>
       'You need to be online and synced to edit or delete this item';
+
+  @override
+  String get shoppingClearAll => 'Clear all';
+
+  @override
+  String get shoppingClearAllConfirmTitle => 'Clear all unbought items?';
+
+  @override
+  String shoppingClearAllConfirmMessage(int count) {
+    return '$count unbought items will be removed from this week\'s shopping list. Bought items are kept.';
+  }
+
+  @override
+  String shoppingClearAllDone(int count) {
+    return 'Removed $count items';
+  }
+
+  @override
+  String shoppingClearAllDoneSkippedAuto(int deleted, int skipped) {
+    return 'Removed $deleted items. $skipped meal-plan items can only be removed by the owner.';
+  }
 
   @override
   String get shoppingDeleteForbidden =>
@@ -4338,13 +4350,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightsMacroTooltip(
-    int day,
-    int month,
-    String p,
-    String c,
-    String f,
-    String total,
-  ) {
+      int day, int month, String p, String c, String f, String total) {
     return 'Day $day/$month\n• Protein: $p g\n• Carbs: $c g\n• Fat: $f g\nTotal: $total g';
   }
 

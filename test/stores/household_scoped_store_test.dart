@@ -196,6 +196,8 @@ class _MirrorShoppingApi implements ShoppingApi {
   Future<ShoppingItem> update(String id, int version, String householdId, {required String name, required double quantity, required String unit}) => throw UnimplementedError();
   @override
   Future<void> delete(String id, int version) => throw UnimplementedError();
+  @override
+  Future<ShoppingClearResult> clearPending() => throw UnimplementedError();
   _MirrorShoppingApi(this.dao);
   final ShoppingDao dao;
   int listCalls = 0;

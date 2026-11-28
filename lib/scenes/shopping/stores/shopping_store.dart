@@ -298,6 +298,20 @@ class ShoppingStore with HouseholdScoped {
     }
   }
 
+  /// "Xoá tất cả" món chưa mua — ONLINE-ONLY như [remove]. Thành công thì
+  /// [sync] để dọn các row server đã xoá khỏi Drift.
+  Future<({ShoppingClearResult? result, ApiException? error})> clearPending() async {
+    final epoch = householdEpoch;
+    if (!await _online()) return (result: null, error: NetworkException());
+    try {
+      final result = await _api.clearPending();
+      if (!isStaleEpoch(epoch)) await sync();
+      return (result: result, error: null);
+    } on ApiException catch (e) {
+      return (result: null, error: e);
+    }
+  }
+
   /// Đọc thẳng Drift — [items] đi qua stream nên có thể trễ ngay sau [sync].
   Future<List<ShoppingItem>> snapshot() async {
     final householdId = _session.householdId;

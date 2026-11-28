@@ -31,6 +31,8 @@ class _FakeApi implements ShoppingApi {
   Future<ShoppingItem> update(String id, int version, String householdId, {required String name, required double quantity, required String unit}) => throw UnimplementedError();
   @override
   Future<void> delete(String id, int version) => throw UnimplementedError();
+  @override
+  Future<ShoppingClearResult> clearPending() => throw UnimplementedError();
   List<ShoppingItem> serverItems = <ShoppingItem>[];
   final Map<String, ApiException> toggleErrors = <String, ApiException>{};
   final List<String> toggled = <String>[];

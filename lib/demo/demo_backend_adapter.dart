@@ -670,6 +670,9 @@ class DemoBackendAdapter implements HttpClientAdapter {
     if (path == '/api/v1/shopping/items' && method == 'POST') {
       return _createShoppingItem(body);
     }
+    if (path == '/api/v1/shopping/items' && method == 'DELETE') {
+      return _clearPendingShopping();
+    }
     if (path == '/api/v1/shopping/checkout/preview' && method == 'GET') {
       return _checkoutPreview();
     }
@@ -2226,6 +2229,16 @@ class DemoBackendAdapter implements HttpClientAdapter {
     };
     _shoppingItems[index] = updated;
     return _ok(200, updated);
+  }
+
+  /// `DELETE /shopping/items` — xoá mọi món chưa mua (demo là OWNER).
+  ResponseBody _clearPendingShopping() {
+    final before = _shoppingItems.length;
+    _shoppingItems.removeWhere((item) => item['status'] == 'PENDING');
+    return _ok(200, <String, dynamic>{
+      'deletedCount': before - _shoppingItems.length,
+      'skippedAutoCount': 0,
+    });
   }
 
   ResponseBody _deleteShoppingItem(String id) {
