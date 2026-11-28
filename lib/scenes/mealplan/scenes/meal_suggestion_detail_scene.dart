@@ -3,12 +3,15 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:get/get.dart';
 
 import '../../../constants/app_colors.dart';
+import '../../../constants/app_colors_extension.dart';
 import '../../../constants/app_dimens.dart';
+import '../../../domain/shared/blocked_reason.dart';
 import '../../../utils/l10n_x.dart';
 import '../../../utils/api_error_l10n.dart';
 import '../../../widgets/app_scaffold.dart';
 import '../../../widgets/buttons/app_button.dart';
 import '../../../widgets/states/app_empty_view.dart';
+import '../domain/meal_suggestion.dart';
 import '../domain/shopping_list_sink.dart';
 import '../../recipe/domain/recipe.dart';
 import '../../recipe/scenes/recipe_list_scene.dart';
@@ -59,6 +62,22 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
     WidgetsBinding.instance.removeObserver(this);
     _store.dispose();
     super.dispose();
+  }
+
+  /// Món đang xem đã được báo "bị loại" qua toast — mỗi món chỉ báo 1 lần.
+  String? _notifiedBlockedKey;
+
+  /// Báo món bị loại bằng thông báo ứng dụng (toast) thay vì dòng chữ trên
+  /// màn; trả widget rỗng để đặt được trong danh sách con.
+  Widget _notifyBlocked(BuildContext context, MealSuggestion suggestion) {
+    final key = suggestion.id ?? suggestion.recipeId;
+    if (key != _notifiedBlockedKey) {
+      _notifiedBlockedKey = key;
+      AppToast.show(context.l10n.planningCandidateBlocked(
+          displayBlockedReason(suggestion.blockedReason) ??
+              context.l10n.planningCandidateBlockedUnknown));
+    }
+    return const SizedBox.shrink();
   }
 
   @override
@@ -135,13 +154,10 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
                   ),
                 ],
                 if (suggestion != null) ...[
-                  if (suggestion.isBlocked)
-                    Text(
-                        context.l10n.planningCandidateBlocked(
-                            suggestion.blockedReason ??
-                                context.l10n.planningCandidateBlockedUnknown),
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error)),
+                  // AllergenBanner (đỏ/vàng) đã nói lý do dị ứng — chỉ toast
+                  // khi banner ẩn, tránh báo trùng.
+                  if (suggestion.isBlocked && suggestion.isAllergenCleared)
+                    _notifyBlocked(context, suggestion),
                   GestureDetector(
                     onHorizontalDragEnd: (details) {
                       if (_store.actionStatus != SuggestionActionStatus.idle) {
@@ -153,48 +169,69 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
                     },
                     child: SuggestionCard(suggestion: suggestion),
                   ),
-                  _SuggestionPager(
-                    current: _store.index + 1,
-                    total: _store.suggestionCount,
-                    canGoPrevious: _store.hasPrevious &&
-                        _store.actionStatus == SuggestionActionStatus.idle,
-                    canGoNext: _store.hasNext &&
-                        _store.actionStatus == SuggestionActionStatus.idle,
-                    onPrevious: _store.viewPrevious,
-                    onNext: _store.viewNext,
-                  ),
-                ],
-                if (suggestion != null) ...[
-                  const SizedBox(height: AppDimens.sm),
-                  Row(children: [
-                    Expanded(
-                        child: AppButton(
-                      label: context.l10n.skip,
-                      variant: AppButtonVariant.text,
-                      onPressed:
-                          _store.actionStatus == SuggestionActionStatus.idle
-                              ? _store.rejectSuggestion
-                              : null,
-                    )),
-                    const SizedBox(width: AppDimens.sm),
-                    Expanded(
-                        child: AppButton(
-                      label: context.l10n.mealplanChooseDish,
-                      icon: Icons.check,
-                      isLoading: _store.actionStatus ==
-                          SuggestionActionStatus.accepting,
-                      onPressed: _store.canWrite && !suggestion.isBlocked
-                          ? () async {
-                              // Đồ thiếu đẩy khi "Hoàn thành thêm món" của bữa.
-                              final ok = await _store.acceptSuggestion();
-                              if (!ok || !context.mounted) return;
-                              Get.back<void>();
-                            }
-                          : null,
-                    )),
-                  ]),
                 ],
               ],
+            ),
+          );
+        }),
+        // Pager + "Bỏ qua"/"Chọn món" cố định ở đáy: không trôi theo độ dài card.
+        bottomNavigationBar: Observer(builder: (_) {
+          final suggestion = _store.currentSuggestion;
+          if (suggestion == null) return const SizedBox.shrink();
+          final idle = _store.actionStatus == SuggestionActionStatus.idle;
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              border: Border(top: BorderSide(color: context.appColors.border)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    AppDimens.md, AppDimens.sm, AppDimens.md, AppDimens.md),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _SuggestionPager(
+                      current: _store.index + 1,
+                      total: _store.suggestionCount,
+                      canGoPrevious: _store.hasPrevious && idle,
+                      canGoNext: _store.hasNext && idle,
+                      onPrevious: _store.viewPrevious,
+                      onNext: _store.viewNext,
+                    ),
+                    const SizedBox(height: AppDimens.sm),
+                    Row(children: [
+                      Expanded(
+                          child: AppButton(
+                        label: context.l10n.skip,
+                        variant: AppButtonVariant.outline,
+                        onPressed:
+                            _store.actionStatus == SuggestionActionStatus.idle
+                                ? _store.rejectSuggestion
+                                : null,
+                      )),
+                      const SizedBox(width: AppDimens.sm),
+                      Expanded(
+                          flex: 2,
+                          child: AppButton(
+                            label: context.l10n.mealplanChooseDish,
+                            icon: Icons.check,
+                            isLoading: _store.actionStatus ==
+                                SuggestionActionStatus.accepting,
+                            onPressed: _store.canWrite && !suggestion.isBlocked
+                                ? () async {
+                                    // Đồ thiếu đẩy khi "Hoàn thành thêm món" của bữa.
+                                    final ok = await _store.acceptSuggestion();
+                                    if (!ok || !context.mounted) return;
+                                    Get.back<void>();
+                                  }
+                                : null,
+                          )),
+                    ]),
+                  ],
+                ),
+              ),
             ),
           );
         }),
@@ -362,34 +399,41 @@ class _SuggestionPager extends StatelessWidget {
   final VoidCallback onNext;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(
-            horizontal: AppDimens.md, vertical: AppDimens.sm),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            _PagerButton(
-              icon: Icons.arrow_back_rounded,
-              enabled: canGoPrevious,
-              onPressed: onPrevious,
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppDimens.md),
-              child: Text(
-                '$current/$total',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w800,
+  Widget build(BuildContext context) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          _PagerButton(
+            icon: Icons.chevron_left_rounded,
+            enabled: canGoPrevious,
+            onPressed: onPrevious,
+          ),
+          Semantics(
+            label: '$current/$total',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                for (var i = 1; i <= total; i++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: i == current ? 18 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: i == current
+                          ? AppColors.primary
+                          : context.appColors.border,
+                      borderRadius: BorderRadius.circular(AppDimens.radiusPill),
                     ),
-              ),
+                  ),
+              ],
             ),
-            _PagerButton(
-              icon: Icons.arrow_forward_rounded,
-              enabled: canGoNext,
-              onPressed: onNext,
-            ),
-          ],
-        ),
+          ),
+          _PagerButton(
+            icon: Icons.chevron_right_rounded,
+            enabled: canGoNext,
+            onPressed: onNext,
+          ),
+        ],
       );
 }
 
@@ -405,13 +449,11 @@ class _PagerButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: enabled ? AppColors.primaryLight : AppColors.secondaryFill,
-        shape: const CircleBorder(),
-        child: IconButton(
-          onPressed: enabled ? onPressed : null,
-          icon: Icon(icon),
-          color: enabled ? AppColors.primaryDark : AppColors.textDisabled,
-        ),
+  Widget build(BuildContext context) => IconButton(
+        visualDensity: VisualDensity.compact,
+        onPressed: enabled ? onPressed : null,
+        icon: Icon(icon),
+        color: AppColors.primaryDark,
+        disabledColor: context.appColors.textDisabled,
       );
 }
