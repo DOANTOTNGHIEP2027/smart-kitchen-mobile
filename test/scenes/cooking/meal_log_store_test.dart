@@ -27,6 +27,7 @@ class FakeMealLogApi implements MealLogApi {
   Future<MealLogEntry> Function(String id, double? caloriesKcal)? onConfirm;
 
   Object? listLogsError;
+  String? lastListMemberId;
   Object? logMealError;
   Object? confirmError;
 
@@ -44,7 +45,9 @@ class FakeMealLogApi implements MealLogApi {
   Future<List<MealLogEntry>> listLogs({
     required DateTime from,
     required DateTime to,
+    String? memberId,
   }) async {
+    lastListMemberId = memberId;
     if (listLogsError != null) throw listLogsError!;
     if (onListLogs != null) return onListLogs!();
     throw UnimplementedError();
@@ -142,6 +145,12 @@ void main() {
   }
 
   group('loadToday reconciliation', () {
+    test('chỉ lấy log của chính người dùng (gửi memberId = self)', () async {
+      await seed(const <MealLogEntry>[]);
+
+      expect(api.lastListMemberId, 'self-actor');
+    });
+
     test('Fix HIGH-1: GET lỗi + previous Success → giữ TOÀN BỘ previous.data',
         () async {
       await seed([
