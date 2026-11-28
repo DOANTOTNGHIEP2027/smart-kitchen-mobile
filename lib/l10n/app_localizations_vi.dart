@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -177,7 +178,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String mealPlanWeekRange(
-      int startDay, int startMonth, int endDay, int endMonth) {
+    int startDay,
+    int startMonth,
+    int endDay,
+    int endMonth,
+  ) {
     return 'Tuần $startDay/$startMonth – $endDay/$endMonth';
   }
 
@@ -678,7 +683,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String cookingShortfallLine(
-      String required, String available, String shortfall, String unit) {
+    String required,
+    String available,
+    String shortfall,
+    String unit,
+  ) {
     return 'Cần $required · Có $available · Thiếu $shortfall $unit';
   }
 
@@ -4253,7 +4262,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String insightsMacroTooltip(
-      int day, int month, String p, String c, String f, String total) {
+    int day,
+    int month,
+    String p,
+    String c,
+    String f,
+    String total,
+  ) {
     return 'Ngày $day/$month\n• Đạm: $p g\n• Tinh bột: $c g\n• Béo: $f g\nTổng: $total g';
   }
 

@@ -11,9 +11,6 @@ import '../domain/assistant_models.dart';
 import '../stores/assistant_store.dart';
 import 'assistant_message_widgets.dart';
 
-/// Khung chat trợ lý dùng chung: luồng tin, trạng thái (offline/bận/quá
-/// nhanh), ô nhập. Sheet màn nấu và màn trợ lý toàn màn chỉ khác lời chào,
-/// chip gợi ý và cách xử lý chip bước (#204, FE design v2 S1–S5c, S8–S11).
 /// Nhãn tiến trình theo tên tool thật của AI (`turn.progress`,
 /// agent-assistant.md §4.1.6); chưa có tool hoặc tool lạ ⇒ "đang suy nghĩ".
 String assistantProgressText(BuildContext context, String? tool) {
@@ -28,6 +25,9 @@ String assistantProgressText(BuildContext context, String? tool) {
   };
 }
 
+/// Khung chat trợ lý dùng chung: luồng tin, trạng thái (offline/bận/quá
+/// nhanh), ô nhập. Sheet màn nấu và màn trợ lý toàn màn chỉ khác lời chào,
+/// chip gợi ý và cách xử lý chip bước (#204, FE design v2 S1–S5c, S8–S11).
 class AssistantChatView extends StatefulWidget {
   const AssistantChatView({
     super.key,
