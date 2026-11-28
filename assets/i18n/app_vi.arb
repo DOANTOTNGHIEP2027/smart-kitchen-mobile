@@ -276,7 +276,7 @@
   "cookingAssistHint": "Hỏi về bước này, thay nguyên liệu, đổi khẩu phần…",
   "cookingAssistGreeting": "Mình có thể giúp gì cho bước này?",
   "cookingAssistSend": "Gửi",
-  "cookingAssistSending": "đang trả lời…",
+  "assistantThinking": "Trợ lý đang suy nghĩ, bạn chờ chút nhé",
   "cookingAssistSlow": "Câu hỏi này cần thêm chút thời gian",
   "cookingAssistOffline": "Bạn đang offline — trợ lý cần mạng",
   "cookingAssistBusy": "Trợ lý đang bận, thử lại sau",

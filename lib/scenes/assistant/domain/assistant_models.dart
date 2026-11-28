@@ -200,6 +200,7 @@ class AssistantReply {
     this.recipeCards = const <RecipeCard>[],
     this.mealPlan = const <PlanSlot>[],
     this.actions = const <AssistantAction>[],
+    this.suggestedPrompts = const <String>[],
   });
 
   final String turnId;
@@ -226,6 +227,10 @@ class AssistantReply {
 
   /// Đề xuất chờ xác nhận, trạng thái theo BE lúc tải.
   final List<AssistantAction> actions;
+
+  /// Tối đa 3 câu hỏi gợi ý kèm câu từ chối của trợ lý nấu ăn (câu ngoài phạm
+  /// vi); chạm chip thì gửi đúng câu đó như một lượt mới.
+  final List<String> suggestedPrompts;
 }
 
 /// Trạng thái một lượt — từ POST messages, GET turns, hoặc sự kiện SSE.

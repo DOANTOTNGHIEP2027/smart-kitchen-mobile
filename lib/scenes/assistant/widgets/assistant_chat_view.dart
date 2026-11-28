@@ -14,6 +14,20 @@ import 'assistant_message_widgets.dart';
 /// Khung chat trợ lý dùng chung: luồng tin, trạng thái (offline/bận/quá
 /// nhanh), ô nhập. Sheet màn nấu và màn trợ lý toàn màn chỉ khác lời chào,
 /// chip gợi ý và cách xử lý chip bước (#204, FE design v2 S1–S5c, S8–S11).
+/// Nhãn tiến trình theo tên tool thật của AI (`turn.progress`,
+/// agent-assistant.md §4.1.6); chưa có tool hoặc tool lạ ⇒ "đang suy nghĩ".
+String assistantProgressText(BuildContext context, String? tool) {
+  final l10n = context.l10n;
+  return switch (tool) {
+    'assess_allergen_risk' => l10n.cookingAssistProgressAllergen,
+    'substitute_ingredient' => l10n.cookingAssistProgressSubstitute,
+    'scale_recipe' => l10n.cookingAssistProgressScale,
+    'get_recipe' || 'answer_step_question' => l10n.cookingAssistProgressStep,
+    'search_candidates' || 'compose_menu' => l10n.assistantProgressSearch,
+    _ => l10n.assistantThinking,
+  };
+}
+
 class AssistantChatView extends StatefulWidget {
   const AssistantChatView({
     super.key,
@@ -156,9 +170,8 @@ class _AssistantChatViewState extends State<AssistantChatView> {
       }
     }
     if (_assist.isSending) {
-      items.add(AssistantBubble(
-        text: progressText(context, _assist.progressTool),
-        mine: false,
+      items.add(AssistantThinkingBubble(
+        label: assistantProgressText(context, _assist.progressTool),
         footnote: _assist.isSlow ? l10n.cookingAssistSlow : null,
       ));
     }
@@ -174,20 +187,6 @@ class _AssistantChatViewState extends State<AssistantChatView> {
       if (notice != null) items.add(AssistantBubble(text: notice, mine: false));
     }
     return items;
-  }
-
-  /// Nhãn tiến trình theo tool AI đang chạy (`turn.progress`); tool lạ ⇒
-  /// "đang soạn…".
-  static String progressText(BuildContext context, String? tool) {
-    final l10n = context.l10n;
-    return switch (tool) {
-      'assess_allergen_risk' => l10n.cookingAssistProgressAllergen,
-      'kg_substitute' || 'kg_neighbors' => l10n.cookingAssistProgressSubstitute,
-      'scale_recipe' => l10n.cookingAssistProgressScale,
-      'step_qa' || 'get_recipe' => l10n.cookingAssistProgressStep,
-      'search_recipes' => l10n.assistantProgressSearch,
-      _ => l10n.cookingAssistSending,
-    };
   }
 
   Widget _buildStatus(BuildContext context) {

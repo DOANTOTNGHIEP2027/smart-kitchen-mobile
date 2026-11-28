@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -180,11 +179,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mealPlanWeekRange(
-    int startDay,
-    int startMonth,
-    int endDay,
-    int endMonth,
-  ) {
+      int startDay, int startMonth, int endDay, int endMonth) {
     return 'Week $startDay/$startMonth – $endDay/$endMonth';
   }
 
@@ -689,11 +684,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cookingShortfallLine(
-    String required,
-    String available,
-    String shortfall,
-    String unit,
-  ) {
+      String required, String available, String shortfall, String unit) {
     return 'Need $required · Have $available · Short $shortfall $unit';
   }
 
@@ -757,7 +748,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookingAssistSend => 'Send';
 
   @override
-  String get cookingAssistSending => 'answering…';
+  String get assistantThinking => 'The assistant is thinking, just a moment';
 
   @override
   String get cookingAssistSlow => 'This question needs a little more time';
@@ -4338,13 +4329,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightsMacroTooltip(
-    int day,
-    int month,
-    String p,
-    String c,
-    String f,
-    String total,
-  ) {
+      int day, int month, String p, String c, String f, String total) {
     return 'Day $day/$month\n• Protein: $p g\n• Carbs: $c g\n• Fat: $f g\nTotal: $total g';
   }
 
