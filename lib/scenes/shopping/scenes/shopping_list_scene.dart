@@ -27,6 +27,7 @@ import '../widgets/share_export_sheet.dart';
 import '../../../widgets/feedback/app_toast.dart';
 import '../../../utils/unit_label.dart';
 import '../widgets/shopping_item_actions.dart';
+import '../widgets/shopping_category_picker.dart';
 
 enum ShoppingFilter { all, pending, completed }
 
@@ -945,6 +946,15 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                                 ),
                               ),
                             ),
+                          if (item.category != null)
+                            Text(
+                              item.category!,
+                              key: ValueKey<String>('shopping-category-${item.id}'),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                              ),
+                            ),
                           // Có giá thì hiện; không giá thì KHÔNG nhắc gì (§9.4).
                           if (isCompleted && item.price != null)
                             Text(
@@ -1072,6 +1082,7 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
     final name = TextEditingController();
     final quantity = TextEditingController(text: '1');
     String unit = unitOptions.first.value;
+    String? category;
     // Lỗi bắt buộc của sheet — snackbar nằm sau sheet nên báo ngay dưới ô.
     String? nameError;
     String? quantityError;
@@ -1159,6 +1170,12 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                   if (v != null) setModalState(() => unit = v);
                 },
               ),
+              const SizedBox(height: AppDimens.sm),
+              ShoppingCategoryPicker(
+                groupKey: 'add-category',
+                value: category,
+                onChanged: (v) => setModalState(() => category = v),
+              ),
               const SizedBox(height: AppDimens.lg),
               FilledButton(
                 style: FilledButton.styleFrom(
@@ -1180,7 +1197,7 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                         : null;
                   });
                   if (nameError != null || quantityError != null) return;
-                  await store.add(text, qty!, unit);
+                  await store.add(text, qty!, unit, category: category);
                   if (context.mounted) Navigator.pop(bottomSheetContext);
                 },
                 child: Text(

@@ -2627,6 +2627,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingUnitLabel => 'Unit *';
 
   @override
+  String get shoppingCategoryOptionalLabel => 'Category (optional)';
+
+  @override
   String get shoppingNameRequired => 'Please enter an item name';
 
   @override

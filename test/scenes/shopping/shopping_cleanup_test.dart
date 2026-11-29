@@ -29,7 +29,7 @@ ShoppingItem item(String id, {ShoppingItemStatus status = ShoppingItemStatus.pen
 
 class _FakeApi implements ShoppingApi {
   @override
-  Future<ShoppingItem> update(String id, int version, String householdId, {required String name, required double quantity, required String unit}) => throw UnimplementedError();
+  Future<ShoppingItem> update(String id, int version, String householdId, {required String name, required double quantity, required String unit, bool setCategory = false, String? category}) => throw UnimplementedError();
   @override
   Future<void> delete(String id, int version) => throw UnimplementedError();
   @override

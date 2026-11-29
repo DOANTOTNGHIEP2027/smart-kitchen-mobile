@@ -2606,6 +2606,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get shoppingUnitLabel => 'Đơn vị *';
 
   @override
+  String get shoppingCategoryOptionalLabel => 'Phân loại (không bắt buộc)';
+
+  @override
   String get shoppingNameRequired => 'Vui lòng nhập tên món';
 
   @override

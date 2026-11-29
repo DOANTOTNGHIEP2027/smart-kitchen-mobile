@@ -21,7 +21,9 @@ abstract interface class ShoppingApi {
   Future<ShoppingItem> assign(String id, int version, String householdId, {required String? assigneeId});
 
   /// `PATCH /items/{id}` — sửa tên/số lượng/đơn vị; `quantity` + `unit` luôn đi cặp (OAS).
-  Future<ShoppingItem> update(String id, int version, String householdId, {required String name, required double quantity, required String unit});
+  /// `category` theo ngữ nghĩa có-key: [setCategory] `true` → gửi key (giá trị
+  /// hoặc `null` = xoá); `false` → không gửi key, BE giữ nguyên.
+  Future<ShoppingItem> update(String id, int version, String householdId, {required String name, required double quantity, required String unit, bool setCategory = false, String? category});
 
   /// `DELETE /items/{id}` — body `{version}` bắt buộc (OAS v2.0.0).
   Future<void> delete(String id, int version);
@@ -74,12 +76,14 @@ class ShoppingApiImpl implements ShoppingApi {
   });
 
   @override
-  Future<ShoppingItem> update(String id, int version, String householdId, {required String name, required double quantity, required String unit}) => _unwrap(() async {
+  Future<ShoppingItem> update(String id, int version, String householdId, {required String name, required double quantity, required String unit, bool setCategory = false, String? category}) => _unwrap(() async {
+    final trimmed = category?.trim();
     final response = await _client.dio.patch<Map<String, dynamic>>('/api/v1/shopping/items/$id', data: <String, dynamic>{
       'version': version,
       'name': name,
       'quantity': quantity,
       'unit': unit,
+      if (setCategory) 'category': trimmed == null || trimmed.isEmpty ? null : trimmed,
     });
     return shoppingItemFromJson(_data(response.data), householdId);
   });
