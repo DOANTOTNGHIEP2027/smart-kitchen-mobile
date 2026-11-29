@@ -10,6 +10,7 @@ import '../../../utils/l10n_x.dart';
 import '../../../utils/api_error_l10n.dart';
 import '../../../widgets/app_scaffold.dart';
 import '../../../widgets/buttons/app_button.dart';
+import '../../../widgets/feedback/app_toast.dart';
 import '../../../widgets/states/app_empty_view.dart';
 import '../domain/meal_suggestion.dart';
 import '../domain/shopping_list_sink.dart';

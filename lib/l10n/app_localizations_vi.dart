@@ -2533,6 +2533,21 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không tải được danh sách đi chợ — kiểm tra mạng rồi thử lại';
 
   @override
+  String get mealPlanAbsentAllergyTitle => 'Lưu ý dị ứng';
+
+  @override
+  String get mealPlanAbsentAllergyMessage =>
+      'Các món sau chứa chất gây dị ứng của người đã báo không ăn bữa này. Nếu họ vẫn ăn thì cần lưu ý:';
+
+  @override
+  String mealPlanAbsentAllergyLine(String dishes, String name) {
+    return '• $dishes — dị ứng của $name';
+  }
+
+  @override
+  String get mealPlanAbsentAllergyAck => 'Đã hiểu';
+
+  @override
   String get shoppingAddSheetTitle => 'Thêm món cần mua';
 
   @override
