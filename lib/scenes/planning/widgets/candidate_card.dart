@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
+import '../../../domain/shared/blocked_reason.dart';
 import '../../../utils/l10n_x.dart';
 import '../domain/meal_plan_candidate.dart';
 import 'soft_score_breakdown_panel.dart';
@@ -101,14 +102,12 @@ class _CandidateCardState extends State<CandidateCard> {
     final l10n = context.l10n;
     final c = widget.candidate;
     if (c.isBlocked) {
-      final reason = c.blockedReason?.trim();
       return _Pill(
         key: const ValueKey<String>('candidate-badge-blocked'),
         icon: Icons.block,
         text: l10n.planningCandidateBlocked(
-          reason == null || reason.isEmpty
-              ? l10n.planningCandidateBlockedUnknown
-              : reason,
+          displayBlockedReason(c.blockedReason) ??
+              l10n.planningCandidateBlockedUnknown,
         ),
         background: AppColors.errorSurface,
         foreground: AppColors.error,

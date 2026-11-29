@@ -3222,6 +3222,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Bars show advisory signal levels.';
 
   @override
+  String get mealplanWhySuggested => 'Why this dish';
+
+  @override
+  String mealplanNeedsMoreCount(int count) {
+    return 'To buy · $count items';
+  }
+
+  @override
+  String get mealplanMainIngredient => 'Main ingredient';
+
+  @override
   String get planningRepetitionContextHint =>
       'Repetition information reflects dishes assigned in the plan.';
 

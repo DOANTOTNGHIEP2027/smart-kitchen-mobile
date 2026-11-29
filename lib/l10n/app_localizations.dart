@@ -5716,6 +5716,24 @@ abstract class AppLocalizations {
   /// **'Bars show advisory signal levels.'**
   String get planningCandidateSignalsHint;
 
+  /// No description provided for @mealplanWhySuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this dish'**
+  String get mealplanWhySuggested;
+
+  /// No description provided for @mealplanNeedsMoreCount.
+  ///
+  /// In en, this message translates to:
+  /// **'To buy · {count} items'**
+  String mealplanNeedsMoreCount(int count);
+
+  /// No description provided for @mealplanMainIngredient.
+  ///
+  /// In en, this message translates to:
+  /// **'Main ingredient'**
+  String get mealplanMainIngredient;
+
   /// No description provided for @planningRepetitionContextHint.
   ///
   /// In en, this message translates to:

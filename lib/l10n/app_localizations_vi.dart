@@ -3184,6 +3184,17 @@ class AppLocalizationsVi extends AppLocalizations {
       'Các thanh thể hiện mức tín hiệu tham khảo.';
 
   @override
+  String get mealplanWhySuggested => 'Vì sao gợi ý';
+
+  @override
+  String mealplanNeedsMoreCount(int count) {
+    return 'Cần mua thêm · $count món';
+  }
+
+  @override
+  String get mealplanMainIngredient => 'Nguyên liệu chính';
+
+  @override
   String get planningRepetitionContextHint =>
       'Thông tin lặp món phản ánh các món đã gán trong kế hoạch.';
 

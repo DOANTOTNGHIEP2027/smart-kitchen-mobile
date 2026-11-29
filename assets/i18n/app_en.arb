@@ -1122,6 +1122,10 @@
   "planningRepetitionWindowHint": "Counts assigned dishes in the plan, including both the start and end dates.",
   "planningRepetitionRange": "From {start} to {end}",
   "planningCandidateSignalsHint": "Bars show advisory signal levels.",
+  "mealplanWhySuggested": "Why this dish",
+  "mealplanNeedsMoreCount": "To buy · {count} items",
+  "@mealplanNeedsMoreCount": {"placeholders": {"count": {"type": "int"}}},
+  "mealplanMainIngredient": "Main ingredient",
   "planningRepetitionContextHint": "Repetition information reflects dishes assigned in the plan.",
   "@planningRepetitionRange": {"placeholders": {"start": {"type": "String"}, "end": {"type": "String"}}},
 

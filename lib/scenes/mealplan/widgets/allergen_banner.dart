@@ -63,28 +63,28 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Không lề ngang: card/màn cha đã có padding (tránh lề chồng lề).
     return Container(
-      margin: const EdgeInsets.symmetric(
-          horizontal: AppDimens.md, vertical: AppDimens.sm),
       padding: const EdgeInsets.symmetric(
-          horizontal: AppDimens.md, vertical: AppDimens.sm),
+          horizontal: AppDimens.md - 4, vertical: AppDimens.sm + 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(AppDimens.radiusSm),
+        borderRadius: BorderRadius.circular(AppDimens.radiusMd),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Icon(icon, color: color, size: 20),
           const SizedBox(width: AppDimens.sm),
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w500,
-                fontSize: 13,
-              ),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w500,
+                    height: 1.45,
+                  ),
             ),
           ),
         ],

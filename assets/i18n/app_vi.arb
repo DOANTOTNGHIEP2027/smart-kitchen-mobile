@@ -980,6 +980,10 @@
   "planningRepetitionWindowHint": "Thống kê món đã gán trong kế hoạch; gồm cả ngày bắt đầu và ngày kết thúc.",
   "planningRepetitionRange": "Từ {start} đến {end}",
   "planningCandidateSignalsHint": "Các thanh thể hiện mức tín hiệu tham khảo.",
+  "mealplanWhySuggested": "Vì sao gợi ý",
+  "mealplanNeedsMoreCount": "Cần mua thêm · {count} món",
+  "@mealplanNeedsMoreCount": {"placeholders": {"count": {"type": "int"}}},
+  "mealplanMainIngredient": "Nguyên liệu chính",
   "planningRepetitionContextHint": "Thông tin lặp món phản ánh các món đã gán trong kế hoạch.",
 
   "commonConfirm": "Xác nhận",
