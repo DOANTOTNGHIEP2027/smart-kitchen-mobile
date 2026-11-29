@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:smart_kitchen_mobile/data/network/api_exception.dart';
 import 'package:smart_kitchen_mobile/routing/app_routes.dart';
+import 'package:smart_kitchen_mobile/scenes/receipt/data/receipt_mapper.dart';
 import 'package:smart_kitchen_mobile/scenes/receipt/domain/receipt_matched_item.dart';
 import 'package:smart_kitchen_mobile/scenes/receipt/domain/receipt_scan_result.dart';
 import 'package:smart_kitchen_mobile/scenes/receipt/domain/receipt_unmatched_item.dart';
@@ -190,6 +191,51 @@ void main() {
       expect(find.text(viL10n.receiptScanHint), findsOneWidget);
       expect(harness.store.status, ReceiptScanStatus.idle);
       expect(harness.store.canResend, isFalse);
+    });
+
+    testWidgets(
+        'chỉ có dòng thiếu số lượng/đơn vị → KHÔNG báo rỗng, hiện nhắc bổ sung',
+        (tester) async {
+      final result = ReceiptMapper.scanResultFromJson(<String, dynamic>{
+        'scanId': 'scan-incomplete',
+        'currency': 'VND',
+        'matchedItems': <dynamic>[],
+        'unmatchedItems': <dynamic>[
+          <String, dynamic>{
+            'itemId': 'u-9',
+            'rawName': 'HANG KHONG RO',
+            'quantity': null,
+            'unit': null,
+          },
+        ],
+      });
+      await harness.pumpResult(tester, result);
+
+      expect(find.text(viL10n.receiptEmpty), findsNothing);
+      expect(_key('receipt-unmatched-u-9'), findsOneWidget);
+      expect(_key('receipt-incomplete-hint'), findsOneWidget);
+      expect(find.text(viL10n.receiptIncompleteHint(1)), findsOneWidget);
+    });
+
+    testWidgets('AI đọc đủ số lượng/đơn vị (chỉ chưa chọn đơn vị, D9) → không nhắc',
+        (tester) async {
+      final result = ReceiptMapper.scanResultFromJson(<String, dynamic>{
+        'scanId': 'scan-complete',
+        'currency': 'VND',
+        'matchedItems': <dynamic>[],
+        'unmatchedItems': <dynamic>[
+          <String, dynamic>{
+            'itemId': 'u-10',
+            'rawName': 'SUA TUOI',
+            'quantity': 1,
+            'unit': 'hộp',
+          },
+        ],
+      });
+      await harness.pumpResult(tester, result);
+
+      expect(_key('receipt-unmatched-u-10'), findsOneWidget);
+      expect(_key('receipt-incomplete-hint'), findsNothing);
     });
   });
 
@@ -421,6 +467,53 @@ void main() {
         find.descendant(of: card, matching: find.text(viL10n.receiptUnitHint)),
         findsNothing,
       );
+    });
+
+    testWidgets(
+        'thiếu số lượng (AI không đọc được) → nút khoá; điền số + chọn đơn vị → bật',
+        (tester) async {
+      const noQty = ReceiptUnmatchedItem(
+        itemId: 'u-3',
+        name: 'Hàng lạ',
+        rawName: 'HANG LA',
+        rawQuantity: null,
+        rawUnit: null,
+      );
+      await harness.pumpResult(
+        tester,
+        _result(
+          matched: const <ReceiptMatchedItem>[],
+          unmatched: const <ReceiptUnmatchedItem>[noQty],
+        ),
+      );
+
+      VoidCallback? onPressed() => tester
+          .widget<ButtonStyleButton>(
+            find.descendant(
+              of: _key('receipt-unmatched-action-u-3'),
+              matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+            ),
+          )
+          .onPressed;
+
+      // Không có phần số lượng/đơn vị trên dòng hoá đơn.
+      expect(find.text(viL10n.receiptOnReceipt('HANG LA')), findsOneWidget);
+      expect(_key('receipt-incomplete-hint'), findsOneWidget);
+      expect(onPressed(), isNull);
+
+      await tester.enterText(_key('receipt-unmatched-qty-u-3'), '2');
+      await tester.pumpAndSettle();
+      expect(onPressed(), isNull); // còn thiếu đơn vị
+
+      await tester.tap(_key('receipt-unmatched-unit-u-3'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('cái / gói / hộp / chai / túi'));
+      await tester.pumpAndSettle();
+
+      expect(harness.store.unmatchedItems.single.quantity, 2);
+      expect(harness.store.unmatchedItems.single.unit, 'cái');
+      expect(onPressed(), isNotNull);
+      expect(_key('receipt-incomplete-hint'), findsNothing);
     });
 
     testWidgets('Thêm → đang thêm → "Đã thêm"; double-tap chỉ ghi 1 lần',

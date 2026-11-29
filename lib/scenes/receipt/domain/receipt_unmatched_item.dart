@@ -40,8 +40,9 @@ class ReceiptUnmatchedItem {
   /// BẮT ĐẦU null, phải chọn từ unitOptions (D9).
   final String? unit;
   final String rawName;
-  final double rawQuantity;
-  final String rawUnit;
+  /// null khi AI không đọc được — người dùng tự bổ sung.
+  final double? rawQuantity;
+  final String? rawUnit;
   final double? unitPrice;
   final double? totalPrice;
 

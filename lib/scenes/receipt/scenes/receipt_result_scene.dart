@@ -192,6 +192,15 @@ class _ReceiptResultSceneState extends State<ReceiptResultScene> {
             onPressed: store.isBulkAdding ? null : () => _addAll(context, store),
           ),
         ),
+      // Dòng AI không đọc được số lượng/đơn vị vẫn giữ — nhắc người dùng bổ sung.
+      if (store.unreadIncompleteCount > 0)
+        FeatureBanner(
+          key: const ValueKey<String>('receipt-incomplete-hint'),
+          message:
+              context.l10n.receiptIncompleteHint(store.unreadIncompleteCount),
+          isError: false,
+          margin: const EdgeInsets.only(bottom: AppDimens.sm),
+        ),
       for (final item in items)
         ReceiptUnmatchedItemCard(
           key: ValueKey<String>('receipt-unmatched-${item.itemId}'),

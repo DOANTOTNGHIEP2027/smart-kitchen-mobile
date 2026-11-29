@@ -6922,6 +6922,12 @@ abstract class AppLocalizations {
   /// **'{count} items are missing info (unit/quantity) and were not added'**
   String receiptBulkIncomplete(int count);
 
+  /// No description provided for @receiptIncompleteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items need a quantity/unit before adding to pantry'**
+  String receiptIncompleteHint(int count);
+
   /// No description provided for @receiptAddToInventory.
   ///
   /// In en, this message translates to:

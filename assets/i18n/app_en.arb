@@ -1377,6 +1377,8 @@
   "@receiptAddAllToInventory": {"placeholders": {"count": {"type": "int"}}},
   "receiptBulkIncomplete": "{count} items are missing info (unit/quantity) and were not added",
   "@receiptBulkIncomplete": {"placeholders": {"count": {"type": "int"}}},
+  "receiptIncompleteHint": "{count} items need a quantity/unit before adding to pantry",
+  "@receiptIncompleteHint": {"placeholders": {"count": {"type": "int"}}},
   "receiptAddToInventory": "Add to pantry",
   "receiptAdding": "Adding…",
   "receiptAdded": "Added",

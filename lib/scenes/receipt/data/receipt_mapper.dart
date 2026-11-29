@@ -49,8 +49,8 @@ class ReceiptMapper {
         shoppingItemName: json['shoppingItemName'] as String,
         rawName: json['rawName'] as String,
         mappedName: _nonBlank(json['mappedName']),
-        quantity: (json['quantity'] as num).toDouble(),
-        unit: json['unit'] as String,
+        quantity: (json['quantity'] as num?)?.toDouble(),
+        unit: json['unit'] as String?,
         unitPrice: (json['unitPrice'] as num?)?.toDouble(),
         totalPrice: (json['totalPrice'] as num?)?.toDouble(),
         matchConfidence: (json['matchConfidence'] as num).toDouble(),
@@ -58,7 +58,7 @@ class ReceiptMapper {
 
   static ReceiptUnmatchedItem _unmatched(Map<String, dynamic> json) {
     final rawName = json['rawName'] as String;
-    final quantity = (json['quantity'] as num).toDouble();
+    final quantity = (json['quantity'] as num?)?.toDouble();
     final expiry = parseApiDate(json['suggestedExpiryDate']);
     return ReceiptUnmatchedItem(
       itemId: json['itemId'] as String,
@@ -68,7 +68,7 @@ class ReceiptMapper {
       unit: null, // D9 — không lấy rawUnit
       rawName: rawName,
       rawQuantity: quantity,
-      rawUnit: json['unit'] as String,
+      rawUnit: json['unit'] as String?,
       unitPrice: (json['unitPrice'] as num?)?.toDouble(),
       totalPrice: (json['totalPrice'] as num?)?.toDouble(),
       matchConfidence: (json['matchConfidence'] as num?)?.toDouble(),

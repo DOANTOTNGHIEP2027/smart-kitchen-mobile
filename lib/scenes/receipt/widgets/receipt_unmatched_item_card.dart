@@ -158,9 +158,12 @@ class _ReceiptUnmatchedItemCardState extends State<ReceiptUnmatchedItemCard> {
   Widget _rawInfo(BuildContext context) {
     final item = widget.item;
     final price = item.totalPrice;
+    final rawQuantity = item.rawQuantity;
     final raw = <String>[
       context.l10n.receiptOnReceipt(item.rawName),
-      formatQuantityWithUnitLabel(context.l10n, item.rawQuantity, item.rawUnit),
+      // AI không đọc được số lượng → bỏ phần số lượng/đơn vị.
+      if (rawQuantity != null)
+        formatQuantityWithUnitLabel(context.l10n, rawQuantity, item.rawUnit),
       if (price != null) formatReceiptAmount(price, widget.currency),
     ].join(' · ');
     final secondary = Theme.of(context).textTheme.bodySmall?.copyWith(
