@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../profile/widgets/allergen_label.dart';
 import '../domain/meal_suggestion.dart';
 
 /// Widget 3 nhánh cảnh báo dị ứng (FE-7 §9.3, Implementation Guard #7).
@@ -33,7 +34,9 @@ class AllergenBanner extends StatelessWidget {
 
     // 2. Đã kiểm bằng luật, có tag → banner ĐỎ nêu đích danh.
     if (!suggestion.needsAllergenWarning) {
-      final tags = suggestion.allergenTags.join(', ');
+      final tags = suggestion.allergenTags
+          .map((t) => allergenLabel(context.l10n, t))
+          .join(', ');
       return _Banner(
         icon: Icons.dangerous_outlined,
         text: context.l10n.mealplanContainsAllergens(tags),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../profile/widgets/allergen_label.dart';
 import '../domain/recipe_check.dart';
 
 /// Cảnh báo dị ứng TRƯỚC khi gán món tay: liệt kê từng người ăn bữa này
@@ -62,7 +63,9 @@ class AllergenConflictDialog extends StatelessWidget {
                 child: Text(
                   l10n.mealPlanAllergyPersonLine(
                     _personName(context, person),
-                    person.allergens.map((a) => a.name).join(', '),
+                    person.allergens
+                        .map((a) => allergenLabel(l10n, a.name))
+                        .join(', '),
                   ),
                   style: const TextStyle(
                     color: AppColors.error,

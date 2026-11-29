@@ -4,6 +4,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../profile/widgets/allergen_label.dart';
 import '../domain/assistant_models.dart';
 import '../../../utils/unit_label.dart';
 
@@ -391,7 +392,7 @@ class RecipeCardTile extends StatelessWidget {
                   children: <Widget>[
                     for (final tag in card.allergenTags)
                       AssistantTag(
-                          text: tag,
+                          text: allergenLabel(l10n, tag),
                           color: AppColors.warning,
                           background: AppColors.warningSurface),
                   ],
