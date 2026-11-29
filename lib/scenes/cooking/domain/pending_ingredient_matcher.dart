@@ -22,6 +22,12 @@ List<ShoppingItem> pendingItemsForIngredients(
   }).toList(growable: false);
 }
 
+/// Tên các dòng đi chợ CHƯA vào kho: chưa mua, hoặc đã mua mà chưa cất kho.
+/// Kho thiếu một nguyên liệu đã có dòng như vậy thì không tạo dòng mới — hàng
+/// đang trên đường về kho (đã mua) hoặc đã được ghi để mua.
+Iterable<String> openShoppingNames(Iterable<ShoppingItem> shoppingItems) =>
+    shoppingItems.where((item) => !item.inInventory).map((item) => item.name);
+
 const String _withMarks =
     'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
 const String _withoutMarks =

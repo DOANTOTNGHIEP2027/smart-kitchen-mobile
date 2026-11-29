@@ -8,16 +8,29 @@ import '../../../data/network/dio_client.dart';
 import '../../../routing/app_routes.dart';
 import '../../../stores/session_store.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/unit_label.dart';
+import '../../../widgets/feedback/app_toast.dart';
+import '../../inventory/stores/inventory_store.dart';
+import '../../mealplan/domain/inventory_shortfall.dart';
+import '../../mealplan/domain/meal_shopping_sync.dart';
+import '../../mealplan/domain/meal_suggestion.dart';
+import '../../mealplan/domain/shopping_list_sink.dart';
 import '../../recipe/data/recipe_catalog_api.dart';
 import '../../recipe/domain/recipe.dart';
 import '../../shopping/data/shopping_api.dart';
 import '../../shopping/domain/shopping_item.dart';
+import '../../shopping/scenes/shopping_list_binding.dart';
 import '../domain/pending_ingredient_matcher.dart';
 import '../scenes/cooking_routes.dart';
 import 'dish_cooked_dialog.dart';
 
 /// Trước khi vào màn nấu: nếu nguyên liệu của món còn nằm trong danh sách đi
-/// chợ chưa mua, hiện popup cho chọn "Vẫn nấu" hoặc sang Đi chợ để phân công.
+/// chợ chưa mua, HOẶC kho không đủ mà đi chợ không còn ghi (vd. lỡ xoá dòng đi
+/// chợ), hiện popup cho chọn "Vẫn nấu" hoặc sang Đi chợ.
+///
+/// Kho thiếu: [missingIngredients] của món thực đơn (BE đã tính theo số người
+/// ăn) nếu có; không có (nấu từ công thức, server cũ) thì tự so công thức với
+/// kho đang có trên máy ([inventoryShortfall]).
 ///
 /// Không kiểm tra được (offline, lỗi mạng, chưa có nhà) thì vào nấu luôn —
 /// popup chỉ là nhắc nhở, không được chặn người dùng nấu.
@@ -28,30 +41,64 @@ import 'dish_cooked_dialog.dart';
 /// Nấu từ 1 món thực đơn: truyền [mealPlanDishId] để server gắn phiên với món;
 /// món đã nấu xong ([cookedAt] khác null) ⇒ chỉ báo "Món đã nấu xong", không
 /// mở màn nấu.
+///
+/// Chọn sang Đi chợ khi kho thiếu ⇒ thêm luôn phần thiếu vào danh sách đi chợ
+/// (gắn với món thực đơn nếu có) để người dùng không phải tự tạo lại.
 Future<void> startCookingWithShoppingCheck(
   String recipeId, {
   String? mealPlanDishId,
   DateTime? cookedAt,
+  List<IngredientItem>? missingIngredients,
 }) async {
   if (cookedAt != null) {
     await showDishCookedDialog(cookedAt: cookedAt);
     return;
   }
-  final pending = await _findPendingItems(recipeId);
-  if (pending.isEmpty) {
+  final (pending, shortages) =
+      await _findPendingAndShortages(recipeId, missingIngredients);
+  if (pending.isEmpty && shortages.isEmpty) {
     _goCooking(recipeId, mealPlanDishId);
     return;
   }
   final choice = await Get.dialog<_PendingChoice>(
-    PendingShoppingDialog(items: pending),
+    PendingShoppingDialog(items: pending, shortages: shortages),
   );
   switch (choice) {
     case _PendingChoice.cookAnyway:
       _goCooking(recipeId, mealPlanDishId);
     case _PendingChoice.goShopping:
+      await addShortagesToShopping(shortages, mealPlanDishId);
       Get.toNamed<void>(AppRoutes.shopping);
     case null:
       break;
+  }
+}
+
+/// Thêm phần kho thiếu vào đi chợ. Lỗi ⇒ chỉ log + báo, vẫn mở Đi chợ.
+@visibleForTesting
+Future<void> addShortagesToShopping(
+  List<IngredientItem> shortages,
+  String? mealPlanDishId,
+) async {
+  if (shortages.isEmpty) return;
+  try {
+    ShoppingListBinding().dependencies();
+    final added = mealPlanDishId == null
+        ? await Get.find<ShoppingListSink>().addItems(shortages)
+        : await Get.find<MealShoppingSync>()
+            .addForDish(mealPlanDishId, shortages);
+    final l10n = Get.context?.l10n;
+    if (l10n != null && added > 0) {
+      AppToast.show(l10n.cookingStockShortAdded(added));
+    }
+  } catch (error) {
+    developer.log('Không thêm được đồ thiếu vào đi chợ: $error',
+        name: 'Cooking');
+    final l10n = Get.context?.l10n;
+    if (l10n != null) {
+      AppToast.show(l10n.cookingStockShortAddFailed,
+          type: AppToastType.error);
+    }
   }
 }
 
@@ -62,11 +109,15 @@ void _goCooking(String recipeId, String? mealPlanDishId) {
   );
 }
 
-Future<List<ShoppingItem>> _findPendingItems(String recipeId) async {
+Future<(List<ShoppingItem>, List<IngredientItem>)> _findPendingAndShortages(
+  String recipeId,
+  List<IngredientItem>? missingIngredients,
+) async {
+  const none = (<ShoppingItem>[], <IngredientItem>[]);
   try {
     final householdId = Get.find<SessionStore>().householdId;
     if (householdId == null || !Get.isRegistered<RecipeCatalogApi>()) {
-      return const <ShoppingItem>[];
+      return none;
     }
     if (!Get.isRegistered<ShoppingApi>()) {
       Get.put<ShoppingApi>(
@@ -78,35 +129,54 @@ Future<List<ShoppingItem>> _findPendingItems(String recipeId) async {
       Get.find<RecipeCatalogApi>().getById(recipeId),
       Get.find<ShoppingApi>().list(householdId),
     ).wait;
-    return pendingItemsForIngredients(
-      (recipe.ingredients ?? const <RecipeIngredient>[]).map((i) => i.name),
-      items,
+    final ingredients = recipe.ingredients ?? const <RecipeIngredient>[];
+    final pending =
+        pendingItemsForIngredients(ingredients.map((i) => i.name), items);
+    final missing = missingIngredients ??
+        (Get.isRegistered<InventoryStore>()
+            ? inventoryShortfall(ingredients, Get.find<InventoryStore>().items)
+            : const <IngredientItem>[]);
+    return (
+      pending,
+      // Bỏ cả dòng đã mua mà chưa cất kho, không chỉ dòng chưa mua.
+      shortagesNotInShopping(missing, openShoppingNames(items)),
     );
   } catch (error) {
     developer.log('Không kiểm tra được đồ chưa mua: $error', name: 'Cooking');
-    return const <ShoppingItem>[];
+    return none;
   }
 }
 
 enum _PendingChoice { cookAnyway, goShopping }
 
 class PendingShoppingDialog extends StatelessWidget {
-  const PendingShoppingDialog({super.key, required this.items});
+  const PendingShoppingDialog({
+    super.key,
+    required this.items,
+    this.shortages = const <IngredientItem>[],
+  });
 
   final List<ShoppingItem> items;
+
+  /// Kho không đủ mà đi chợ không còn dòng chưa mua.
+  final List<IngredientItem> shortages;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
-      title: Text(l10n.cookingPendingShoppingTitle),
+      title: Text(items.isEmpty
+          ? l10n.cookingStockShortTitle
+          : l10n.cookingPendingShoppingTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(l10n.cookingPendingShoppingMessage(items.length)),
-            const SizedBox(height: 8),
+            if (items.isNotEmpty) ...<Widget>[
+              Text(l10n.cookingPendingShoppingMessage(items.length)),
+              const SizedBox(height: 8),
+            ],
             ...items.map(
               (item) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
@@ -123,6 +193,19 @@ class PendingShoppingDialog extends StatelessWidget {
                 ),
               ),
             ),
+            if (shortages.isNotEmpty) ...<Widget>[
+              if (items.isNotEmpty) const SizedBox(height: 12),
+              Text(l10n.cookingStockShortMessage),
+              const SizedBox(height: 8),
+              for (final item in shortages)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(
+                    '• ${item.name} — '
+                    '${formatQuantityWithUnitLabel(l10n, item.quantity, item.unit)}',
+                  ),
+                ),
+            ],
           ],
         ),
       ),
@@ -133,7 +216,9 @@ class PendingShoppingDialog extends StatelessWidget {
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_PendingChoice.goShopping),
-          child: Text(l10n.cookingPendingShoppingGoShopping),
+          child: Text(shortages.isEmpty
+              ? l10n.cookingPendingShoppingGoShopping
+              : l10n.cookingStockShortAddToShopping),
         ),
       ],
     );

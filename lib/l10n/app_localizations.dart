@@ -2410,6 +2410,36 @@ abstract class AppLocalizations {
   /// **'Cook anyway'**
   String get cookingPendingShoppingCookAnyway;
 
+  /// No description provided for @cookingStockShortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough ingredients in stock'**
+  String get cookingStockShortTitle;
+
+  /// No description provided for @cookingStockShortMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough in stock, and not on the shopping list:'**
+  String get cookingStockShortMessage;
+
+  /// No description provided for @cookingStockShortAddToShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to shopping list'**
+  String get cookingStockShortAddToShopping;
+
+  /// No description provided for @cookingStockShortAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {count} ingredient(s) to the shopping list'**
+  String cookingStockShortAdded(int count);
+
+  /// No description provided for @cookingStockShortAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add ingredients to the shopping list — please add them manually'**
+  String get cookingStockShortAddFailed;
+
   /// No description provided for @recipesTitle.
   ///
   /// In en, this message translates to:
