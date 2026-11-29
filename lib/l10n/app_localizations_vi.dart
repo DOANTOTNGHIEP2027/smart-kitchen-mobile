@@ -3894,6 +3894,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String receiptIncompleteHint(int count) {
+    return '$count món cần bổ sung số lượng/đơn vị trước khi thêm vào kho';
+  }
+
+  @override
   String get receiptAddToInventory => 'Thêm vào kho';
 
   @override

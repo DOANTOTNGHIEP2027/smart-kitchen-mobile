@@ -3943,6 +3943,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String receiptIncompleteHint(int count) {
+    return '$count items need a quantity/unit before adding to pantry';
+  }
+
+  @override
   String get receiptAddToInventory => 'Add to pantry';
 
   @override

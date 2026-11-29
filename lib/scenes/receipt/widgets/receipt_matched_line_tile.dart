@@ -34,6 +34,7 @@ class ReceiptMatchedLineTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final price = line.totalPrice;
+    final quantity = line.quantity;
     return Container(
       margin: const EdgeInsets.only(bottom: AppDimens.sm),
       padding: const EdgeInsets.symmetric(
@@ -59,8 +60,11 @@ class ReceiptMatchedLineTile extends StatelessWidget {
                 Text(line.shoppingItemName, style: textTheme.titleSmall),
                 const SizedBox(height: 2),
                 Text(
-                  '${context.l10n.receiptOnReceipt(line.rawName)} · '
-                  '${formatQuantityWithUnitLabel(context.l10n, line.quantity, line.unit)}',
+                  // AI không đọc được số lượng → chỉ hiện tên trên hoá đơn.
+                  quantity == null
+                      ? context.l10n.receiptOnReceipt(line.rawName)
+                      : '${context.l10n.receiptOnReceipt(line.rawName)} · '
+                          '${formatQuantityWithUnitLabel(context.l10n, quantity, line.unit)}',
                   style: textTheme.bodySmall?.copyWith(
                     color: AppColors.textSecondary,
                   ),

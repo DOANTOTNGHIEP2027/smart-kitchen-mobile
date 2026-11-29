@@ -30,10 +30,10 @@ class ReceiptMatchedItem {
   final String? mappedName;
 
   /// Chỉ hiển thị, không cập nhật số lượng món (Q7).
-  final double quantity;
+  final double? quantity;
 
   /// Chuỗi tự do của hoá đơn, chỉ hiển thị.
-  final String unit;
+  final String? unit;
   final double? unitPrice;
   final double? totalPrice;
 

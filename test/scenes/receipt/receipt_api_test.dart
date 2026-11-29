@@ -159,6 +159,40 @@ void main() {
       expect(result.unmatchedItems, isEmpty);
       expect(result.meta.isVnd, isFalse);
     });
+
+    test('quantity/unit null (AI không đọc được) → giữ dòng, không crash', () {
+      final json = fullScanJson();
+      (json['matchedItems'] as List<Map<String, dynamic>>).first
+        ..['quantity'] = null
+        ..['unit'] = null;
+      (json['unmatchedItems'] as List<Map<String, dynamic>>).single
+        ..['quantity'] = null
+        ..['unit'] = null;
+
+      final result = ReceiptMapper.scanResultFromJson(json);
+
+      expect(result.matchedItems, hasLength(2));
+      expect(result.matchedItems.first.quantity, isNull);
+      expect(result.matchedItems.first.unit, isNull);
+      final item = result.unmatchedItems.single;
+      expect(item.rawQuantity, isNull);
+      expect(item.rawUnit, isNull);
+      expect(item.quantity, isNull); // ô trống, người dùng tự điền
+      expect(item.unit, isNull);
+      expect(item.isValidForConfirm, isFalse);
+    });
+
+    test('chỉ thiếu unit → giữ số lượng, rawUnit null', () {
+      final json = fullScanJson();
+      (json['unmatchedItems'] as List<Map<String, dynamic>>).single['unit'] =
+          null;
+
+      final item = ReceiptMapper.scanResultFromJson(json).unmatchedItems.single;
+
+      expect(item.rawQuantity, 2.0);
+      expect(item.quantity, 2.0);
+      expect(item.rawUnit, isNull);
+    });
   });
 
   group('ReceiptMatchedItem.needsReview', () {

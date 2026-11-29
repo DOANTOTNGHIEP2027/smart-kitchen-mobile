@@ -138,6 +138,15 @@ class ReceiptScanStore {
       .where((item) => !item.isLocked && !item.isValidForConfirm)
       .length;
 
+  /// Thẻ chưa đủ thông tin mà AI không đọc được số lượng/đơn vị trên hoá đơn
+  /// — khác với việc chưa chọn đơn vị (D9, thẻ nào cũng phải chọn).
+  int get unreadIncompleteCount => unmatchedItems
+      .where((item) =>
+          !item.isLocked &&
+          !item.isValidForConfirm &&
+          (item.rawQuantity == null || item.rawUnit == null))
+      .length;
+
   bool get isBulkAdding => _bulkAdding.value;
 
   /// Gồm cả khoảng giữa 2 thẻ của "Thêm tất cả" — "Xong" không được bấm lọt.

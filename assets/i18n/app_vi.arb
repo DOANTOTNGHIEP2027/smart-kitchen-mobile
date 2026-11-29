@@ -1209,6 +1209,8 @@
   "@receiptAddAllToInventory": {"placeholders": {"count": {"type": "int"}}},
   "receiptBulkIncomplete": "{count} món chưa đủ thông tin (đơn vị/số lượng) nên chưa thêm",
   "@receiptBulkIncomplete": {"placeholders": {"count": {"type": "int"}}},
+  "receiptIncompleteHint": "{count} món cần bổ sung số lượng/đơn vị trước khi thêm vào kho",
+  "@receiptIncompleteHint": {"placeholders": {"count": {"type": "int"}}},
   "receiptAddToInventory": "Thêm vào kho",
   "receiptAdding": "Đang thêm…",
   "receiptAdded": "Đã thêm",
