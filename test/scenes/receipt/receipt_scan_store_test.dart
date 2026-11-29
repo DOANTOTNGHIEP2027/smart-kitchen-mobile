@@ -704,10 +704,30 @@ void main() {
     });
   });
 
+  group('receiptExpiryBaseDate', () {
+    final now = DateTime(2026, 11, 30, 15);
+    final today = DateTime(2026, 11, 30);
+
+    test('ngày mua trong 7 ngày gần đây → giữ', () {
+      expect(receiptExpiryBaseDate(DateTime(2026, 11, 23), now), DateTime(2026, 11, 23));
+      expect(receiptExpiryBaseDate(today, now), today);
+    });
+
+    test('null / cũ hơn 7 ngày / tương lai → hôm nay', () {
+      expect(receiptExpiryBaseDate(null, now), today);
+      expect(receiptExpiryBaseDate(DateTime(2026, 11, 22), now), today);
+      expect(receiptExpiryBaseDate(DateTime(2019, 3, 1), now), today);
+      expect(receiptExpiryBaseDate(DateTime(2026, 12, 1), now), today);
+    });
+  });
+
   group('đổi danh mục → HSD theo bảng mặc định', () {
     const days = <String, int>{'Thịt': 2, 'Rau củ': 5};
-    final purchase = DateTime(2026, 3, 10);
-    final meatExpiry = DateTime(2026, 3, 12);
+    // Ngày mua phải trong 7 ngày gần đây mới được dùng làm ngày gốc.
+    final now = DateTime.now();
+    final purchase = DateTime(now.year, now.month, now.day - 1);
+    final meatExpiry = DateTime(purchase.year, purchase.month, purchase.day + 2);
+    final vegExpiry = DateTime(purchase.year, purchase.month, purchase.day + 5);
 
     ReceiptUnmatchedItem meat({DateTime? expiry, DateTime? suggested}) =>
         ReceiptUnmatchedItem(
@@ -750,8 +770,8 @@ void main() {
 
       final item = store.unmatchedItems.single;
       expect(item.category, 'Rau củ');
-      expect(item.expiryDate, DateTime(2026, 3, 15));
-      expect(item.suggestedExpiry, DateTime(2026, 3, 15));
+      expect(item.expiryDate, vegExpiry);
+      expect(item.suggestedExpiry, vegExpiry);
       expect(item.expirySource, ExpirySource.categoryDefault);
       expect(item.isExpirySuggested, isTrue);
     });
@@ -761,7 +781,7 @@ void main() {
 
       store.editUnmatchedItem('u-1', category: 'Rau củ');
 
-      expect(store.unmatchedItems.single.expiryDate, DateTime(2026, 3, 15));
+      expect(store.unmatchedItems.single.expiryDate, vegExpiry);
     });
 
     test('đã sửa HSD tay → đổi danh mục không đè', () async {
