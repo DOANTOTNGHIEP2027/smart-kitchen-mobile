@@ -16,7 +16,10 @@ class AssignedRecipeSummary {
 /// Status của 1 `MealPlanDish` (FE-7 §5.1). Đọc TRỰC TIẾP từ field `status` JSON
 /// BE trả (DishStatusResolver phía BE tính tại thời điểm đọc), KHÔNG suy dẫn
 /// lại ở FE cho "giá trị tĩnh" này — khác [SlotUiStatus] bên dưới.
-enum DishUiStatus { empty, suggested, confirmed }
+///
+/// [selected]: đã chọn công thức nhưng người chọn chưa bấm "Hoàn thành thêm
+/// món" — vẫn là món có công thức (nấu được), chỉ khác nhãn hiển thị.
+enum DishUiStatus { empty, suggested, selected, confirmed }
 
 /// 1 món ăn trong 1 slot (FE-7 §5.1, [AMEND] 1 slot có N dish).
 class MealPlanDish {
@@ -29,11 +32,16 @@ class MealPlanDish {
     this.missingIngredients,
     this.cookedAt,
     this.cookedSessionId,
+    this.assignedByName,
   });
 
   final String id;
   final String slotId;
   final int sortOrder;
+
+  /// Tên người đã chọn công thức hiện tại; `null` = chưa có công thức, không
+  /// rõ người chọn hoặc server cũ.
+  final String? assignedByName;
 
   /// Thời điểm món đã được nấu xong (phiên nấu gắn `mealPlanDishId` hoàn
   /// thành). `null` = chưa nấu HOẶC server cũ không trả field này.
@@ -69,6 +77,7 @@ class MealPlanDish {
         recipe: clearRecipe ? null : (recipe ?? this.recipe),
         cookedAt: cookedAt,
         cookedSessionId: cookedSessionId,
+        assignedByName: clearRecipe ? null : assignedByName,
       );
 }
 

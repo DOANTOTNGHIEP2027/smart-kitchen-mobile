@@ -80,8 +80,10 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
       title: context.l10n.navShopping,
       actions: <Widget>[
         IconButton(
+          key: const ValueKey<String>('shopping-refresh-button'),
           tooltip: context.l10n.refresh,
-          onPressed: store.sync,
+          // Tải lại = ẩn ngay cảnh báo tạm rồi đồng bộ.
+          onPressed: store.refresh,
           icon: const Icon(Icons.refresh_rounded),
         ),
         // #69 — additive (Guard #10).
@@ -271,7 +273,12 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
               .where((item) => _selectedIds.contains(item.id))
               .toList();
 
-          return ListView(
+          // Kéo để tải lại: ẩn cảnh báo tạm rồi đồng bộ như nút làm mới.
+          return RefreshIndicator(
+            key: const ValueKey<String>('shopping-refresh'),
+            onRefresh: store.refresh,
+            child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(
               AppDimens.md,
               AppDimens.sm,
@@ -467,6 +474,7 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                   ),
               ],
             ],
+          ),
           );
         },
       )),

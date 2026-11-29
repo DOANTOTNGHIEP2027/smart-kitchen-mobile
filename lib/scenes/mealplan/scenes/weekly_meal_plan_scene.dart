@@ -9,6 +9,7 @@ import '../../assistant/scenes/assistant_routes.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../data/realtime/ws_event_envelope.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../stores/realtime_store.dart';
 import '../../../stores/session_store.dart';
 import '../../../utils/l10n_x.dart';
@@ -172,6 +173,30 @@ class _WeeklyMealPlanSceneState extends State<WeeklyMealPlanScene>
         },
       ),
     );
+  }
+}
+
+/// Nhãn trạng thái món ở thẻ bữa. Món đang chọn (chưa bấm "Hoàn thành thêm
+/// món") kèm tên người chọn khi đó là người khác — máy B biết A đang chọn dở,
+/// không hiện "Đã chốt" sớm.
+String mealDishStatusLabel(
+  AppLocalizations l10n,
+  MealPlanDish dish, {
+  String? currentUserName,
+}) {
+  switch (dish.status) {
+    case DishUiStatus.confirmed:
+      return l10n.mealPlanStatusConfirmed;
+    case DishUiStatus.selected:
+      final by = dish.assignedByName?.trim();
+      final mine = currentUserName?.trim();
+      return by == null || by.isEmpty || by == mine
+          ? l10n.mealPlanStatusSelected
+          : l10n.mealPlanStatusSelectedBy(by);
+    case DishUiStatus.suggested:
+      return l10n.mealPlanStatusSuggested;
+    case DishUiStatus.empty:
+      return l10n.mealPlanStatusEmpty;
   }
 }
 
@@ -820,7 +845,7 @@ class _ScheduledDishCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                    _dishStatusChip(context, dish.status),
+                    _dishStatusChip(context, dish),
                     if (dish.isCooked) const DishCookedBadge(compact: true),
                   ],
                 ),
@@ -832,15 +857,16 @@ class _ScheduledDishCard extends StatelessWidget {
     );
   }
 
-  Widget _dishStatusChip(BuildContext context, DishUiStatus status) {
-    final l10n = context.l10n;
-    final (label, color) = switch (status) {
-      DishUiStatus.confirmed => (l10n.mealPlanStatusConfirmed, AppColors.primary),
-      DishUiStatus.suggested => (
-          l10n.mealPlanStatusSuggested,
-          const Color(0xFFD97706)
-        ),
-      DishUiStatus.empty => (l10n.mealPlanStatusEmpty, AppColors.textSecondary),
+  Widget _dishStatusChip(BuildContext context, MealPlanDish dish) {
+    final me = Get.isRegistered<SessionStore>()
+        ? Get.find<SessionStore>().currentUser?.fullName
+        : null;
+    final label = mealDishStatusLabel(context.l10n, dish, currentUserName: me);
+    final color = switch (dish.status) {
+      DishUiStatus.confirmed => AppColors.primary,
+      DishUiStatus.selected || DishUiStatus.suggested =>
+        const Color(0xFFD97706),
+      DishUiStatus.empty => AppColors.textSecondary,
     };
 
     return Container(

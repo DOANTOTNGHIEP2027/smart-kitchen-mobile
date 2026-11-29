@@ -14,6 +14,7 @@ import 'package:smart_kitchen_mobile/scenes/inventory/domain/inventory_item.dart
 import 'package:smart_kitchen_mobile/scenes/inventory/domain/sync_status.dart';
 import 'package:smart_kitchen_mobile/scenes/inventory/stores/inventory_store.dart';
 import 'package:smart_kitchen_mobile/stores/session_store.dart';
+import 'package:smart_kitchen_mobile/utils/transient_warning.dart';
 
 import '../../helpers/fake_http_adapter.dart';
 import '../../helpers/secure_storage_channel.dart';
@@ -431,6 +432,35 @@ void main() {
       expect(await dao.queuedOperations('h1'), isEmpty);
       expect(
           (await dao.getById('local-4'))!.syncStatus, SyncStatus.conflict);
+    });
+
+    // KEY_REUSED là cảnh báo tạm — tự ẩn sau 3 giây (testWidgets = FakeAsync).
+    testWidgets('#55: banner KEY_REUSED tự ẩn sau 3 giây', (tester) async {
+      final local = serverItem(id: 'local-5').copyWith(
+        version: 0,
+        syncStatus: SyncStatus.pendingCreate,
+      );
+      await dao.upsertItem(local);
+      await dao.enqueueCreate(local);
+      api.onCreateError =
+          BusinessException('ERR_IDEMPOTENCY_KEY_REUSED', 'reused');
+
+      await store.drainSyncQueue();
+      expect(store.syncError?.code, 'ERR_IDEMPOTENCY_KEY_REUSED');
+      await tester.pump(
+          kTransientWarningDuration - const Duration(milliseconds: 100));
+      expect(store.syncError, isNotNull, reason: 'chưa hết 3 giây');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(store.syncError, isNull);
+    });
+
+    testWidgets('lỗi đồng bộ chung (có Thử lại) KHÔNG tự ẩn', (tester) async {
+      api.onList = ({page = 0, size = 100}) async =>
+          throw ServerException('ERR_INTERNAL', 'down');
+      await store.syncFromServer();
+      expect(store.syncError?.code, 'ERR_INTERNAL');
+      await tester.pump(kTransientWarningDuration * 2);
+      expect(store.syncError?.code, 'ERR_INTERNAL');
     });
 
     test('mạng khôi phục → tự drain queue', () async {

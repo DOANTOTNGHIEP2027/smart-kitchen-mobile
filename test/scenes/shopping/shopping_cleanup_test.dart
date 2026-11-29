@@ -16,6 +16,7 @@ import 'package:smart_kitchen_mobile/scenes/shopping/stores/shopping_store.dart'
 import 'package:smart_kitchen_mobile/scenes/shopping/widgets/assignee_widgets.dart';
 import 'package:smart_kitchen_mobile/services/connectivity_service.dart';
 import 'package:smart_kitchen_mobile/stores/session_store.dart';
+import 'package:smart_kitchen_mobile/utils/transient_warning.dart';
 
 import '../../helpers/pump_app.dart';
 import '../../helpers/secure_storage_channel.dart';
@@ -280,6 +281,63 @@ void main() {
     ));
     await tester.tap(find.byType(AssigneeChip));
     expect(disabledTaps, 1);
+  });
+
+  // Cảnh báo tạm tự ẩn sau kTransientWarningDuration — testWidgets chạy trong
+  // FakeAsync nên tester.pump(Duration) tua được đồng hồ.
+  testWidgets('cảnh báo mất giá tự ẩn sau 3 giây', (tester) async {
+    await dao.upsert(item('a'));
+    api.toggleErrors['a'] = BusinessException('ERR_SHOP_ITEM_NOT_FOUND', 'gone');
+    await store.toggle(item('a'), price: 25000);
+    expect(store.priceLostItemDeleted, isTrue);
+    await tester.pump(kTransientWarningDuration - const Duration(milliseconds: 100));
+    expect(store.priceLostItemDeleted, isTrue, reason: 'chưa hết 3 giây');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(store.priceLostItemDeleted, isFalse);
+  });
+
+  testWidgets('lỗi KEY_REUSED tự ẩn sau 3 giây', (tester) async {
+    conn.online = false;
+    expect(await store.add('Bột ngọt', 1, 'hũ'), isTrue);
+    conn.online = true;
+    api.createError = BusinessException('ERR_IDEMPOTENCY_KEY_REUSED', 'reused');
+    await store.sync();
+    expect(store.error?.code, 'ERR_IDEMPOTENCY_KEY_REUSED');
+    await tester.pump(kTransientWarningDuration + const Duration(milliseconds: 100));
+    expect(store.error, isNull);
+  });
+
+  testWidgets('món thêm bị từ chối tự ẩn sau 3 giây', (tester) async {
+    conn.online = false;
+    expect(await store.add('Bột ngọt', 1, 'hũ'), isTrue);
+    conn.online = true;
+    api.createError = BusinessException('ERR_SHOP_UNIT_INVALID', 'unit');
+    await store.sync();
+    expect(store.rejectedCreateName, 'Bột ngọt');
+    await tester.pump(kTransientWarningDuration - const Duration(milliseconds: 100));
+    expect(store.rejectedCreateName, 'Bột ngọt', reason: 'chưa hết 3 giây');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(store.rejectedCreateName, isNull);
+    expect(store.error, isNull);
+  });
+
+  testWidgets('clearTransientWarnings / refresh ẩn cảnh báo ngay, không chờ 3 giây', (tester) async {
+    await dao.upsert(item('a'));
+    api.toggleErrors['a'] = BusinessException('ERR_SHOP_ITEM_NOT_FOUND', 'gone');
+    await store.toggle(item('a'), price: 25000);
+    expect(store.priceLostItemDeleted, isTrue);
+    store.clearTransientWarnings();
+    expect(store.priceLostItemDeleted, isFalse);
+
+    conn.online = false;
+    expect(await store.add('Bột ngọt', 1, 'hũ'), isTrue);
+    conn.online = true;
+    api.createError = BusinessException('ERR_SHOP_UNIT_INVALID', 'unit');
+    await store.sync();
+    expect(store.rejectedCreateName, 'Bột ngọt');
+    final refreshing = store.refresh();
+    expect((store.rejectedCreateName, store.error), (null, null), reason: 'tải lại phải ẩn ngay');
+    await refreshing;
   });
 
   test('ShoppingItem.isAssignedTo: null userId không bao giờ khớp', () {

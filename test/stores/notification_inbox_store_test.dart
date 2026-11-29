@@ -5,6 +5,7 @@ import 'package:smart_kitchen_mobile/data/network/api_exception.dart';
 import 'package:smart_kitchen_mobile/data/notification/app_notification.dart';
 import 'package:smart_kitchen_mobile/stores/notification_store.dart';
 import 'package:smart_kitchen_mobile/stores/session_store.dart';
+import 'package:smart_kitchen_mobile/utils/transient_warning.dart';
 import 'package:smart_kitchen_mobile/widgets/states/view_state.dart';
 
 import '../data/notification/notification_fakes.dart';
@@ -275,6 +276,40 @@ void main() {
       await settle();
       expect(api.markedRead, <String>['s3']);
       expect(ids(), <String>['s1', 's2']);
+    });
+  });
+
+  // actionError là cảnh báo tạm: tự ẩn sau 3 giây; kéo để tải lại ẩn ngay.
+  // testWidgets chạy trong FakeAsync nên tester.pump(Duration) tua được giờ.
+  group('lỗi thao tác tự ẩn', () {
+    Future<void> signedInFake(WidgetTester tester) async {
+      await signIn(session);
+      await build().init();
+      for (var i = 0; i < 20; i++) {
+        await tester.pump();
+      }
+    }
+
+    testWidgets('markRead lỗi → actionError tự ẩn sau 3 giây', (tester) async {
+      await signedInFake(tester);
+      api.markReadError = NetworkException();
+      await store.markRead('s1');
+      expect(store.actionError, isA<NetworkException>());
+      await tester.pump(
+          kTransientWarningDuration - const Duration(milliseconds: 100));
+      expect(store.actionError, isNotNull, reason: 'chưa hết 3 giây');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(store.actionError, isNull);
+    });
+
+    testWidgets('markAllRead lỗi → clearTransientWarnings ẩn ngay',
+        (tester) async {
+      await signedInFake(tester);
+      api.markAllError = ServerException('ERR_INTERNAL', 'x');
+      await store.markAllRead();
+      expect(store.actionError, isA<ServerException>());
+      store.clearTransientWarnings();
+      expect(store.actionError, isNull);
     });
   });
 }

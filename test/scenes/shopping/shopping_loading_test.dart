@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:smart_kitchen_mobile/data/auth/token_storage.dart';
 import 'package:smart_kitchen_mobile/data/db/app_database.dart';
+import 'package:smart_kitchen_mobile/data/network/api_exception.dart';
 import 'package:smart_kitchen_mobile/domain/auth/auth_refresh_usecase.dart';
 import 'package:smart_kitchen_mobile/domain/auth/user_summary.dart';
 import 'package:smart_kitchen_mobile/scenes/shopping/data/shopping_api.dart';
@@ -16,6 +17,7 @@ import 'package:smart_kitchen_mobile/scenes/shopping/scenes/shopping_list_scene.
 import 'package:smart_kitchen_mobile/scenes/shopping/stores/shopping_store.dart';
 import 'package:smart_kitchen_mobile/services/connectivity_service.dart';
 import 'package:smart_kitchen_mobile/stores/session_store.dart';
+import 'package:smart_kitchen_mobile/utils/transient_warning.dart';
 import 'package:smart_kitchen_mobile/widgets/states/app_error_view.dart';
 
 import '../../helpers/pump_app.dart';
@@ -57,6 +59,10 @@ class _Api implements ShoppingApi {
   List<ShoppingItem> serverItems = [];
   @override
   Future<List<ShoppingItem>> list(String householdId) async => serverItems;
+  /// Món đã bị xoá ở máy khác — tick kèm giá thì giá bị mất (cảnh báo tạm).
+  @override
+  Future<ShoppingItem> toggle(String id, int version, String householdId, {double? price}) async =>
+      throw BusinessException('ERR_SHOP_ITEM_NOT_FOUND', 'gone');
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
@@ -166,6 +172,53 @@ void main() {
     expect(store.items.single.id, 'server-item');
     expect(find.text('Món kiểm tra'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  ShoppingItem pendingItem() => ShoppingItem(
+        id: 'srv-a',
+        householdId: 'h1',
+        name: 'Món A',
+        quantity: 1,
+        unit: 'kg',
+        displayQuantity: 1,
+        displayUnit: 'kg',
+        status: ShoppingItemStatus.pending,
+        source: ShoppingItemSource.manual,
+        version: 1,
+        createdAt: DateTime.utc(2026, 11, 28),
+        updatedAt: DateTime.utc(2026, 11, 28),
+      );
+
+  Future<void> pumpWithPriceLost(WidgetTester tester) async {
+    Get.put<SessionStore>(session);
+    Get.put<ShoppingStore>(store);
+    Get.put<ConnectivityService>(_Connectivity());
+    await tester.pumpAppWidget(const ShoppingListScene(),
+        wrapInScaffold: false);
+    await tester.pumpAndSettle();
+    await store.toggle(pendingItem(), price: 25000);
+    await tester.pump();
+    expect(find.byKey(const ValueKey<String>('shopping-price-not-saved')),
+        findsOneWidget);
+  }
+
+  testWidgets('banner mất giá tự ẩn sau 3 giây', (tester) async {
+    await pumpWithPriceLost(tester);
+    await tester.pump(kTransientWarningDuration + const Duration(milliseconds: 100));
+    expect(find.byKey(const ValueKey<String>('shopping-price-not-saved')),
+        findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('bấm làm mới ẩn banner cảnh báo ngay', (tester) async {
+    await pumpWithPriceLost(tester);
+    await tester.tap(
+        find.byKey(const ValueKey<String>('shopping-refresh-button')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey<String>('shopping-price-not-saved')),
+        findsNothing);
+    await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

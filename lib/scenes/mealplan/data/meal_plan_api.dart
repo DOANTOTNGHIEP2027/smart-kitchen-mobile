@@ -34,6 +34,10 @@ abstract interface class MealPlanApi {
     String slotId, {
     required String recipeId,
   });
+
+  /// "Hoàn thành thêm món": chốt các món đã chọn công thức của bữa
+  /// (`SELECTED` → `CONFIRMED`). Trả các món của bữa sau khi chốt.
+  Future<List<MealPlanDish>> finishSlot(String planId, String slotId);
 }
 
 class MealPlanApiImpl implements MealPlanApi {
@@ -140,6 +144,26 @@ class MealPlanApiImpl implements MealPlanApi {
         queryParameters: <String, dynamic>{'recipeId': recipeId},
       );
       return MealPlanMapper.recipeCheckFromJson(_data(res.data));
+    });
+  }
+
+  @override
+  Future<List<MealPlanDish>> finishSlot(String planId, String slotId) {
+    return _unwrap(() async {
+      final res = await _client.dio.post<Map<String, dynamic>>(
+        '/api/v1/meal-plans/$planId/slots/$slotId/finish',
+      );
+      final envelope = ApiResponse<List<dynamic>>.fromJson(
+        res.data ?? const <String, dynamic>{},
+        (Object? v) => List<dynamic>.from(v! as List),
+      );
+      if (!envelope.success || envelope.data == null) {
+        throw ServerException('ERR_UNKNOWN', 'Invalid success envelope');
+      }
+      return envelope.data!
+          .map((Object? d) =>
+              MealPlanMapper.dishFromJson(Map<String, dynamic>.from(d! as Map)))
+          .toList(growable: false);
     });
   }
 

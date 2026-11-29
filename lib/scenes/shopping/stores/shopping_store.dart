@@ -9,6 +9,7 @@ import '../../../data/network/api_exception.dart';
 import '../../../services/connectivity_service.dart';
 import '../../../stores/household_scoped.dart';
 import '../../../stores/session_store.dart';
+import '../../../utils/transient_warning.dart';
 import '../data/shopping_api.dart';
 import '../data/shopping_conflict_api.dart';
 import '../data/shopping_dao.dart';
@@ -37,6 +38,10 @@ class ShoppingStore with HouseholdScoped {
   /// Lý do giá vừa nhập bị mất — 1 lần drain có thể có NHIỀU lý do cùng lúc.
   final ObservableSet<PriceLostReason> _priceLost = ObservableSet<PriceLostReason>();
   final Observable<String?> _rejectedCreateName = Observable(null);
+  /// Cảnh báo tạm tự ẩn sau [kTransientWarningDuration] (hoặc khi tải lại).
+  final TransientWarningTimer _errorTimer = TransientWarningTimer();
+  final TransientWarningTimer _rejectedTimer = TransientWarningTimer();
+  final TransientWarningTimer _priceLostTimer = TransientWarningTimer();
   final ObservableSet<String> _assigningIds = ObservableSet<String>();
   final Observable<ApiException?> _assignError = Observable(null);
   /// Món nhận response PATCH gán trong lúc có `sync()` đang chạy — bản `list()`
@@ -86,6 +91,7 @@ class ShoppingStore with HouseholdScoped {
     final householdId = _session.householdId;
     final oldItems = _itemsSub, oldConn = _connectivitySub;
     _itemsSub = null; _connectivitySub = null;
+    _cancelWarningTimers();
     runInAction(() {
       _items.clear(); _assigningIds.clear();
       _error.value = null; _assignError.value = null; _priceLost.clear(); _rejectedCreateName.value = null;
@@ -481,6 +487,8 @@ class ShoppingStore with HouseholdScoped {
         _error.value = e;
         _rejectedCreateName.value = item.name;
       });
+      _errorTimer.restart(() => _error.value = null);
+      _rejectedTimer.restart(() => _rejectedCreateName.value = null);
     }
     await _dao.removeQueue(entry.id);
     await _dao.delete(item.id);
@@ -502,13 +510,37 @@ class ShoppingStore with HouseholdScoped {
       if (buying && !isStaleEpoch(epoch)) await _reportLostPurchase(item, e, queuedPrice);
       return true;
     }
+    // Người khác đã mua rồi cất vào kho: không phải "gone" cũng không phải
+    // "stale" nên trước đây trả false → drain dừng ở entry này mãi, kẹt mọi
+    // entry phía sau. Xử lý như người khác mua trước.
+    if (e.code == _alreadyInInventoryCode) {
+      await _dao.removeQueue(entry.id);
+      await _dao.upsert(item.copyWith(syncStatus: ShoppingSyncStatus.synced));
+      if (buying && !isStaleEpoch(epoch)) await _reportLostPurchase(item, e, queuedPrice);
+      return true;
+    }
     if (!_isStaleToggle(e)) return false;
+    // Món đổi ở nơi khác (sửa tên / bỏ tick) nhưng CHƯA ai mua: ý "đã mua" của
+    // mình vẫn đúng — tick lại một lần theo version mới thay vì bỏ im lặng.
+    final serverVersion = (e.details?['version'] as num?)?.toInt();
+    if (buying && e.details?['status'] == 'PENDING' && serverVersion != null && !isStaleEpoch(epoch)) {
+      try {
+        final server = await _api.toggle(item.id, serverVersion, item.householdId, price: queuedPrice);
+        await _dao.removeQueue(entry.id);
+        await _dao.upsert(server.copyWith(syncStatus: ShoppingSyncStatus.synced));
+        return true;
+      } on ApiException {
+        // Lại đổi lần nữa / người khác vừa mua — rơi xuống nhánh bỏ + báo bên dưới.
+      }
+    }
     await _dao.removeQueue(entry.id);
     await _dao.upsert(item.copyWith(syncStatus: ShoppingSyncStatus.synced));
     if (queuedPrice != null) _markPriceLost(PriceLostReason.stale, epoch);
     if (buying && !isStaleEpoch(epoch)) await _reportLostPurchase(item, e, queuedPrice);
     return true;
   }
+
+  static const String _alreadyInInventoryCode = 'ERR_SHOP_ITEM_ALREADY_IN_INVENTORY';
 
   /// Lần tick "đã mua" bị mất: người khác mua trước (409 kèm người mua) hoặc
   /// món đã bị xoá (404 — vd xoá món ăn kéo theo đồ đi chợ). Báo BE để hộp thư
@@ -520,10 +552,14 @@ class ShoppingStore with HouseholdScoped {
     final String reason;
     if (e.code == 'ERR_SHOP_ITEM_NOT_FOUND') {
       reason = 'REMOVED';
-    } else if (e.code == 'ERR_SHOP_ITEM_VERSION_CONFLICT' && e.details?['status'] == 'COMPLETED') {
+    } else if (e.code == 'ERR_SHOP_LIST_NOT_ACTIVE') {
+      // Danh sách tuần trước đã đóng lúc mình offline — lần mua vẫn cần ghi lại.
+      reason = 'LIST_CLOSED';
+    } else if ((e.code == 'ERR_SHOP_ITEM_VERSION_CONFLICT' && e.details?['status'] == 'COMPLETED') ||
+        e.code == _alreadyInInventoryCode) {
       reason = 'TAKEN';
     } else {
-      // Sửa khác (đổi tên/số lượng) hoặc danh sách đã sang tuần — không phải "người khác đã mua".
+      // Sửa khác (đổi tên/số lượng), không phải "người khác đã mua".
       return;
     }
     final payload = <String, dynamic>{
@@ -562,14 +598,38 @@ class ShoppingStore with HouseholdScoped {
   /// Household đổi trong lúc request bay → lỗi/mất giá của household cũ KHÔNG
   /// hiện ở household mới (so epoch, OD-33).
   void _markPriceLost(PriceLostReason r, int epoch) {
-    if (!isStaleEpoch(epoch)) runInAction(() => _priceLost.add(r));
+    if (isStaleEpoch(epoch)) return;
+    runInAction(() => _priceLost.add(r));
+    _priceLostTimer.restart(_priceLost.clear);
   }
   void _setError(ApiException e, int epoch) {
-    if (!isStaleEpoch(epoch)) runInAction(() => _error.value = e);
+    if (isStaleEpoch(epoch)) return;
+    runInAction(() => _error.value = e);
+    _errorTimer.restart(() => _error.value = null);
+  }
+  /// Tải lại / kéo để tải lại: ẩn ngay các cảnh báo tạm (lỗi thao tác, món
+  /// thêm bị từ chối, giá bị mất) — không chờ hết [kTransientWarningDuration].
+  void clearTransientWarnings() {
+    _cancelWarningTimers();
+    runInAction(() {
+      _error.value = null;
+      _rejectedCreateName.value = null;
+      _priceLost.clear();
+    });
+  }
+  /// Tải lại rồi đồng bộ — nút làm mới và kéo để tải lại dùng chung.
+  Future<void> refresh() {
+    clearTransientWarnings();
+    return sync();
+  }
+  void _cancelWarningTimers() {
+    _errorTimer.cancel();
+    _rejectedTimer.cancel();
+    _priceLostTimer.cancel();
   }
   static bool _isGone(ApiException e) => e.code == 'ERR_SHOP_ITEM_NOT_FOUND' || e.code == 'ERR_SHOP_LIST_NOT_ACTIVE';
   static PriceLostReason _goneReason(ApiException e) =>
       e.code == 'ERR_SHOP_LIST_NOT_ACTIVE' ? PriceLostReason.listClosed : PriceLostReason.itemDeleted;
   Future<bool> _online() async { try { return await _connectivity.isOnline(); } catch (_) { return true; } }
-  Future<void> dispose() async { unbindHousehold(); await _itemsSub?.cancel(); await _connectivitySub?.cancel(); }
+  Future<void> dispose() async { unbindHousehold(); _cancelWarningTimers(); await _itemsSub?.cancel(); await _connectivitySub?.cancel(); }
 }

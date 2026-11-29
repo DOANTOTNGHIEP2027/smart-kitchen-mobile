@@ -45,6 +45,9 @@ AppNotification notificationFromJson(Map<String, dynamic> json) {
     readAt: readAt == null ? null : DateTime.parse(readAt).toLocal(),
     data: data,
     fromServer: true,
+    resolvedAt:
+        DateTime.tryParse(json['resolvedAt']?.toString() ?? '')?.toLocal(),
+    resolution: _nonEmpty(json['resolution']),
   );
 }
 

@@ -22,6 +22,10 @@ class ShoppingConflictApi {
 
   /// "Đã lỡ mua": tạo dòng ĐÃ MUA riêng của mình (giá của mình) — không đụng
   /// dòng người mua trước. Sau đó checkout như thường để cất kho.
+  ///
+  /// [conflictId] (từ data thông báo): BE chỉ cho xử lý một lần — gọi lại trả
+  /// đúng dòng lần đầu; đã chọn "chưa mua" thì 409 `ERR_SHOP_CONFLICT_RESOLVED`.
+  /// [firstBuyerId]: người mua trước, được báo "bạn cũng đã mua".
   Future<ShoppingItem> extraPurchase({
     required String householdId,
     required String name,
@@ -29,6 +33,8 @@ class ShoppingConflictApi {
     required String unit,
     String? category,
     double? price,
+    String? conflictId,
+    String? firstBuyerId,
   }) =>
       _unwrap(() async {
         final response = await _client.dio.post<Map<String, dynamic>>(
@@ -40,6 +46,8 @@ class ShoppingConflictApi {
             if (category != null) 'category': category,
             if (price != null) 'price': price,
             if (price != null) 'currency': 'VND',
+            if (conflictId != null) 'conflictId': conflictId,
+            if (firstBuyerId != null) 'firstBuyerId': firstBuyerId,
           },
         );
         final data = response.data?['data'];
@@ -47,6 +55,13 @@ class ShoppingConflictApi {
           throw ServerException('ERR_UNKNOWN', 'Invalid success envelope');
         }
         return shoppingItemFromJson(Map<String, dynamic>.from(data), householdId);
+      });
+
+  /// "Chưa mua, huỷ": ghi kết quả để thông báo không "đã lỡ mua" được nữa.
+  Future<void> dismiss(String conflictId) => _unwrap(() async {
+        await _client.dio.post<void>(
+          '/api/v1/shopping/purchase-conflicts/$conflictId/dismiss',
+        );
       });
 
   Future<T> _unwrap<T>(Future<T> Function() call) async {

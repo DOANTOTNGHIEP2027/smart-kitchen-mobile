@@ -5152,6 +5152,18 @@ abstract class AppLocalizations {
   /// **'Not chosen'**
   String get mealPlanStatusEmpty;
 
+  /// Dish has a recipe picked but the picker has not pressed Finish yet
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing'**
+  String get mealPlanStatusSelected;
+
+  /// No description provided for @mealPlanStatusSelectedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing (by {name})'**
+  String mealPlanStatusSelectedBy(String name);
+
   /// No description provided for @familyRoleMember.
   ///
   /// In en, this message translates to:
@@ -5253,6 +5265,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save your purchase. Try again later.'**
   String get shoppingConflictSaveFailed;
+
+  /// No description provided for @shoppingConflictResolvedBought.
+  ///
+  /// In en, this message translates to:
+  /// **'You already handled this: bought.'**
+  String get shoppingConflictResolvedBought;
+
+  /// No description provided for @shoppingConflictResolvedNotBought.
+  ///
+  /// In en, this message translates to:
+  /// **'You already handled this: not bought.'**
+  String get shoppingConflictResolvedNotBought;
+
+  /// No description provided for @shoppingConflictAddedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the list'**
+  String get shoppingConflictAddedTitle;
+
+  /// No description provided for @shoppingConflictAddedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} was added to the shopping list (bought).'**
+  String shoppingConflictAddedBody(String name);
+
+  /// No description provided for @shoppingConflictOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get shoppingConflictOk;
+
+  /// No description provided for @notificationResolvedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Handled'**
+  String get notificationResolvedLabel;
 
   /// No description provided for @shoppingAssign.
   ///

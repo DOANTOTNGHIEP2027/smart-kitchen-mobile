@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:get/get.dart';
@@ -335,6 +337,16 @@ class _MealSlotEditorSceneState extends State<MealSlotEditorScene> {
     _finishChecks.clear();
     try {
       if (!await _confirmAbsentAllergens(slot) || !mounted) return;
+      // Chốt món trên server TRƯỚC: máy khác chỉ hiện "Đã chốt" từ đây. Lỗi
+      // không chặn việc đẩy đồ đi chợ và đóng màn — món vẫn nấu được, chỉ
+      // còn hiện "Đang chọn".
+      try {
+        await Get.find<MealPlanStore>().finishSlot(slot.id);
+      } on Object catch (e) {
+        developer.log('finishSlot failed for slot ${slot.id}: $e',
+            name: 'mealplan');
+      }
+      if (!mounted) return;
       final done = await finishSlotShopping(
         context,
         slotDate: slot.slotDate,

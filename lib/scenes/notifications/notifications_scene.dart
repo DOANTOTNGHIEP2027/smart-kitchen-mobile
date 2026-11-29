@@ -50,7 +50,7 @@ class _NotificationsSceneState extends State<NotificationsScene> {
     }
     if (notification.target == NotificationTarget.purchaseConflict) {
       unawaited(showPurchaseConflictSheet(context, notification.data,
-          body: notification.body));
+          body: notification.body, resolution: notification.resolution));
       return;
     }
     if (notification.target != NotificationTarget.notifications) {
@@ -113,7 +113,11 @@ class _NotificationsSceneState extends State<NotificationsScene> {
                 emptyIcon: Icons.notifications_none_rounded,
                 emptyMessage: l10n.notificationsEmpty,
                 successBuilder: (_, items) => RefreshIndicator(
-                  onRefresh: store.refresh,
+                  // Kéo để tải lại: ẩn ngay lỗi đánh dấu đã đọc.
+                  onRefresh: () {
+                    store.clearTransientWarnings();
+                    return store.refresh();
+                  },
                   child: ListView.separated(
                       key: const ValueKey<String>('notifications-list'),
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -304,6 +308,14 @@ class _NotificationTile extends StatelessWidget {
                       style: textTheme.bodyMedium),
                 Text(relativeTime(context, notification.receivedAt),
                     style: textTheme.labelSmall),
+                // Thông báo chọn một lần (xung đột mua) đã xử lý.
+                if (notification.isResolved)
+                  Text(l10n.notificationResolvedLabel,
+                      key: ValueKey<String>(
+                          'notification-resolved-${notification.id}'),
+                      style: textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600)),
               ],
             ),
           ),

@@ -111,6 +111,7 @@ class MealPlanMapper {
           .toList(growable: false),
       cookedAt: _dateTime(json['cookedAt']),
       cookedSessionId: _string(json['cookedSessionId']),
+      assignedByName: _string(json['assignedByName']),
     );
   }
 
@@ -137,6 +138,8 @@ class MealPlanMapper {
         return DishUiStatus.suggested;
       case 'VOTING':
         return DishUiStatus.suggested;
+      case 'SELECTED':
+        return DishUiStatus.selected;
       case 'CONFIRMED':
         return DishUiStatus.confirmed;
       default:

@@ -28,9 +28,18 @@ class _FakeApi implements ShoppingApi {
   ApiException? toggleError;
   List<ShoppingItem> serverItems = <ShoppingItem>[];
 
+  /// Gọi toggle với version này thì thành công (mô phỏng tick lại theo version mới).
+  int? succeedAtVersion;
+  final List<int> toggleVersions = <int>[];
+
   @override
-  Future<ShoppingItem> toggle(String id, int version, String householdId, {double? price}) async =>
-      throw toggleError!;
+  Future<ShoppingItem> toggle(String id, int version, String householdId, {double? price}) async {
+    toggleVersions.add(version);
+    if (version == succeedAtVersion) {
+      return _item(id, version: version + 1).copyWith(status: ShoppingItemStatus.completed);
+    }
+    throw toggleError!;
+  }
   @override
   Future<List<ShoppingItem>> list(String householdId) async => serverItems;
   @override
@@ -139,5 +148,47 @@ void main() {
 
     expect(conflicts.reports.single['reason'], 'REMOVED');
     expect(await dao.queue('h1'), isEmpty);
+  });
+  test('409 do người khác chỉ sửa/bỏ tick (PENDING) → tick lại theo version mới, không báo', () async {
+    await dao.upsert(_item('a'));
+    conn.online = false;
+    await store.toggle(_item('a'));
+    conn.online = true;
+    api.toggleError = BusinessException('ERR_SHOP_ITEM_VERSION_CONFLICT', 'stale',
+        details: <String, dynamic>{'status': 'PENDING', 'version': 4});
+    api.succeedAtVersion = 4;
+
+    await store.sync();
+
+    expect(api.toggleVersions, <int>[1, 4]);
+    expect(conflicts.reports, isEmpty);
+    expect(await dao.queue('h1'), isEmpty);
+  });
+
+  test('món đã được người khác cất kho → báo TAKEN và KHÔNG kẹt hàng đợi phía sau', () async {
+    await dao.upsert(_item('a'));
+    await dao.upsert(_item('b'));
+    conn.online = false;
+    await store.toggle(_item('a'));
+    await store.toggle(_item('b'));
+    conn.online = true;
+    api.toggleError = BusinessException('ERR_SHOP_ITEM_ALREADY_IN_INVENTORY', 'moved');
+
+    await store.sync();
+
+    expect(conflicts.reports.map((r) => r['reason']), <String>['TAKEN', 'TAKEN']);
+    expect(await dao.queue('h1'), isEmpty);
+  });
+
+  test('danh sách tuần đã đóng → báo LIST_CLOSED', () async {
+    await dao.upsert(_item('a'));
+    conn.online = false;
+    await store.toggle(_item('a'));
+    conn.online = true;
+    api.toggleError = BusinessException('ERR_SHOP_LIST_NOT_ACTIVE', 'closed');
+
+    await store.sync();
+
+    expect(conflicts.reports.single['reason'], 'LIST_CLOSED');
   });
 }

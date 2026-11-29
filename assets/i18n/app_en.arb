@@ -994,6 +994,18 @@
   "mealPlanStatusVoting": "Voting",
   "mealPlanStatusSuggested": "Suggested",
   "mealPlanStatusEmpty": "Not chosen",
+  "mealPlanStatusSelected": "Choosing",
+  "@mealPlanStatusSelected": {
+    "description": "Dish has a recipe picked but the picker has not pressed Finish yet"
+  },
+  "mealPlanStatusSelectedBy": "Choosing (by {name})",
+  "@mealPlanStatusSelectedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "familyRoleMember": "Member",
   "tierUpdatedClaimStale": "Household plan updated to {tier}. Sign in again if the screen still shows the old plan.",
   "@tierUpdatedClaimStale": {"placeholders": {"tier": {"type": "String"}}},
@@ -1012,6 +1024,13 @@
   "shoppingConflictBoughtAnyway": "I bought it too",
   "shoppingConflictNotBought": "Not bought, dismiss",
   "shoppingConflictSaveFailed": "Could not save your purchase. Try again later.",
+  "shoppingConflictResolvedBought": "You already handled this: bought.",
+  "shoppingConflictResolvedNotBought": "You already handled this: not bought.",
+  "shoppingConflictAddedTitle": "Added to the list",
+  "shoppingConflictAddedBody": "{name} was added to the shopping list (bought).",
+  "@shoppingConflictAddedBody": { "placeholders": { "name": { "type": "String" } } },
+  "shoppingConflictOk": "OK",
+  "notificationResolvedLabel": "Handled",
   "shoppingAssign": "Assign",
   "shoppingAssignedMe": "Me",
   "shoppingAssigneeFormer": "Former member",

@@ -24,6 +24,9 @@ class FakeMealPlanApi implements MealPlanApi {
   /// Nhật ký gọi API ghi (để test khẳng định "huỷ thì không tạo/gán/xoá").
   final List<String> calls = <String>[];
 
+  Future<List<MealPlanDish>> Function(String planId, String slotId)?
+      onFinishSlot;
+
   Future<MealPlanDto> Function(DateTime week)? onGetWeek;
   Future<void> Function(String id)? onConfirm;
   @override
@@ -92,6 +95,13 @@ class FakeMealPlanApi implements MealPlanApi {
     calls.add('recipeCheck:$slotId:$recipeId');
     if (onRecipeCheck != null) return onRecipeCheck!(planId, slotId, recipeId);
     throw BusinessException('ERR_NOT_FOUND', 'not supported');
+  }
+
+  @override
+  Future<List<MealPlanDish>> finishSlot(String planId, String slotId) async {
+    calls.add('finishSlot:$slotId');
+    if (onFinishSlot != null) return onFinishSlot!(planId, slotId);
+    return const <MealPlanDish>[];
   }
 }
 
