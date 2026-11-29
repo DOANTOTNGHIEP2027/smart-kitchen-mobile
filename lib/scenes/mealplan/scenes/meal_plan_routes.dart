@@ -48,11 +48,16 @@ class WeeklyMealPlanBinding extends Bindings {
       if (EnvConfig.automaticMealComposition) {
         // #201: cờ bật mặc định → tạo lười, chỉ khi editor bữa cần tới
         // (tránh kéo DioClient/MealCompositionApi lúc dựng shell).
+        // `fenix: true`: store được tạo lần đầu trong màn sửa bữa nên GetX
+        // gắn nó vào route đó và xoá khi đóng màn; thiếu fenix thì xoá luôn
+        // factory → lần sau `isRegistered` = false, lựa chọn "AI ghép cả bữa"
+        // biến mất.
         Get.lazyPut<MealCompositionStore>(
           () => MealCompositionStore(
             Get.find<MealCompositionApi>(),
             Get.find<MealPlanStore>(),
           ),
+          fenix: true,
         );
       }
     }

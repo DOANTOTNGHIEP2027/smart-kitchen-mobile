@@ -50,6 +50,14 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
   /// Filter "Của tôi" (#134) — giao với filter trạng thái bằng AND, lọc CỤC BỘ.
   bool _mineOnly = false;
 
+  /// Chế độ chọn để xoá: checkbox từng món + checkbox tổng "Chọn tất cả".
+  bool _selecting = false;
+  final Set<String> _selectedIds = <String>{};
+
+  /// Món xoá được — cùng điều kiện với nút ⋮ (đã đồng bộ, chưa vào kho).
+  static bool _deletable(ShoppingItem item) =>
+      !item.inInventory && item.syncStatus == ShoppingSyncStatus.synced;
+
   @override
   void initState() {
     super.initState();
@@ -257,6 +265,18 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
             ShoppingFilter.pending => pendingItems,
             ShoppingFilter.completed => completedItems,
           };
+          // "Chọn tất cả" chỉ gồm món đang hiện trên màn (theo filter, nhóm
+          // Đã mua đang thu gọn thì không tính).
+          final shownItems = _filter == ShoppingFilter.all
+              ? <ShoppingItem>[
+                  ...pendingItems,
+                  if (_completedExpanded) ...completedItems,
+                ]
+              : filteredItems;
+          final selectable = shownItems.where(_deletable).toList();
+          final selected = selectable
+              .where((item) => _selectedIds.contains(item.id))
+              .toList();
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(
@@ -296,7 +316,9 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                 store.completed.length,
                 myCount,
               ),
-              const SizedBox(height: AppDimens.md),
+              const SizedBox(height: AppDimens.sm),
+              _buildSelectionBar(context, store, selectable, selected),
+              const SizedBox(height: AppDimens.sm),
 
               // Section views
               if (_filter == ShoppingFilter.all) ...<Widget>[
@@ -305,17 +327,6 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                     context,
                     context.l10n.shoppingPendingCount(pendingItems.length),
                     Icons.radio_button_unchecked_rounded,
-                    trailing: TextButton.icon(
-                      key: const ValueKey<String>('shopping-clear-all'),
-                      onPressed: () =>
-                          _clearAll(context, store, pendingItems.length),
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.error,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                      label: Text(context.l10n.shoppingClearAll),
-                    ),
                   ),
                   const SizedBox(height: AppDimens.xs),
                   ...pendingItems.map((item) =>
@@ -621,31 +632,111 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
     );
   }
 
-  Future<void> _clearAll(
+  /// Thanh chọn để xoá: ngoài chế độ chọn chỉ có nút "Chọn để xoá"; trong chế
+  /// độ chọn có checkbox tổng, nút "Xoá (n)" khi đã chọn ≥ 1 món, và "Huỷ".
+  Widget _buildSelectionBar(
     BuildContext context,
     ShoppingStore store,
-    int pendingCount,
+    List<ShoppingItem> selectable,
+    List<ShoppingItem> selected,
+  ) {
+    final l10n = context.l10n;
+    if (!_selecting) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          key: const ValueKey<String>('shopping-select-mode'),
+          onPressed: selectable.isEmpty
+              ? null
+              : () => setState(() {
+                    _selecting = true;
+                    _selectedIds.clear();
+                  }),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.error,
+            visualDensity: VisualDensity.compact,
+          ),
+          icon: const Icon(Icons.checklist_rounded, size: 18),
+          label: Text(l10n.shoppingSelectToDelete),
+        ),
+      );
+    }
+    final allSelected =
+        selectable.isNotEmpty && selected.length == selectable.length;
+    return Row(
+      children: <Widget>[
+        Checkbox(
+          key: const ValueKey<String>('shopping-select-all'),
+          tristate: true,
+          value: allSelected ? true : (selected.isEmpty ? false : null),
+          onChanged: selectable.isEmpty
+              ? null
+              : (_) => setState(() {
+                    if (allSelected) {
+                      _selectedIds.clear();
+                    } else {
+                      _selectedIds.addAll(selectable.map((e) => e.id));
+                    }
+                  }),
+        ),
+        Expanded(child: Text(l10n.shoppingSelectAll)),
+        if (selected.isNotEmpty)
+          FilledButton.icon(
+            key: const ValueKey<String>('shopping-delete-selected'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.error,
+              visualDensity: VisualDensity.compact,
+            ),
+            onPressed: () => _deleteSelected(context, store, selected),
+            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+            label: Text(l10n.shoppingDeleteSelected(selected.length)),
+          ),
+        TextButton(
+          key: const ValueKey<String>('shopping-select-cancel'),
+          onPressed: () => setState(() {
+            _selecting = false;
+            _selectedIds.clear();
+          }),
+          child: Text(l10n.cancel),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _deleteSelected(
+    BuildContext context,
+    ShoppingStore store,
+    List<ShoppingItem> selected,
   ) async {
     final l10n = context.l10n;
     final ok = await showConfirmDialog(
       context,
-      title: l10n.shoppingClearAllConfirmTitle,
-      message: l10n.shoppingClearAllConfirmMessage(pendingCount),
+      title: l10n.shoppingDeleteSelectedConfirmTitle,
+      message: l10n.shoppingDeleteSelectedConfirmMessage(selected.length),
       confirmLabel: l10n.delete,
       isDestructive: true,
     );
     if (!ok || !context.mounted) return;
-    final outcome = await store.clearPending();
+    final outcome = await store.removeMany(selected);
+    if (!mounted) return;
+    final failed = outcome.failed.toSet();
+    setState(() {
+      // Món chưa xoá được vẫn giữ trạng thái chọn để người dùng thử lại.
+      _selectedIds.retainAll(failed);
+      if (failed.isEmpty) _selecting = false;
+    });
     if (!context.mounted) return;
-    final result = outcome.result;
-    final message = switch (outcome.error) {
-      null when result != null && result.skippedAutoCount > 0 =>
-        l10n.shoppingClearAllDoneSkippedAuto(
-            result.deletedCount, result.skippedAutoCount),
-      null => l10n.shoppingClearAllDone(result?.deletedCount ?? 0),
-      NetworkException() => l10n.shoppingItemActionOffline,
-      final error => apiErrorMessage(l10n, error),
-    };
+    final deleted = selected.length - failed.length;
+    final error = outcome.error;
+    final message = error == null
+        ? l10n.shoppingClearAllDone(deleted)
+        : l10n.shoppingDeleteSelectedPartial(
+            deleted,
+            failed.length,
+            error is NetworkException
+                ? l10n.shoppingItemActionOffline
+                : apiErrorMessage(l10n, error),
+          );
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -689,6 +780,11 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
     // Gọi trong Observer của danh sách → chip tự khoá/mở khi mạng đổi.
     final connectivity = Get.find<ConnectivityService>();
     final isOnline = connectivity.isOnlineNow;
+    final selectable = _selecting && _deletable(item);
+    final isSelected = selectable && _selectedIds.contains(item.id);
+    void toggleSelected() => setState(() {
+          if (!_selectedIds.remove(item.id)) _selectedIds.add(item.id);
+        });
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppDimens.xs),
@@ -710,7 +806,10 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
         child: InkWell(
           // Đang PATCH gán thì không cho tick — 2 thao tác cùng version, bên
           // về sau sẽ ghi đè/ăn 409 làm mất lần tick (Guard #18).
-          onTap: item.inInventory
+          onTap: _selecting
+              // Chế độ chọn: chạm dòng = chọn/bỏ chọn, không tick đã mua.
+              ? (selectable ? toggleSelected : null)
+              : item.inInventory
               // #239: kho đã có lô tương ứng — chỉ giải thích, không toggle.
               ? () =>
                   AppToast.show(context.l10n.shoppingInInventoryToggleBlocked)
@@ -725,6 +824,17 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
             ),
             child: Row(
               children: <Widget>[
+                if (_selecting)
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Checkbox(
+                      key: ValueKey<String>('shopping-select-${item.id}'),
+                      value: isSelected,
+                      onChanged: selectable ? (_) => toggleSelected() : null,
+                    ),
+                  )
+                else
                 // Rounded Custom Checkbox
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
@@ -838,12 +948,13 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                             // ONLINE-ONLY → offline thì khoá ngay tại chip.
                             // #201: đã mua / đã vào kho thì không giao việc
                             // nữa (BE trả 409 ERR_SHOP_ITEM_ALREADY_IN_INVENTORY).
-                            enabled: isOnline &&
+                            enabled: !_selecting &&
+                                isOnline &&
                                 !item.isPendingSync &&
                                 !isCompleted &&
                                 !item.inInventory &&
                                 !store.isAssigning(item.id),
-                            onDisabledTap: isCompleted || item.inInventory
+                            onDisabledTap: _selecting || isCompleted || item.inInventory
                                 ? () {}
                                 : !isOnline || item.isPendingSync
                                 ? () async {
@@ -919,7 +1030,7 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                   ),
                 ),
                 // Sửa/xoá món thêm nhầm — chỉ món đã đồng bộ, chưa vào kho.
-                if (!item.inInventory)
+                if (!item.inInventory && !_selecting)
                   IconButton(
                     key: ValueKey<String>('shopping-item-menu-${item.id}'),
                     tooltip: context.l10n.shoppingItemActions,

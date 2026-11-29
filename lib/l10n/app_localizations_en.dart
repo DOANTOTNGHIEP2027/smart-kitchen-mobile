@@ -2518,6 +2518,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shoppingSelectToDelete => 'Select to delete';
+
+  @override
+  String get shoppingSelectAll => 'Select all';
+
+  @override
+  String shoppingDeleteSelected(int count) {
+    return 'Delete ($count)';
+  }
+
+  @override
+  String get shoppingDeleteSelectedConfirmTitle => 'Delete selected items?';
+
+  @override
+  String shoppingDeleteSelectedConfirmMessage(int count) {
+    return '$count items will be removed from the shopping list.';
+  }
+
+  @override
+  String shoppingDeleteSelectedPartial(int deleted, int failed, String reason) {
+    return 'Removed $deleted items, $failed could not be removed: $reason';
+  }
+
+  @override
   String get shoppingDeleteForbidden =>
       'Only the owner or the meal plan creator can delete auto-generated items';
 

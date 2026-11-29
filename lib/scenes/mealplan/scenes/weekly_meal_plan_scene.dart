@@ -56,8 +56,28 @@ class _WeeklyMealPlanSceneState extends State<WeeklyMealPlanScene>
   Future<void> _navigateWeek(MealPlanStore store, int direction) async {
     final didNavigate = await store.navigateWeek(direction);
     if (didNavigate && mounted) {
-      setState(() => _selectedDate = store.currentWeekStart);
+      // Bỏ chọn để rơi về quy tắc mặc định: hôm nay nếu thuộc tuần, không thì thứ Hai.
+      setState(() => _selectedDate = null);
     }
+  }
+
+  /// Ngày được chọn trong tuần đang xem: ngày người dùng đã chọn → hôm nay →
+  /// thứ Hai. So theo năm/tháng/ngày vì `currentWeekStart` là UTC còn hôm nay
+  /// là giờ máy.
+  DateTime _effectiveSelectedDate(DateTime weekStart) {
+    final days =
+        List<DateTime>.generate(7, (i) => weekStart.add(Duration(days: i)));
+    bool sameDay(DateTime a, DateTime b) =>
+        a.year == b.year && a.month == b.month && a.day == b.day;
+    final selected = _selectedDate;
+    final today = MealPlanStore.today();
+    for (final target in <DateTime?>[selected, today]) {
+      if (target == null) continue;
+      for (final day in days) {
+        if (sameDay(day, target)) return day;
+      }
+    }
+    return weekStart;
   }
 
   @override
@@ -112,12 +132,8 @@ class _WeeklyMealPlanSceneState extends State<WeeklyMealPlanScene>
                 onRetry: () => store.loadWeekPlan(),
               );
             case MealPlanLoadStatus.ready:
-              final selectedDate = _selectedDate;
-              final dateInCurrentWeek = selectedDate != null &&
-                  selectedDate.difference(store.currentWeekStart).inDays >= 0 &&
-                  selectedDate.difference(store.currentWeekStart).inDays < 7;
               final effectiveSelectedDate =
-                  dateInCurrentWeek ? selectedDate : store.currentWeekStart;
+                  _effectiveSelectedDate(store.currentWeekStart);
               return _WeekCalendar(
                 store: store,
                 selectedDate: effectiveSelectedDate,

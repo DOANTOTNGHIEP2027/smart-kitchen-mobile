@@ -2497,6 +2497,30 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get shoppingSelectToDelete => 'Chọn để xoá';
+
+  @override
+  String get shoppingSelectAll => 'Chọn tất cả';
+
+  @override
+  String shoppingDeleteSelected(int count) {
+    return 'Xoá ($count)';
+  }
+
+  @override
+  String get shoppingDeleteSelectedConfirmTitle => 'Xoá các món đã chọn?';
+
+  @override
+  String shoppingDeleteSelectedConfirmMessage(int count) {
+    return '$count món sẽ bị xoá khỏi danh sách đi chợ.';
+  }
+
+  @override
+  String shoppingDeleteSelectedPartial(int deleted, int failed, String reason) {
+    return 'Đã xoá $deleted món, $failed món chưa xoá được: $reason';
+  }
+
+  @override
   String get shoppingDeleteForbidden =>
       'Chỉ chủ nhà hoặc người lập thực đơn mới xoá được món tự sinh';
 

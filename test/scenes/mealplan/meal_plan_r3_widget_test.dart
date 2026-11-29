@@ -144,6 +144,49 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('mở màn: mặc định chọn hôm nay khi hôm nay thuộc tuần',
+        (tester) async {
+      MealPlanStore.clock = () => DateTime(2026, 11, 4, 9);
+      await pumpWeek(tester, <MealPlanSlot>[
+        MealPlanSlot(
+            id: 'mon',
+            slotDate: _monday,
+            mealTime: 'LUNCH',
+            dishes: const <MealPlanDish>[]),
+        MealPlanSlot(
+            id: 'wed',
+            slotDate: DateTime(2026, 11, 4),
+            mealTime: 'LUNCH',
+            dishes: const <MealPlanDish>[]),
+      ]);
+
+      expect(find.byKey(const ValueKey<String>('meal-slot-card-wed')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('meal-slot-card-mon')),
+          findsNothing);
+    });
+
+    testWidgets('mở màn: hôm nay ngoài tuần đang xem → chọn thứ Hai',
+        (tester) async {
+      await pumpWeek(tester, <MealPlanSlot>[
+        MealPlanSlot(
+            id: 'mon',
+            slotDate: _monday,
+            mealTime: 'LUNCH',
+            dishes: const <MealPlanDish>[]),
+        MealPlanSlot(
+            id: 'wed',
+            slotDate: DateTime(2026, 11, 4),
+            mealTime: 'LUNCH',
+            dishes: const <MealPlanDish>[]),
+      ]);
+
+      expect(find.byKey(const ValueKey<String>('meal-slot-card-mon')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('meal-slot-card-wed')),
+          findsNothing);
+    });
+
     testWidgets('bữa bị server khoá: chỉ xem, không mở màn sửa, không trợ lý',
         (tester) async {
       await pumpWeek(tester, <MealPlanSlot>[
