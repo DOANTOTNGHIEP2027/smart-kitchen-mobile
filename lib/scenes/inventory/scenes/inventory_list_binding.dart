@@ -40,6 +40,8 @@ class InventoryListBinding extends Bindings {
         final realtime = Get.find<RealtimeStore>();
         final store = Get.find<InventoryStore>();
         realtime.events.listen(store.handleWsEvent);
+        // Kết nối lại / quay lại app: event lúc rớt mạng đã mất → tải lại.
+        realtime.resync.listen((_) => store.syncFromServer());
       } catch (_) {
         // Degrade graceful — store vẫn đọc từ Drift, chỉ không realtime.
       }

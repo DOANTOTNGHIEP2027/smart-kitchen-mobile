@@ -218,16 +218,12 @@ import 'package:smart_kitchen_mobile/scenes/recipe/stores/recipe_store.dart'
     as _i106;
 import 'package:smart_kitchen_mobile/scenes/shell/app_shell_store.dart'
     as _i107;
-import 'package:smart_kitchen_mobile/scenes/shopping/stores/category_store.dart'
-    as _i108;
 import 'package:smart_kitchen_mobile/scenes/shopping/stores/shopping_checkout_store.dart'
     as _i109;
 import 'package:smart_kitchen_mobile/scenes/shopping/stores/shopping_store.dart'
     as _i110;
 import 'package:smart_kitchen_mobile/scenes/shopping/widgets/assignee_widgets.dart'
     as _i111;
-import 'package:smart_kitchen_mobile/scenes/shopping/widgets/category_widgets.dart'
-    as _i112;
 import 'package:smart_kitchen_mobile/scenes/shopping/widgets/price_capture_sheet.dart'
     as _i113;
 import 'package:smart_kitchen_mobile/scenes/shopping/widgets/share_export_sheet.dart'
@@ -269,5 +265,5 @@ import 'package:smart_kitchen_mobile/widgets/states/state_view_layout.dart'
 import 'package:smart_kitchen_mobile/widgets/states/view_state.dart' as _i138;
 
 void main() {
-  test('coverage core: import đủ 139 file', () {});
+  test('coverage core: import đủ 137 file', () {});
 }

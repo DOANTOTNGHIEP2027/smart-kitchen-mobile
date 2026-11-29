@@ -246,6 +246,7 @@ Phiên `ai-native` gom định kỳ bằng `/status` vào `docs/planning/open-de
 - **Đã chọn:** Như trên. · **Theo:** §6.0 quy tắc 2–3 + AGENTS.md (không hardcode text, không thêm package ngoài D-05).
 - **Đảo ngược thế nào:** Khi BE có category CRUD/share-link (Q1/Q2 của thiết kế) → thiết kế lượt riêng.
 - **Cần người quyết lại không:** Không.
+- **Cập nhật 2026-11-29 (nhánh `fix/realtime-sync-ui`):** Đã GỠ phần danh mục khỏi UI đi chợ — bỏ nút "Quản lý danh mục", màn `/shopping/categories`, `CategoryStore`/DAO/widget, và hàng chip "Phân loại *" (không còn bắt buộc chọn) trong sheet thêm món; ô món không hiện category nữa. GIỮ: field `ShoppingItem.category` + parse API, bảng Drift `shopping_categories` (tránh migration schema), nhóm theo category trong share text. Liên quan OD-31 (1)–(4), (7) và OD-32 (1) phần `CategoryStore` không còn áp dụng.
 
 ### OD-31 · Chia sẻ + danh mục đi chợ (#69) — finding còn lại sau 3 vòng review
 - **Ngày:** 2026-10-20 · **Task:** #69 · **Nhánh:** `feature/69_shopping-share-category`

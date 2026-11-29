@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -35,6 +36,46 @@ class MealCompositionStore {
       values.remove(id);
     }
     runInAction(() => _selectionVersion.value++);
+    unawaited(_saveExclusions(sid));
+  }
+
+  /// Lưu lựa chọn lên server ngay khi đổi: recipe-check, gợi ý từng món và bộ
+  /// lọc dị ứng đọc lựa chọn ở server. Trước đây nó chỉ nằm trong bộ nhớ và chỉ
+  /// đi theo lần "Tạo thực đơn" — người đã bỏ chọn vẫn bị xét dị ứng.
+  Future<void> _saveExclusions(String sid) async {
+    final pid = _plans.currentPlanId;
+    final context = contexts[sid];
+    if (pid == null || context == null) return;
+    final chosen = _selected[sid] ?? {};
+    List<String> notChosen(String kind) => context.diners
+        .where((d) => d.kind == kind && !chosen.contains(d.id))
+        .map((d) => d.id)
+        .toList();
+    try {
+      await _api.saveDinerExclusions(
+        pid,
+        sid,
+        dependents: notChosen('DEPENDENT'),
+        guests: notChosen('GUEST'),
+      );
+    } on ApiException catch (e) {
+      _message(sid, e.code);
+    } catch (_) {
+      // Mất mạng: lần "Tạo thực đơn" sau vẫn gửi đúng lựa chọn và server lưu lại.
+    }
+  }
+
+  /// Bỏ chọn người đã bị loại ở server (đổi từ máy khác / phiên trước).
+  Future<void> _applyServerExclusions(String pid, String sid) async {
+    final Set<String> excluded;
+    try {
+      excluded = await _api.dinerExclusions(pid, sid);
+    } catch (_) {
+      return; // Giữ lựa chọn hiện có — không chặn việc mở màn.
+    }
+    if (_disposed || pid != _plans.currentPlanId || excluded.isEmpty) return;
+    _selected.putIfAbsent(sid, () => {}).removeAll(excluded);
+    runInAction(() => _selectionVersion.value++);
   }
 
   Future<void> load(String sid) async {
@@ -45,6 +86,7 @@ class MealCompositionStore {
       final context = await _api.context(pid, sid);
       if (_disposed || pid != _plans.currentPlanId) return;
       _updateContext(sid, context);
+      await _applyServerExclusions(pid, sid);
       await _recover(pid, sid);
     } on ApiException catch (e) {
       _message(sid, e.code);

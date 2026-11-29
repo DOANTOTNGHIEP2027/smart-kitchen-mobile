@@ -12,6 +12,7 @@ import '../routing/app_routes.dart';
 import '../data/notification/notification_service.dart';
 import '../scenes/inventory/inventory_catch_up.dart';
 import '../stores/notification_store.dart';
+import '../stores/realtime_store.dart';
 import '../stores/theme_store.dart';
 import '../utils/l10n_x.dart';
 import '../widgets/feedback/app_toast.dart';
@@ -97,6 +98,10 @@ class _NotificationUiHostState extends State<_NotificationUiHost>
     }
     if (Get.isRegistered<InventoryCatchUp>()) {
       unawaited(Get.find<InventoryCatchUp>().run());
+    }
+    // Nối lại WS nếu đã rớt lúc ở nền + yêu cầu đi chợ/kho/thực đơn tải lại.
+    if (Get.isRegistered<RealtimeStore>()) {
+      Get.find<RealtimeStore>().onAppResumed();
     }
   }
 

@@ -79,6 +79,16 @@ class RealtimeService {
 
   final _stateController = StreamController<WsConnectionState>.broadcast();
   final _eventController = StreamController<WsEventEnvelope>.broadcast();
+  final _reconnectedController = StreamController<void>.broadcast();
+  final _authExpiredController = StreamController<void>.broadcast();
+
+  /// Đã từng CONNECTED trong phiên household này — lần CONNECTED sau là
+  /// reconnect và có thể đã lỡ event trong lúc mất kết nối.
+  bool _connectedOnce = false;
+
+  /// Heartbeat (chỉ chạy khi server đồng ý trong CONNECTED).
+  Timer? _heartbeatTimer;
+  DateTime _lastFrameAt = DateTime.now();
 
   WsConnectionState _state = WsConnectionState.disconnected;
   String? _currentHouseholdId;
@@ -96,6 +106,15 @@ class RealtimeService {
   Stream<WsEventEnvelope> get events => _eventController.stream;
 
   WsConnectionState get currentState => _state;
+
+  /// Phát khi kết nối LẠI thành công. Backend không phát lại event đã lỡ
+  /// (shopping/mealplan không có outbox) — consumer phải tự tải lại REST.
+  Stream<void> get reconnected => _reconnectedController.stream;
+
+  /// Phát khi server từ chối vì access token hết hạn/không hợp lệ (STOMP ERROR
+  /// `ERR_WS_UNAUTHORIZED…` hoặc close code 4001 của `WsSessionReaper`). Service
+  /// KHÔNG tự retry với token cũ — người nghe refresh token rồi gọi [connect].
+  Stream<void> get authExpired => _authExpiredController.stream;
 
   // ── Public API ────────────────────────────────────────────────────────────
 
@@ -120,6 +139,7 @@ class RealtimeService {
         _currentHouseholdId == householdId) {
       return inFlight; // đang connect đúng household — dùng chung lần đó
     }
+    if (_currentHouseholdId != householdId) _connectedOnce = false;
     _currentHouseholdId = householdId;
     _cancelReconnect();
     _reconnectAttempts = 0;
@@ -139,6 +159,7 @@ class RealtimeService {
   /// Ngắt kết nối và dừng reconnect.
   Future<void> disconnect() async {
     _currentHouseholdId = null;
+    _connectedOnce = false;
     // HIGH-1 (review v3): lần connect đang chờ `ready` đã bị huỷ — không cho
     // connect() sau đó (login lại cùng Nhà) dùng lại future chết của nó.
     _inFlight = null;
@@ -153,6 +174,8 @@ class RealtimeService {
     await disconnect();
     await _stateController.close();
     await _eventController.close();
+    await _reconnectedController.close();
+    await _authExpiredController.close();
   }
 
   // ── Private: connection lifecycle ─────────────────────────────────────────
@@ -227,13 +250,14 @@ class RealtimeService {
     _channelSub = channel.stream.listen(
       _onMessage,
       onError: _onChannelError,
-      onDone: _onChannelDone,
+      onDone: () => _onChannelDone(channel.closeCode),
       cancelOnError: false,
     );
   }
 
   void _onMessage(dynamic raw) {
     if (raw is! String) return;
+    _lastFrameAt = DateTime.now();
 
     final frame = parseFrame(raw);
     switch (frame) {
@@ -245,6 +269,11 @@ class RealtimeService {
         _reconnectAttempts = 0;
         _setState(WsConnectionState.connected);
         _subscribeHousehold(_currentHouseholdId!);
+        _startHeartbeat(frame);
+        if (_connectedOnce && !_reconnectedController.isClosed) {
+          _reconnectedController.add(null);
+        }
+        _connectedOnce = true;
       case StompMessage():
         _handleStompMessage(frame);
       case StompError():
@@ -252,10 +281,10 @@ class RealtimeService {
           'RealtimeService: STOMP ERROR: ${frame.message}',
           name: 'RealtimeService',
         );
-        if (frame.message == 'ERR_WS_UNAUTHORIZED') {
-          _cancelReconnect();
-          unawaited(_closeChannel(sendDisconnect: false));
-          _setState(WsConnectionState.disconnected);
+        // Backend gửi "ERR_WS_UNAUTHORIZED: access token không hợp lệ" — so
+        // bằng tiền tố, so bằng nguyên chuỗi thì không bao giờ khớp.
+        if (frame.message.startsWith('ERR_WS_UNAUTHORIZED')) {
+          _onAuthExpired();
           return;
         }
         _scheduleReconnect();
@@ -268,11 +297,17 @@ class RealtimeService {
   void _handleStompMessage(StompMessage frame) {
     var envelope = WsEventEnvelope.tryParse(frame.body);
     if (envelope == null) {
-      // Destination `/vote` mang payload PHẲNG (không bọc envelope) — thiết kế
-      // meal-plan-voting-ws-events.md §"Envelope & Event Schema". Bọc vào
-      // envelope để đi cùng pipeline dedupe + forward như `/inventory`.
+      // `/vote`, `/shopping`, `/mealplan` mang payload PHẲNG (không bọc
+      // envelope) — thiết kế meal-plan-voting-ws-events.md / shopping-ws-fcm.md.
+      // Bọc vào envelope để đi cùng pipeline dedupe + forward như `/inventory`.
+      // Trước đây chỉ `/vote` được bọc nên mọi event đi chợ bị bỏ — máy khác
+      // trong nhà chỉ thấy thay đổi khi tự kéo làm mới.
       if (frame.destination.endsWith('/vote')) {
         envelope = WsEventEnvelope.tryParseFlat(frame.body);
+      } else if (frame.destination.endsWith('/shopping')) {
+        envelope = WsEventEnvelope.tryParseFlat(frame.body, typePrefix: 'SHOPPING_');
+      } else if (frame.destination.endsWith('/mealplan')) {
+        envelope = WsEventEnvelope.tryParseFlat(frame.body, typePrefix: 'MEALPLAN_');
       }
       if (envelope == null) {
         developer.log(
@@ -302,6 +337,7 @@ class RealtimeService {
     final topics = <String>[
       '/topic/household/$householdId/inventory',
       '/topic/household/$householdId/shopping',
+      '/topic/household/$householdId/mealplan',
     ];
     for (int i = 0; i < topics.length; i++) {
       _channel?.sink.add(buildSubscribe(
@@ -319,11 +355,19 @@ class RealtimeService {
     _scheduleReconnect();
   }
 
-  void _onChannelDone() {
+  /// Close code `WsSessionReaper` dùng khi access token hết hạn.
+  static const int _closeTokenExpired = 4001;
+
+  void _onChannelDone([int? closeCode]) {
     developer.log(
-      'RealtimeService: WS channel đóng (onDone)',
+      'RealtimeService: WS channel đóng (onDone, code=$closeCode)',
       name: 'RealtimeService',
     );
+    _stopHeartbeat();
+    if (closeCode == _closeTokenExpired && _currentHouseholdId != null) {
+      _onAuthExpired();
+      return;
+    }
     if (_currentHouseholdId != null) {
       _scheduleReconnect();
     } else {
@@ -363,11 +407,65 @@ class RealtimeService {
     _reconnectTimer = null;
   }
 
+  /// Token hết hạn: retry với cùng token chỉ lặp lỗi (backoff tới 60s) — dừng
+  /// và báo người nghe refresh rồi [connect] lại.
+  void _onAuthExpired() {
+    _cancelReconnect();
+    _stopHeartbeat();
+    unawaited(_closeChannel(sendDisconnect: false));
+    _setState(WsConnectionState.disconnected);
+    if (!_authExpiredController.isClosed) _authExpiredController.add(null);
+  }
+
+  // ── Private: heartbeat ────────────────────────────────────────────────────
+
+  /// Im lặng quá chừng này (3 chu kỳ server) thì coi socket đã chết.
+  static const Duration _heartbeatTimeout =
+      Duration(milliseconds: kStompHeartbeatMs * 3);
+
+  void _startHeartbeat(StompConnected frame) {
+    _stopHeartbeat();
+    final sends = frame.serverExpectsHeartbeat;
+    final watches = frame.serverSendsHeartbeat;
+    // Backend cũ (0,0): không gửi gì, không canh gì — hành vi như trước.
+    if (!sends && !watches) return;
+    _lastFrameAt = DateTime.now();
+    _heartbeatTimer = Timer.periodic(
+      const Duration(milliseconds: kStompHeartbeatMs),
+      (_) {
+        if (watches &&
+            DateTime.now().difference(_lastFrameAt) > _heartbeatTimeout) {
+          developer.log(
+            'RealtimeService: quá ${_heartbeatTimeout.inSeconds}s không nhận gì — reconnect',
+            name: 'RealtimeService',
+          );
+          _stopHeartbeat();
+          unawaited(_closeChannel(sendDisconnect: false));
+          _scheduleReconnect();
+          return;
+        }
+        if (sends) {
+          try {
+            _channel?.sink.add(kStompHeartbeatFrame);
+          } catch (_) {
+            // Channel đã đóng — onDone sẽ lo reconnect.
+          }
+        }
+      },
+    );
+  }
+
+  void _stopHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
+  }
+
   /// MEDIUM-1 (review v3): tách channel khỏi service NGAY (đồng bộ) rồi mới
   /// await — để guard `identical` sau `ready` luôn thấy channel đã bị thay.
   /// KHÔNG await `sink.close()`: với `web_socket_channel`, channel chưa mở thì
   /// future đó không bao giờ xong (treo disconnect/dispose/connect(h2)).
   Future<void> _closeChannel({required bool sendDisconnect}) async {
+    _stopHeartbeat();
     final channel = _channel;
     final sub = _channelSub;
     _channel = null;

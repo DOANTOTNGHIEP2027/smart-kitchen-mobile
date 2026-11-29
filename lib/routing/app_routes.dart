@@ -39,7 +39,6 @@ abstract class AppRoutes {
 
   // Shopping (P1)
   static const String shopping = '/shopping';
-  static const String shoppingCategories = '/shopping/categories';
   // #239 — xem lại & cất đồ đã mua vào kho.
   static const String shoppingCheckout = '/shopping/checkout';
 
