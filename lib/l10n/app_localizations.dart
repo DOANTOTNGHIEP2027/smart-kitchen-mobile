@@ -4498,6 +4498,36 @@ abstract class AppLocalizations {
   /// **'You need to be online and synced to edit or delete this item'**
   String get shoppingItemActionOffline;
 
+  /// No description provided for @shoppingClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get shoppingClearAll;
+
+  /// No description provided for @shoppingClearAllConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all unbought items?'**
+  String get shoppingClearAllConfirmTitle;
+
+  /// No description provided for @shoppingClearAllConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unbought items will be removed from this week\'s shopping list. Bought items are kept.'**
+  String shoppingClearAllConfirmMessage(int count);
+
+  /// No description provided for @shoppingClearAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {count} items'**
+  String shoppingClearAllDone(int count);
+
+  /// No description provided for @shoppingClearAllDoneSkippedAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {deleted} items. {skipped} meal-plan items can only be removed by the owner.'**
+  String shoppingClearAllDoneSkippedAuto(int deleted, int skipped);
+
   /// No description provided for @shoppingDeleteForbidden.
   ///
   /// In en, this message translates to:

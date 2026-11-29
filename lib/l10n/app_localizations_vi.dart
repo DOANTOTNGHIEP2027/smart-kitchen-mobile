@@ -2476,6 +2476,27 @@ class AppLocalizationsVi extends AppLocalizations {
       'Cần có mạng và đồng bộ xong mới sửa/xoá được món này';
 
   @override
+  String get shoppingClearAll => 'Xoá tất cả';
+
+  @override
+  String get shoppingClearAllConfirmTitle => 'Xoá toàn bộ món chưa mua?';
+
+  @override
+  String shoppingClearAllConfirmMessage(int count) {
+    return '$count món chưa mua sẽ bị xoá khỏi danh sách đi chợ tuần này. Món đã mua được giữ lại.';
+  }
+
+  @override
+  String shoppingClearAllDone(int count) {
+    return 'Đã xoá $count món';
+  }
+
+  @override
+  String shoppingClearAllDoneSkippedAuto(int deleted, int skipped) {
+    return 'Đã xoá $deleted món. $skipped món từ thực đơn chỉ chủ nhà xoá được.';
+  }
+
+  @override
   String get shoppingDeleteForbidden =>
       'Chỉ chủ nhà hoặc người lập thực đơn mới xoá được món tự sinh';
 

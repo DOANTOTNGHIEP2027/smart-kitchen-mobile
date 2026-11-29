@@ -73,6 +73,18 @@ class _FakeApi implements ShoppingApi {
     serverItems = serverItems.where((e) => e.id != id).toList();
   }
 
+  int clearCalls = 0;
+  ApiException? clearError;
+
+  @override
+  Future<ShoppingClearResult> clearPending() async {
+    clearCalls++;
+    if (clearError != null) throw clearError!;
+    final before = serverItems.length;
+    serverItems = serverItems.where((e) => e.status == ShoppingItemStatus.completed).toList();
+    return (deletedCount: before - serverItems.length, skippedAutoCount: 0);
+  }
+
   @override
   Future<ShoppingItem> toggle(String id, int version, String householdId, {double? price}) => throw UnimplementedError();
   @override
@@ -169,6 +181,43 @@ void main() {
       conn.online = false;
       expect(await store.remove(item('a')), isA<NetworkException>());
       expect(api.deletes, isEmpty);
+      expect(await dao.getById('a'), isNotNull);
+    });
+  });
+
+  group('clearPending', () {
+    test('gọi DELETE /items rồi sync: món chưa mua biến mất, món đã mua còn', () async {
+      final bought = item('b', status: ShoppingItemStatus.completed);
+      await dao.upsert(item('a'));
+      await dao.upsert(bought);
+      api.serverItems = <ShoppingItem>[item('a'), bought];
+
+      final outcome = await store.clearPending();
+
+      expect(outcome.error, isNull);
+      expect(outcome.result?.deletedCount, 1);
+      expect(await dao.getById('a'), isNull);
+      expect(await dao.getById('b'), isNotNull);
+    });
+
+    test('offline → NetworkException, không gọi API, không xoá', () async {
+      await dao.upsert(item('a'));
+      conn.online = false;
+
+      final outcome = await store.clearPending();
+
+      expect(outcome.error, isA<NetworkException>());
+      expect(api.clearCalls, 0);
+      expect(await dao.getById('a'), isNotNull);
+    });
+
+    test('403 chỉ xem → trả lỗi, giữ nguyên Drift', () async {
+      await dao.upsert(item('a'));
+      api.clearError = BusinessException('ERR_SHOP_READONLY_ROLE', 'viewer');
+
+      final outcome = await store.clearPending();
+
+      expect(outcome.error?.code, 'ERR_SHOP_READONLY_ROLE');
       expect(await dao.getById('a'), isNotNull);
     });
   });

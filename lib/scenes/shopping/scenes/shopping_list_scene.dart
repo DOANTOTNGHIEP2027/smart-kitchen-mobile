@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
+import '../../../data/network/api_exception.dart';
 import '../../../domain/shared/food_category.dart';
 import '../../../routing/app_routes.dart';
 import '../../../services/connectivity_service.dart';
@@ -13,6 +14,7 @@ import '../../../utils/l10n_x.dart';
 import '../../../utils/money_format.dart';
 import '../../../utils/text_format.dart';
 import '../../../widgets/app_scaffold.dart';
+import '../../../widgets/dialogs/confirm_dialog.dart';
 import '../../../widgets/inputs/chip_choice_group.dart';
 import '../../../widgets/states/app_error_view.dart';
 import '../../../widgets/states/view_state.dart';
@@ -303,6 +305,17 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                     context,
                     context.l10n.shoppingPendingCount(pendingItems.length),
                     Icons.radio_button_unchecked_rounded,
+                    trailing: TextButton.icon(
+                      key: const ValueKey<String>('shopping-clear-all'),
+                      onPressed: () =>
+                          _clearAll(context, store, pendingItems.length),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                      label: Text(context.l10n.shoppingClearAll),
+                    ),
                   ),
                   const SizedBox(height: AppDimens.xs),
                   ...pendingItems.map((item) =>
@@ -608,11 +621,42 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
     );
   }
 
+  Future<void> _clearAll(
+    BuildContext context,
+    ShoppingStore store,
+    int pendingCount,
+  ) async {
+    final l10n = context.l10n;
+    final ok = await showConfirmDialog(
+      context,
+      title: l10n.shoppingClearAllConfirmTitle,
+      message: l10n.shoppingClearAllConfirmMessage(pendingCount),
+      confirmLabel: l10n.delete,
+      isDestructive: true,
+    );
+    if (!ok || !context.mounted) return;
+    final outcome = await store.clearPending();
+    if (!context.mounted) return;
+    final result = outcome.result;
+    final message = switch (outcome.error) {
+      null when result != null && result.skippedAutoCount > 0 =>
+        l10n.shoppingClearAllDoneSkippedAuto(
+            result.deletedCount, result.skippedAutoCount),
+      null => l10n.shoppingClearAllDone(result?.deletedCount ?? 0),
+      NetworkException() => l10n.shoppingItemActionOffline,
+      final error => apiErrorMessage(l10n, error),
+    };
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Widget _buildSectionHeader(
     BuildContext context,
     String title,
-    IconData icon,
-  ) {
+    IconData icon, {
+    Widget? trailing,
+  }) {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 4),
@@ -620,13 +664,16 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
         children: <Widget>[
           Icon(icon, size: 16, color: AppColors.textSecondary),
           const SizedBox(width: AppDimens.xs),
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: AppColors.textSecondary,
+          Expanded(
+            child: Text(
+              title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
+          if (trailing != null) trailing,
         ],
       ),
     );

@@ -25,7 +25,14 @@ abstract interface class ShoppingApi {
 
   /// `DELETE /items/{id}` — body `{version}` bắt buộc (OAS v2.0.0).
   Future<void> delete(String id, int version);
+
+  /// `DELETE /items` — xoá mọi món chưa mua của tuần hiện tại; món đã mua giữ
+  /// nguyên, món AUTO chỉ OWNER xoá được (BE đếm vào `skippedAutoCount`).
+  Future<ShoppingClearResult> clearPending();
 }
+
+/// Kết quả "Xoá tất cả": số món đã xoá + số món AUTO được giữ lại.
+typedef ShoppingClearResult = ({int deletedCount, int skippedAutoCount});
 
 class ShoppingApiImpl implements ShoppingApi {
   ShoppingApiImpl(this._client);
@@ -80,6 +87,16 @@ class ShoppingApiImpl implements ShoppingApi {
   @override
   Future<void> delete(String id, int version) => _unwrap(() async {
     await _client.dio.delete<Map<String, dynamic>>('/api/v1/shopping/items/$id', data: <String, dynamic>{'version': version});
+  });
+
+  @override
+  Future<ShoppingClearResult> clearPending() => _unwrap(() async {
+    final response = await _client.dio.delete<Map<String, dynamic>>('/api/v1/shopping/items');
+    final data = _data(response.data);
+    return (
+      deletedCount: (data['deletedCount'] as num?)?.toInt() ?? 0,
+      skippedAutoCount: (data['skippedAutoCount'] as num?)?.toInt() ?? 0,
+    );
   });
 
   Map<String, dynamic> _data(Map<String, dynamic>? raw) {

@@ -2497,6 +2497,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'You need to be online and synced to edit or delete this item';
 
   @override
+  String get shoppingClearAll => 'Clear all';
+
+  @override
+  String get shoppingClearAllConfirmTitle => 'Clear all unbought items?';
+
+  @override
+  String shoppingClearAllConfirmMessage(int count) {
+    return '$count unbought items will be removed from this week\'s shopping list. Bought items are kept.';
+  }
+
+  @override
+  String shoppingClearAllDone(int count) {
+    return 'Removed $count items';
+  }
+
+  @override
+  String shoppingClearAllDoneSkippedAuto(int deleted, int skipped) {
+    return 'Removed $deleted items. $skipped meal-plan items can only be removed by the owner.';
+  }
+
+  @override
   String get shoppingDeleteForbidden =>
       'Only the owner or the meal plan creator can delete auto-generated items';
 
