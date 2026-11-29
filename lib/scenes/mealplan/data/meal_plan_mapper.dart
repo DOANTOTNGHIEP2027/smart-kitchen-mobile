@@ -79,6 +79,7 @@ class MealPlanMapper {
                         ))
                     .where((a) => a.name.isNotEmpty)
                     .toList(growable: false),
+                attendance: _string(c['attendance']),
               ))
           .toList(growable: false),
       missingIngredients: missing

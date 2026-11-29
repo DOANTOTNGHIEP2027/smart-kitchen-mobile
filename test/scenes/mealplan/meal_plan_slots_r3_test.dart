@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_kitchen_mobile/data/network/api_exception.dart';
 import 'package:smart_kitchen_mobile/scenes/mealplan/data/meal_plan_mapper.dart';
 import 'package:smart_kitchen_mobile/scenes/mealplan/domain/meal_plan_slot.dart';
+import 'package:smart_kitchen_mobile/scenes/mealplan/domain/recipe_check.dart';
 import 'package:smart_kitchen_mobile/scenes/mealplan/stores/meal_plan_store.dart';
 
 import 'fake_meal_plan_api.dart';
@@ -120,6 +121,39 @@ void main() {
       expect(person.allergens.map((a) => a.name), <String>['Tôm', 'Cua']);
       expect(person.allergens.last.id, isNull);
       expect(check.missingIngredients.single.unit, 'g');
+      // Server cũ không gửi `attendance` ⇒ null, không coi là vắng.
+      expect(person.attendance, isNull);
+      expect(person.notAttending, isFalse);
+    });
+
+    test('recipe-check: người vote không ăn → gom món theo người', () {
+      RecipeCheckResult check(String vote, {String name = 'An'}) =>
+          MealPlanMapper.recipeCheckFromJson(<String, dynamic>{
+            'recipeId': 'r',
+            'allergenConflicts': <dynamic>[
+              <String, dynamic>{
+                'personType': 'MEMBER',
+                'name': name,
+                'attendance': vote,
+                'allergens': <dynamic>[
+                  <String, dynamic>{'id': 2, 'name': 'Tôm'},
+                ],
+              },
+            ],
+          });
+      final warnings = absentAllergenDishes(
+        <String, RecipeCheckResult>{
+          'Canh tôm': check('NOT_ATTENDING'),
+          'Lẩu tôm': check('NOT_ATTENDING'),
+          'Gỏi tôm': check('ATTENDING'),
+          'Tôm rang': check('NOT_ATTENDING', name: ''),
+        },
+        fallbackName: 'Thành viên',
+      );
+      expect(warnings, <String, List<String>>{
+        'An': <String>['Canh tôm', 'Lẩu tôm'],
+        'Thành viên': <String>['Tôm rang'],
+      });
     });
   });
 

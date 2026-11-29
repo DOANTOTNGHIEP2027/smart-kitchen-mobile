@@ -2554,6 +2554,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not load the shopping list — check your connection and try again';
 
   @override
+  String get mealPlanAbsentAllergyTitle => 'Allergy note';
+
+  @override
+  String get mealPlanAbsentAllergyMessage =>
+      'These dishes contain allergens of people who said they won\'t eat this meal. If they eat after all, take care:';
+
+  @override
+  String mealPlanAbsentAllergyLine(String dishes, String name) {
+    return '• $dishes — $name\'s allergy';
+  }
+
+  @override
+  String get mealPlanAbsentAllergyAck => 'Got it';
+
+  @override
   String get shoppingAddSheetTitle => 'Add item to buy';
 
   @override

@@ -4588,6 +4588,30 @@ abstract class AppLocalizations {
   /// **'Could not load the shopping list — check your connection and try again'**
   String get mealPlanFinishLoadFailed;
 
+  /// No description provided for @mealPlanAbsentAllergyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergy note'**
+  String get mealPlanAbsentAllergyTitle;
+
+  /// No description provided for @mealPlanAbsentAllergyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'These dishes contain allergens of people who said they won\'t eat this meal. If they eat after all, take care:'**
+  String get mealPlanAbsentAllergyMessage;
+
+  /// No description provided for @mealPlanAbsentAllergyLine.
+  ///
+  /// In en, this message translates to:
+  /// **'• {dishes} — {name}\'s allergy'**
+  String mealPlanAbsentAllergyLine(String dishes, String name);
+
+  /// No description provided for @mealPlanAbsentAllergyAck.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get mealPlanAbsentAllergyAck;
+
   /// No description provided for @shoppingAddSheetTitle.
   ///
   /// In en, this message translates to:

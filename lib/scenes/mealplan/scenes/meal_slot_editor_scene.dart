@@ -308,10 +308,17 @@ class _MealSlotEditorSceneState extends State<MealSlotEditorScene> {
     }
   }
 
+  /// Kết quả recipe-check của lần bấm "Hoàn thành" đang chạy — để đồ thiếu
+  /// không gọi lại BE cho món vừa kiểm dị ứng.
+  final Map<String, RecipeCheckResult> _finishChecks =
+      <String, RecipeCheckResult>{};
+
   /// Đồ thiếu theo BE (`recipe-check`) — đã nhân theo số người ăn thật của
   /// bữa. BE không trả được (công thức ngoài danh mục, lỗi) ⇒ tự so với kho.
   Future<List<IngredientItem>> _missingForSlot(
       String slotId, String recipeId) async {
+    final cached = _finishChecks[recipeId];
+    if (cached != null) return cached.missingIngredients;
     try {
       final check =
           await Get.find<MealPlanStore>().recipeCheck(slotId, recipeId);
@@ -325,7 +332,9 @@ class _MealSlotEditorSceneState extends State<MealSlotEditorScene> {
   Future<void> _finish(MealPlanSlot slot) async {
     if (_isFinishing) return;
     setState(() => _isFinishing = true);
+    _finishChecks.clear();
     try {
+      if (!await _confirmAbsentAllergens(slot) || !mounted) return;
       final done = await finishSlotShopping(
         context,
         slotDate: slot.slotDate,
@@ -335,8 +344,44 @@ class _MealSlotEditorSceneState extends State<MealSlotEditorScene> {
       );
       if (done && mounted) Get.back<void>();
     } finally {
+      _finishChecks.clear();
       if (mounted) setState(() => _isFinishing = false);
     }
+  }
+
+  /// Món chạm dị ứng của người đã vote "không ăn" bữa này ⇒ nhắc 1 lần (họ có
+  /// thể vẫn ăn). `false` khi người dùng huỷ. Kiểm lỗi ⇒ bỏ qua, không chặn.
+  Future<bool> _confirmAbsentAllergens(MealPlanSlot slot) async {
+    final store = Get.find<MealPlanStore>();
+    final byDish = <String, RecipeCheckResult>{};
+    for (final dish in slot.dishes) {
+      final recipe = dish.recipe;
+      if (recipe == null) continue;
+      try {
+        final check = await store.recipeCheck(slot.id, recipe.recipeId);
+        if (check == null) continue;
+        _finishChecks[recipe.recipeId] = check;
+        byDish[recipe.recipeName] = check;
+      } on ApiException catch (_) {
+        // Không kiểm được thì không nhắc — đồ thiếu tự xử lý lỗi riêng.
+      }
+    }
+    if (!mounted) return false;
+    final l10n = context.l10n;
+    final warnings =
+        absentAllergenDishes(byDish, fallbackName: l10n.mealPlanAllergyMember);
+    if (warnings.isEmpty) return true;
+    final message = <String>[
+      l10n.mealPlanAbsentAllergyMessage,
+      for (final entry in warnings.entries)
+        l10n.mealPlanAbsentAllergyLine(entry.value.join(', '), entry.key),
+    ].join('\n');
+    return showConfirmDialog(
+      context,
+      title: l10n.mealPlanAbsentAllergyTitle,
+      message: message,
+      confirmLabel: l10n.mealPlanAbsentAllergyAck,
+    );
   }
 
   void _showActionError(String message) {

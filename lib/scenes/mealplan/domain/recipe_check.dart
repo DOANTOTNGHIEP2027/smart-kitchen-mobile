@@ -15,6 +15,7 @@ class RecipeAllergenConflict {
     this.personId,
     required this.name,
     required this.allergens,
+    this.attendance,
   });
 
   /// `MEMBER` | `DEPENDENT` | `GUEST`.
@@ -22,6 +23,13 @@ class RecipeAllergenConflict {
   final String? personId;
   final String name;
   final List<RecipeCheckAllergen> allergens;
+
+  /// Vote ăn của thành viên cho bữa: `ATTENDING` | `NOT_ATTENDING` |
+  /// `UNKNOWN`; `null` với người phụ thuộc/khách hoặc server cũ.
+  final String? attendance;
+
+  /// Đã báo "không ăn" — BE vẫn kiểm vì người đó có thể vẫn ăn.
+  bool get notAttending => attendance == 'NOT_ATTENDING';
 }
 
 /// Kết quả `GET .../slots/{slotId}/recipe-check?recipeId=` — kiểm tra TRƯỚC
@@ -42,4 +50,23 @@ class RecipeCheckResult {
 
   /// Nguyên liệu kho đang thiếu (cùng shape `missingIngredients` của dish).
   final List<IngredientItem> missingIngredients;
+}
+
+/// Gom các món chạm dị ứng của người đã vote "không ăn": tên người → tên món
+/// (giữ thứ tự món). [checksByDishName] là kết quả recipe-check theo tên món.
+/// [fallbackName] dùng khi BE không trả tên người.
+Map<String, List<String>> absentAllergenDishes(
+  Map<String, RecipeCheckResult> checksByDishName, {
+  required String fallbackName,
+}) {
+  final out = <String, List<String>>{};
+  checksByDishName.forEach((dishName, check) {
+    for (final person in check.allergenConflicts) {
+      if (!person.notAttending) continue;
+      final name = person.name.isEmpty ? fallbackName : person.name;
+      final dishes = out.putIfAbsent(name, () => <String>[]);
+      if (!dishes.contains(dishName)) dishes.add(dishName);
+    }
+  });
+  return out;
 }
