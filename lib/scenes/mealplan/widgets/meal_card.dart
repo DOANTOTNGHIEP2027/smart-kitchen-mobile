@@ -19,7 +19,7 @@ import 'dish_cooked_badge.dart';
 /// - `EMPTY`/`SUGGESTED` → mở `MealPlanRoutes.voteOf(slotId, dishId)`
 /// - `VOTING` → mở `MealPlanRoutes.detailOf(slotId, dishId)`
 /// - `CONFIRMED` → `Get.bottomSheet(ConfirmedDishSheet)` (Guard §15.13).
-class MealCard extends StatelessWidget {
+class MealCard extends StatefulWidget {
   const MealCard({
     super.key,
     required this.slot,
@@ -32,6 +32,19 @@ class MealCard extends StatelessWidget {
   final String slotKey;
   final MealPlanStore store;
   final void Function(String slotId)? onTapEmptySlot;
+
+  @override
+  State<MealCard> createState() => _MealCardState();
+}
+
+class _MealCardState extends State<MealCard> {
+  MealPlanSlot get slot => widget.slot;
+  String get slotKey => widget.slotKey;
+  MealPlanStore get store => widget.store;
+  void Function(String slotId)? get onTapEmptySlot => widget.onTapEmptySlot;
+
+  /// Đang gọi "+ Thêm món" — tắt nút, bỏ qua bấm lặp (tạo 2 món rỗng).
+  bool _adding = false;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +82,8 @@ class MealCard extends StatelessWidget {
                   ),
                   if (currentSlot.id.isNotEmpty)
                     TextButton.icon(
-                      onPressed: store.isConfirmed ||
+                      onPressed: _adding ||
+                              store.isConfirmed ||
                               MealPlanStore.slotIsLocked(currentSlot)
                           ? null
                           : () => _confirmAddDish(currentSlot.id),
@@ -123,7 +137,13 @@ class MealCard extends StatelessWidget {
   }
 
   Future<void> _confirmAddDish(String slotId) async {
-    await store.addDish(slotId);
+    if (_adding) return;
+    setState(() => _adding = true);
+    try {
+      await store.addDish(slotId);
+    } finally {
+      if (mounted) setState(() => _adding = false);
+    }
   }
 
   Color _bgColor(SlotUiStatus status) {
@@ -212,7 +232,7 @@ class _DishChip extends StatelessWidget {
 }
 
 /// Bottom-sheet cho CONFIRMED dish (Guard §15.13 — KHÔNG điều hướng route).
-class ConfirmedDishSheet extends StatelessWidget {
+class ConfirmedDishSheet extends StatefulWidget {
   const ConfirmedDishSheet({
     super.key,
     required this.dish,
@@ -221,6 +241,46 @@ class ConfirmedDishSheet extends StatelessWidget {
 
   final MealPlanDish dish;
   final Future<void> Function() onRemove;
+
+  @override
+  State<ConfirmedDishSheet> createState() => _ConfirmedDishSheetState();
+}
+
+class _ConfirmedDishSheetState extends State<ConfirmedDishSheet> {
+  MealPlanDish get dish => widget.dish;
+
+  /// Đang xoá món — tắt nút, bỏ qua bấm lặp.
+  bool _removing = false;
+
+  Future<void> _remove() async {
+    if (_removing) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(context.l10n.mealplanDeleteDishTitle),
+        content: Text(context.l10n.mealplanDeleteDishMessage),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(context.l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(context.l10n.delete,
+                style: const TextStyle(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || _removing || !mounted) return;
+    setState(() => _removing = true);
+    try {
+      await widget.onRemove();
+    } finally {
+      if (mounted) setState(() => _removing = false);
+    }
+    if (mounted) Get.back<void>();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -255,46 +315,31 @@ class ConfirmedDishSheet extends StatelessWidget {
             ],
             const SizedBox(height: AppDimens.lg),
             if (dish.recipe != null)
-              FilledButton.icon(
-                onPressed: () {
-                  Get.back<void>();
-                  // Gắn phiên nấu với món thực đơn; món đã nấu ⇒ guard chỉ
-                  // báo "Món đã nấu xong".
-                  startCookingWithShoppingCheck(
-                    dish.recipe!.recipeId,
-                    mealPlanDishId: dish.id,
-                    cookedAt: dish.cookedAt,
-                    missingIngredients: dish.missingIngredients,
-                  );
-                },
-                icon: const Icon(Icons.restaurant),
-                label: Text(context.l10n.mealplanStartCooking),
+              Observer(
+                builder: (_) => FilledButton.icon(
+                  key: const ValueKey<String>('confirmed-dish-start-cooking'),
+                  // Đang mở luồng nấu (kiểm tra đi chợ / popup) ⇒ tắt nút.
+                  onPressed: isStartingCooking
+                      ? null
+                      : () {
+                          Get.back<void>();
+                          // Gắn phiên nấu với món thực đơn; món đã nấu ⇒
+                          // guard chỉ báo "Món đã nấu xong".
+                          startCookingWithShoppingCheck(
+                            dish.recipe!.recipeId,
+                            mealPlanDishId: dish.id,
+                            cookedAt: dish.cookedAt,
+                            missingIngredients: dish.missingIngredients,
+                          );
+                        },
+                  icon: const Icon(Icons.restaurant),
+                  label: Text(context.l10n.mealplanStartCooking),
+                ),
               ),
             const SizedBox(height: AppDimens.sm),
             TextButton.icon(
-              onPressed: () async {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (_) => AlertDialog(
-                    title: Text(context.l10n.mealplanDeleteDishTitle),
-                    content: Text(context.l10n.mealplanDeleteDishMessage),
-                    actions: <Widget>[
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        child: Text(context.l10n.cancel),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        child: Text(context.l10n.delete,
-                            style: const TextStyle(color: AppColors.error)),
-                      ),
-                    ],
-                  ),
-                );
-                if (confirmed != true) return;
-                await onRemove();
-                if (context.mounted) Get.back<void>();
-              },
+              key: const ValueKey<String>('confirmed-dish-remove'),
+              onPressed: _removing ? null : _remove,
               icon: const Icon(Icons.delete_outline, color: AppColors.error),
               label: Text(context.l10n.mealplanDeleteDish,
                   style: const TextStyle(color: AppColors.error)),

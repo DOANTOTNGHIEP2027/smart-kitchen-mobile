@@ -12,9 +12,16 @@ enum NotificationTarget {
   /// phải một route; cần `planId` + `targetDate` trong data.
   attendanceInvite,
   shopping,
+
+  /// Tick "đã mua" lúc offline bị mất (người khác mua trước / món đã bị xoá) —
+  /// mở popup "đã lỡ mua / chưa mua", không phải một route.
+  purchaseConflict,
   household,
   notifications,
 }
+
+/// Xung đột mua offline (BE `ShoppingPurchaseConflictService`).
+const String _purchaseConflictType = 'SHOPPING_PURCHASE_CONFLICT';
 
 const Set<String> _shoppingTypes = <String>{
   'SHOPPING_REMINDER',
@@ -26,6 +33,19 @@ const Set<String> _shoppingTypes = <String>{
 /// không có `targetDate` → chỉ mở tab tuần.
 const String _attendanceInviteType = 'MEAL_ATTENDANCE_REMINDER';
 
+/// Báo về thực đơn (AI không gợi ý được món / người vắng có dị ứng) → mở tab
+/// thực đơn tuần, không rơi về hộp thư.
+const Set<String> _mealPlanTypes = <String>{
+  'MEAL_SUGGESTION_EMPTY',
+  'MEAL_ABSENT_ALLERGEN',
+};
+
+/// Bộ lọc tab Kho mà thông báo yêu cầu bật (`?filter=` của deep link).
+enum NotificationInventoryFilter { expiring, lowStock }
+
+/// Deep link đã parse: đích + `filter` (nếu có, đã chuẩn hoá chữ thường).
+typedef NotificationDeepLink = ({NotificationTarget target, String? filter});
+
 /// Map `data` FCM → [NotificationTarget]. Thứ tự: `deepLink` → `type` →
 /// fallback `/notifications` (log WARN).
 NotificationTarget resolveNotificationTarget(Map<String, dynamic> data) {
@@ -33,7 +53,9 @@ NotificationTarget resolveNotificationTarget(Map<String, dynamic> data) {
   if (fromLink != null) return fromLink;
   final type = data['type']?.toString() ?? '';
   if (type.startsWith('INVENTORY_')) return NotificationTarget.inventory;
+  if (type == _purchaseConflictType) return NotificationTarget.purchaseConflict;
   if (_shoppingTypes.contains(type)) return NotificationTarget.shopping;
+  if (_mealPlanTypes.contains(type)) return NotificationTarget.mealPlan;
   if (type == _attendanceInviteType) {
     return attendanceInviteOf(data) == null
         ? NotificationTarget.mealPlan
@@ -58,12 +80,50 @@ AttendanceInvite? attendanceInviteOf(Map<String, dynamic>? data) {
 
 /// `smartkitchen://meal-plan` / `smartkitchen://inventory` → target; còn lại
 /// `null` (caller tự quyết fallback).
-NotificationTarget? targetForDeepLink(String? value) {
+NotificationTarget? targetForDeepLink(String? value) =>
+    parseNotificationDeepLink(value)?.target;
+
+/// Như [targetForDeepLink] nhưng giữ cả query `filter`
+/// (`smartkitchen://inventory?filter=expiring|low-stock`).
+NotificationDeepLink? parseNotificationDeepLink(String? value) {
   final uri = value == null ? null : Uri.tryParse(value);
   if (uri == null || uri.scheme != 'smartkitchen') return null;
-  return switch (uri.host) {
+  final target = switch (uri.host) {
     'meal-plan' => NotificationTarget.mealPlan,
     'inventory' => NotificationTarget.inventory,
     _ => null,
   };
+  if (target == null) return null;
+  final filter = uri.queryParameters['filter']?.trim().toLowerCase();
+  return (target: target, filter: filter == null || filter.isEmpty ? null : filter);
+}
+
+/// Bộ lọc Kho cần bật khi mở thông báo: `filter` của deep link trước, không
+/// có thì suy từ `type` (truyền [type] khi `data` không mang `type`, vd. bản
+/// ghi hộp thư). Không phải thông báo Kho / filter lạ → `null`.
+NotificationInventoryFilter? inventoryFilterOf(
+  Map<String, dynamic>? data, {
+  String? type,
+}) {
+  final link = parseNotificationDeepLink(data?['deepLink']?.toString());
+  if (link != null) {
+    if (link.target != NotificationTarget.inventory) return null;
+    final fromLink = switch (link.filter?.replaceAll('_', '-')) {
+      'expiring' => NotificationInventoryFilter.expiring,
+      'low-stock' || 'lowstock' => NotificationInventoryFilter.lowStock,
+      _ => null,
+    };
+    if (fromLink != null) return fromLink;
+  }
+  return switch (type ?? data?['type']?.toString()) {
+    'INVENTORY_EXPIRY_ALERT' => NotificationInventoryFilter.expiring,
+    'INVENTORY_LOW_STOCK_ALERT' => NotificationInventoryFilter.lowStock,
+    _ => null,
+  };
+}
+
+/// Ngày `targetDate` (yyyy-MM-dd) trong data, nếu có — để mở đúng tuần/ngày.
+DateTime? targetDateOf(Map<String, dynamic>? data) {
+  final date = DateTime.tryParse(data?['targetDate']?.toString() ?? '');
+  return date == null ? null : DateTime(date.year, date.month, date.day);
 }

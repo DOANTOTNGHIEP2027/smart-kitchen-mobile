@@ -567,6 +567,21 @@ void main() {
       expect(store.filteredItems, hasLength(3));
     });
 
+    test('setStatusFilter (mở từ thông báo) idempotent — gọi lại không tắt',
+        () async {
+      final dispose = autorun((_) => store.filteredItems);
+      addTearDown(dispose.call);
+      await seedAndInit();
+
+      store.setStatusFilter(InventoryStatusFilter.expiring);
+      store.setStatusFilter(InventoryStatusFilter.expiring);
+      expect(store.statusFilter, InventoryStatusFilter.expiring);
+      expect(store.filteredItems.map((i) => i.id), <String>['b']);
+
+      store.setStatusFilter(InventoryStatusFilter.lowStock);
+      expect(store.filteredItems.map((i) => i.id), <String>['c']);
+    });
+
     test('#201 item số lượng 0 bị ẩn và không tính "sắp hết"', () async {
       final dispose = autorun((_) {
         store.items;

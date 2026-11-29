@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:developer' as developer;
+
 import 'package:get/get.dart';
 
 import '../../../data/network/dio_client.dart';
@@ -10,6 +13,7 @@ import '../../profile/api/health_api.dart';
 import '../../assistant/data/assistant_api.dart';
 import '../../assistant/domain/assistant_models.dart';
 import '../../assistant/stores/assistant_store.dart';
+import '../../mealplan/stores/meal_plan_store.dart';
 import '../data/cooking_session_api.dart';
 import '../data/meal_log_api.dart';
 import '../data/recipe_api.dart';
@@ -22,6 +26,16 @@ import 'meal_log_scene.dart';
 abstract class CookingRoutes {
   static const String session = '/cooking/session';
   static const String mealLog = '/cooking/meal-log';
+}
+
+/// Món thực đơn vừa nấu xong: đánh dấu ngay trong [MealPlanStore] (nút nấu
+/// tắt, huy hiệu "đã nấu" hiện) rồi tải lại plan ở nền — không chặn UI.
+void markMealPlanDishCooked(String dishId, DateTime cookedAt) {
+  if (!Get.isRegistered<MealPlanStore>()) return;
+  final store = Get.find<MealPlanStore>()..markDishCooked(dishId, cookedAt);
+  unawaited(store.refreshPlan().then<void>((_) {}, onError: (Object error) {
+    developer.log('Tải lại thực đơn sau khi nấu lỗi: $error', name: 'Cooking');
+  }));
 }
 
 class MealLogBinding extends Bindings {
@@ -100,6 +114,7 @@ class CookingSessionBinding extends Bindings {
               entryMode: CookingEntryMode.start,
               recipeId: recipeId,
               mealPlanDishId: mealPlanDishId,
+              onDishCooked: markMealPlanDishCooked,
             ),
           _CookingResumeArgs(:final sessionId) => CookingSessionStore(
               cookingApi: cookingApi,

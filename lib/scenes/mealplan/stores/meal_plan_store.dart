@@ -185,6 +185,7 @@ class MealPlanStore extends GetLifeCycle {
       _slots.clear();
       suggestions.clear();
       attendances.clear();
+      _cookedLocally.clear();
       _planStatus.value = 'DRAFT';
     });
   }
@@ -661,6 +662,66 @@ class MealPlanStore extends GetLifeCycle {
 
   void applyManualAssign(String key, MealPlanDish dish) =>
       _replaceDish(key, dish);
+
+  /// Món nấu xong trong phiên này (dishId → cookedAt) — giữ cả khi món không
+  /// nằm trong tuần đang tải (vd. mở từ Home) để màn chi tiết đọc được ngay.
+  final ObservableMap<String, DateTime> _cookedLocally = ObservableMap();
+
+  /// Đánh dấu món đã nấu ngay sau khi hoàn thành phiên nấu, không chờ tải
+  /// lại plan. Món đã có `cookedAt` thì giữ nguyên giá trị server.
+  void markDishCooked(String dishId, DateTime cookedAt) {
+    if (_disposed) return;
+    runInAction(() => _cookedLocally[dishId] = cookedAt);
+    for (final entry in _slots.entries) {
+      final existing =
+          entry.value.dishes.where((d) => d.id == dishId).firstOrNull;
+      if (existing == null) continue;
+      if (existing.cookedAt != null) return;
+      _replaceDish(
+        entry.key,
+        MealPlanDish(
+          id: existing.id,
+          slotId: existing.slotId,
+          sortOrder: existing.sortOrder,
+          status: existing.status,
+          recipe: existing.recipe,
+          missingIngredients: existing.missingIngredients,
+          cookedAt: cookedAt,
+          cookedSessionId: existing.cookedSessionId,
+        ),
+      );
+      return;
+    }
+  }
+
+  /// `cookedAt` hiện tại của món (plan đang tải → món vừa nấu trong phiên);
+  /// `null` = chưa nấu hoặc store không biết món này.
+  DateTime? cookedAtOf(String dishId) {
+    for (final slot in _slots.values) {
+      for (final dish in slot.dishes) {
+        if (dish.id == dishId && dish.cookedAt != null) return dish.cookedAt;
+      }
+    }
+    return _cookedLocally[dishId];
+  }
+
+  /// Yêu cầu màn tuần chọn 1 ngày (vd. mở từ thông báo có `targetDate`).
+  /// Tăng [focusTick] mỗi lần để màn hình phản ứng cả khi cùng ngày.
+  final Observable<int> _focusTick = Observable(0);
+  DateTime? _focusDate;
+  int get focusTick => _focusTick.value;
+  DateTime? get focusDate => _focusDate;
+
+  /// Mở tuần chứa [date] (tải nếu khác tuần đang xem) và chọn ngày đó.
+  Future<void> focusDay(DateTime date) async {
+    if (_disposed) return;
+    final day = DateTime(date.year, date.month, date.day);
+    _focusDate = day;
+    runInAction(() => _focusTick.value++);
+    final monday = _mondayOf(day);
+    final current = currentWeekStart;
+    if (_isoDate(monday) != _isoDate(current)) await _load(monday);
+  }
   @override
   void onClose() {
     dispose();

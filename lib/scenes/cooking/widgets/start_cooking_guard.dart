@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:mobx/mobx.dart';
 
 import '../../../constants/app_colors.dart';
 import '../../../data/network/dio_client.dart';
@@ -44,18 +45,31 @@ import 'dish_cooked_dialog.dart';
 ///
 /// Chọn sang Đi chợ khi kho thiếu ⇒ thêm luôn phần thiếu vào danh sách đi chợ
 /// (gắn với món thực đơn nếu có) để người dùng không phải tự tạo lại.
+///
+/// Chống bấm lặp: trong lúc đang đọc công thức + đi chợ ([isStartingCooking])
+/// lần gọi sau bị bỏ qua — nút "Bắt đầu nấu" đọc cờ này trong `Observer` để
+/// tự tắt. Cờ CHỈ giữ qua bước kiểm tra (luôn kết thúc); popup sau đó đã có
+/// barrier chặn bấm, còn giữ cờ qua popup thì popup bị gỡ mà không đóng (vd.
+/// `offAllNamed` khi hết phiên) sẽ khoá nút nấu vĩnh viễn.
 Future<void> startCookingWithShoppingCheck(
   String recipeId, {
   String? mealPlanDishId,
   DateTime? cookedAt,
   List<IngredientItem>? missingIngredients,
 }) async {
+  if (_startCookingBusy.value) return;
   if (cookedAt != null) {
     await showDishCookedDialog(cookedAt: cookedAt);
     return;
   }
-  final (pending, shortages) =
-      await _findPendingAndShortages(recipeId, missingIngredients);
+  runInAction(() => _startCookingBusy.value = true);
+  final (List<ShoppingItem>, List<IngredientItem>) found;
+  try {
+    found = await _findPendingAndShortages(recipeId, missingIngredients);
+  } finally {
+    runInAction(() => _startCookingBusy.value = false);
+  }
+  final (pending, shortages) = found;
   if (pending.isEmpty && shortages.isEmpty) {
     _goCooking(recipeId, mealPlanDishId);
     return;
@@ -73,6 +87,11 @@ Future<void> startCookingWithShoppingCheck(
       break;
   }
 }
+
+final Observable<bool> _startCookingBusy = Observable<bool>(false);
+
+/// Đang kiểm tra trước khi nấu (đọc trong `Observer` để tắt nút).
+bool get isStartingCooking => _startCookingBusy.value;
 
 /// Thêm phần kho thiếu vào đi chợ. Lỗi ⇒ chỉ log + báo, vẫn mở Đi chợ.
 @visibleForTesting

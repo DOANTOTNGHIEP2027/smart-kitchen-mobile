@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:get/get.dart';
+import 'package:mobx/mobx.dart';
 
 import '../../assistant/scenes/assistant_routes.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
+import '../../../data/realtime/ws_event_envelope.dart';
 import '../../../stores/realtime_store.dart';
 import '../../../stores/session_store.dart';
 import '../../../utils/l10n_x.dart';
@@ -36,19 +38,26 @@ class _WeeklyMealPlanSceneState extends State<WeeklyMealPlanScene>
     with WidgetsBindingObserver {
   DateTime? _selectedDate;
   final List<StreamSubscription<void>> _realtimeSubs = [];
+  ReactionDisposer? _focusReaction;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    Get.find<MealPlanStore>().loadWeekPlan();
+    final store = Get.find<MealPlanStore>()..loadWeekPlan();
+    // Mở từ thông báo có `targetDate` → chọn đúng ngày đó.
+    _focusReaction = reaction<int>((_) => store.focusTick, (_) {
+      final date = store.focusDate;
+      if (date != null && mounted) setState(() => _selectedDate = date);
+    });
     // Thành viên khác đổi món / gợi ý xong (`/mealplan`) hoặc WS vừa nối lại →
     // tải lại tuần. Trước đây thực đơn chỉ đổi khi mở lại màn.
     if (Get.isRegistered<RealtimeStore>()) {
       final realtime = Get.find<RealtimeStore>();
       _realtimeSubs
         ..add(realtime.events
-            .where((e) => e.eventType.startsWith('MEALPLAN_'))
+            .where((e) =>
+                e.eventType.startsWith('MEALPLAN_') && !isOwnMealPlanEvent(e))
             .listen((_) => Get.find<MealPlanStore>().loadWeekPlan()))
         ..add(realtime.resync
             .listen((_) => Get.find<MealPlanStore>().loadWeekPlan()));
@@ -65,6 +74,7 @@ class _WeeklyMealPlanSceneState extends State<WeeklyMealPlanScene>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _focusReaction?.call();
     for (final sub in _realtimeSubs) {
       sub.cancel();
     }
@@ -163,6 +173,19 @@ class _WeeklyMealPlanSceneState extends State<WeeklyMealPlanScene>
       ),
     );
   }
+}
+
+/// Event thực đơn do CHÍNH người dùng này gây ra (`data.triggeredBy` = id
+/// mình) — thao tác của mình đã cập nhật store từ response, tải lại cả tuần
+/// chỉ thừa và có thể đè trạng thái đang hiển thị.
+bool isOwnMealPlanEvent(WsEventEnvelope event) {
+  final data = event.data;
+  final triggeredBy = data is Map ? data['triggeredBy']?.toString() : null;
+  if (triggeredBy == null || triggeredBy.isEmpty) return false;
+  final me = Get.isRegistered<SessionStore>()
+      ? Get.find<SessionStore>().currentUser?.id
+      : null;
+  return me != null && me == triggeredBy;
 }
 
 class _MenuRow extends StatelessWidget {
