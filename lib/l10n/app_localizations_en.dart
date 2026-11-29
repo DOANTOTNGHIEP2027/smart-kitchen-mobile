@@ -3232,7 +3232,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mealComposeRunning =>
-      'The request is still processing. Refresh to check; your existing menu is preserved.';
+      'The request is still processing. Tap Reload result to check; your existing menu is preserved.';
 
   @override
   String get mealComposeIncomplete =>
@@ -3240,7 +3240,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mealComposeStale =>
-      'The meal or diners changed. Refresh before trying again.';
+      'The meal or diners changed. Tap Reload result before trying again.';
 
   @override
   String get mealComposeDisabled =>
@@ -3248,10 +3248,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mealComposeFailed =>
-      'Could not finish. Refresh to recover the request before trying again.';
+      'Could not finish. Tap Reload result to recover the request before trying again.';
 
   @override
-  String get mealComposeRefresh => 'Check or refresh';
+  String get mealComposeRefresh => 'Reload result';
+
+  @override
+  String get mealComposeConfirm => 'Confirm dishes';
 
   @override
   String get mealComposeShopping => 'Ingredients to buy';
