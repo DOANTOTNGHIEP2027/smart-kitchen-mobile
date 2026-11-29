@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:smart_kitchen_mobile/data/auth/token_storage.dart';
+import 'package:smart_kitchen_mobile/data/network/dio_client.dart';
 import 'package:smart_kitchen_mobile/scenes/mealplan/data/meal_attendance_api.dart';
 import 'package:smart_kitchen_mobile/scenes/mealplan/data/meal_composition_api.dart';
 import 'package:smart_kitchen_mobile/scenes/mealplan/data/meal_plan_api.dart';
@@ -22,12 +24,12 @@ void main() {
     Get.put<MealPlanApi>(FakeMealPlanApi());
     Get.put<MealSuggestionApi>(FakeMealSuggestionApi());
     Get.put<MealAttendanceApi>(_Attendance());
-    Get.put<MealCompositionApi>(FakeCompositionApi());
   });
   tearDown(Get.reset);
 
   test('đóng màn sửa bữa (GetX delete store) → store vẫn đăng ký, tạo lại được',
       () {
+    Get.put<MealCompositionApi>(FakeCompositionApi());
     WeeklyMealPlanBinding().dependencies();
     final first = Get.find<MealCompositionStore>();
 
@@ -36,5 +38,20 @@ void main() {
 
     expect(Get.isRegistered<MealCompositionStore>(), isTrue);
     expect(Get.find<MealCompositionStore>(), isNot(same(first)));
+  });
+
+  test(
+      'API do binding lazyPut cũng bị dọn cùng route → store tạo lại vẫn tìm '
+      'được API (không "MealCompositionApi not found")', () {
+    Get.put<DioClient>(DioClient.build(tokenStorage: TokenStorage()));
+    WeeklyMealPlanBinding().dependencies();
+    Get.find<MealCompositionStore>();
+
+    // Cả API lẫn store đều được tạo lần đầu trong màn sửa bữa → bị dọn cùng.
+    Get.delete<MealCompositionStore>();
+    Get.delete<MealCompositionApi>();
+
+    expect(Get.isRegistered<MealCompositionApi>(), isTrue);
+    expect(Get.find<MealCompositionStore>, returnsNormally);
   });
 }
