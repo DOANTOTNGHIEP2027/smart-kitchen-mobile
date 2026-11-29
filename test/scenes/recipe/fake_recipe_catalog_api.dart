@@ -66,9 +66,14 @@ class FakeRecipeCatalogApi implements RecipeCatalogApi {
         Future<RecipePage>.value(recipePage(const []));
   }
 
+  /// W1: (servings, mealPlanDishId) của từng lần gọi `getById` — theo thứ tự.
+  final List<(int?, String?)> getByIdOptions = <(int?, String?)>[];
+
   @override
-  Future<Recipe> getById(String recipeId) {
+  Future<Recipe> getById(String recipeId,
+      {int? servings, String? mealPlanDishId}) {
     getByIdCalls.add(recipeId);
+    getByIdOptions.add((servings, mealPlanDishId));
     return onGetById!(recipeId);
   }
 

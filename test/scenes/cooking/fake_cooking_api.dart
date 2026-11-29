@@ -19,12 +19,29 @@ class FakeCookingApi implements CookingSessionApi {
   /// `mealPlanDishId` của từng lần gọi `start` — theo thứ tự.
   final List<String?> startDishIds = <String?>[];
 
+  /// `servings` của từng lần gọi `start` — theo thứ tự (W1).
+  final List<int?> startServings = <int?>[];
+
   @override
   Future<CookingSession> start(String recipeId,
-      {String? mealPlanDishId}) async {
+      {String? mealPlanDishId, int? servings}) async {
     startDishIds.add(mealPlanDishId);
+    startServings.add(servings);
     if (onStartError != null) throw onStartError!;
     if (onStart != null) return onStart!(recipeId);
+    throw UnimplementedError();
+  }
+
+  /// W1: giá trị của từng lần gọi `updateServings` — theo thứ tự.
+  final List<int> updateServingsCalls = <int>[];
+  Future<CookingSession> Function(String id, int servings)? onUpdateServings;
+  Object? onUpdateServingsError;
+
+  @override
+  Future<CookingSession> updateServings(String sessionId, int servings) async {
+    updateServingsCalls.add(servings);
+    if (onUpdateServingsError != null) throw onUpdateServingsError!;
+    if (onUpdateServings != null) return onUpdateServings!(sessionId, servings);
     throw UnimplementedError();
   }
 

@@ -10,6 +10,7 @@ import '../../../utils/api_error_l10n.dart';
 import '../../../widgets/app_cached_image.dart';
 import '../../../widgets/app_scaffold.dart';
 import '../../../widgets/buttons/app_button.dart';
+import '../../../widgets/inputs/servings_stepper.dart';
 import '../../../widgets/states/app_state_view.dart';
 import '../../cooking/widgets/start_cooking_guard.dart';
 import '../../mealplan/stores/meal_plan_store.dart';
@@ -46,10 +47,15 @@ class _RecipeDetailSceneState extends State<RecipeDetailScene> {
   void initState() {
     super.initState();
     _store = Get.find<RecipeDetailStore>(tag: widget.recipeId);
+    // Món trong thực đơn: store gửi mealPlanDishId ⇒ BE trả nguyên liệu +
+    // khẩu phần theo số người ăn của bữa (W1).
     _store.load();
-    final dishId = widget.mealPlanDishId;
-    // Món trong thực đơn: nguyên liệu + khẩu phần theo số người ăn của bữa.
-    if (dishId != null) _store.loadPreview(dishId);
+  }
+
+  @override
+  void dispose() {
+    _store.dispose();
+    super.dispose();
   }
 
   /// `cookedAt` đọc SỐNG từ [MealPlanStore] khi biết món thực đơn — tham số
@@ -94,7 +100,7 @@ class _RecipeDetailSceneState extends State<RecipeDetailScene> {
             state: _store.state,
             onRetry: _store.load,
             successBuilder: (context, recipe) => _RecipeDetailBody(
-              recipe: _store.displayOf(recipe),
+              recipe: recipe,
               store: _store,
               viewOnly: widget.viewOnly,
               onStartCooking: () => _store.startCooking(
@@ -144,7 +150,8 @@ class _RecipeDetailBody extends StatelessWidget {
           ],
           const SizedBox(height: AppDimens.lg),
           _SectionTitle(title: context.l10n.recipeIngredients),
-          _Ingredients(ingredients: recipe.ingredients),
+          if (!viewOnly) _ServingsControl(store: store),
+          _Ingredients(ingredients: recipe.displayIngredients),
           const SizedBox(height: AppDimens.lg),
           _SectionTitle(title: context.l10n.recipeSteps),
           _Steps(steps: recipe.steps),
@@ -204,8 +211,12 @@ class _Header extends StatelessWidget {
                 _InfoChip(
                     label:
                         context.l10n.recipeCookTime(recipe.cookTimeMinutes!)),
-              if (recipe.serves != null)
-                _InfoChip(label: context.l10n.recipeServes(recipe.serves!)),
+              // W1: số người sẽ nấu (BE đã chọn / người dùng chọn), không phải
+              // số suất gốc — dòng "Công thức gốc" nằm cạnh bộ chọn.
+              if ((recipe.servingsTarget ?? recipe.serves) != null)
+                _InfoChip(
+                    label: context.l10n
+                        .recipeServes(recipe.servingsTarget ?? recipe.serves!)),
               if (recipe.difficulty != null)
                 _InfoChip(label: _difficultyLabel(context, recipe.difficulty!)),
             ],
@@ -338,6 +349,45 @@ class _NutritionCard extends StatelessWidget {
             ],
           ),
         ),
+      );
+}
+
+/// W1 (§15.3): bộ chọn số người + "Công thức gốc cho M người". Observer riêng
+/// để đổi số không dựng lại cả trang.
+class _ServingsControl extends StatelessWidget {
+  const _ServingsControl({required this.store});
+
+  final RecipeDetailStore store;
+
+  @override
+  Widget build(BuildContext context) => Observer(
+        builder: (_) {
+          final recipe = store.recipe;
+          final servings = store.servings;
+          if (!store.canChangeServings || recipe == null || servings == null) {
+            return const SizedBox.shrink();
+          }
+          final base = recipe.serves;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: AppDimens.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                ServingsStepper(
+                  value: servings,
+                  busy: store.isLoadingServings,
+                  onChanged: store.changeServings,
+                ),
+                if (base != null && base != servings)
+                  Text(context.l10n.servingsBase(base),
+                      style: Theme.of(context).textTheme.bodySmall),
+                if (recipe.servingsCapped)
+                  Text(context.l10n.servingsCapped,
+                      style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          );
+        },
       );
 }
 

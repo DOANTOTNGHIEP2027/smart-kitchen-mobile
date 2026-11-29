@@ -15,7 +15,14 @@ import 'cooking_session_mapper.dart';
 abstract interface class CookingSessionApi {
   /// [mealPlanDishId] — nấu từ 1 món trong thực đơn: server gắn phiên với món
   /// và trả 409 `ERR_DISH_ALREADY_COOKED` nếu món đã nấu xong.
-  Future<CookingSession> start(String recipeId, {String? mealPlanDishId});
+  ///
+  /// [servings] (W1) — số người người dùng đã chọn ở chi tiết món; `null` để
+  /// server tự chọn (người ăn của bữa / số người trong hộ).
+  Future<CookingSession> start(String recipeId,
+      {String? mealPlanDishId, int? servings});
+
+  /// W1: đổi số người khi buổi nấu còn dở — chỉ gọi khi đang ở bước 1.
+  Future<CookingSession> updateServings(String sessionId, int servings);
   /// Thiếu kho và `allowShortfall == false` → [BusinessException]
   /// `ERR_INSUFFICIENT_STOCK_FOR_RECIPE` (409, kho không đổi — OD-36).
   Future<CookingSessionResult> complete(String sessionId,
@@ -30,14 +37,27 @@ class CookingSessionApiImpl implements CookingSessionApi {
   final DioClient _client;
 
   @override
-  Future<CookingSession> start(String recipeId, {String? mealPlanDishId}) {
+  Future<CookingSession> start(String recipeId,
+      {String? mealPlanDishId, int? servings}) {
     return _unwrap(() async {
       final res = await _client.dio.post<Map<String, dynamic>>(
         '/api/v1/cooking/sessions',
         data: <String, dynamic>{
           'recipeId': recipeId,
           if (mealPlanDishId != null) 'mealPlanDishId': mealPlanDishId,
+          if (servings != null) 'servings': servings,
         },
+      );
+      return mapCookingSession(_data(res.data));
+    });
+  }
+
+  @override
+  Future<CookingSession> updateServings(String sessionId, int servings) {
+    return _unwrap(() async {
+      final res = await _client.dio.patch<Map<String, dynamic>>(
+        '/api/v1/cooking/sessions/$sessionId/servings',
+        data: <String, dynamic>{'servings': servings},
       );
       return mapCookingSession(_data(res.data));
     });

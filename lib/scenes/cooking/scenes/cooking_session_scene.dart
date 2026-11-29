@@ -12,11 +12,13 @@ import '../../../utils/api_error_l10n.dart';
 import '../../../widgets/app_scaffold.dart';
 import '../../../widgets/buttons/app_button.dart';
 import '../../../widgets/cards/app_card.dart';
+import '../../../widgets/feedback/app_toast.dart';
 import '../../../widgets/states/app_loading_view.dart';
 import '../../assistant/stores/assistant_store.dart';
 import '../domain/missing_ingredient.dart';
 import '../stores/cooking_session_store.dart';
 import '../widgets/cooking_assist_sheet.dart';
+import '../widgets/cooking_ingredients_sheet.dart';
 import '../widgets/dish_cooked_dialog.dart';
 import '../widgets/ingredient_deduction_list.dart';
 import '../widgets/shortfall_sheet.dart';
@@ -51,6 +53,7 @@ class _CookingSessionSceneState extends State<CookingSessionScene>
   ReactionDisposer? _wakelockReaction;
   ReactionDisposer? _actionErrorReaction;
   ReactionDisposer? _shortfallReaction;
+  ReactionDisposer? _servingsErrorReaction;
   ReactionDisposer? _alreadyCookedReaction;
 
   /// Context của sheet thiếu nguyên liệu đang mở — `null` khi không mở.
@@ -90,6 +93,17 @@ class _CookingSessionSceneState extends State<CookingSessionScene>
     _actionErrorReaction = reaction<ApiException?>(
       (_) => _store.actionError,
       _onActionErrorChanged,
+    );
+
+    // W1: đổi số người lỗi → toast, store đã quay về số của server.
+    _servingsErrorReaction = reaction<ApiException?>(
+      (_) => _store.servingsError,
+      (error) {
+        if (error == null || !mounted) return;
+        AppToast.show(context.l10n.servingsUpdateFailed,
+            type: AppToastType.error);
+        _store.clearServingsError();
+      },
     );
 
     // 409 thiếu kho → sheet hỏi người dùng (OD-36).
@@ -233,6 +247,7 @@ class _CookingSessionSceneState extends State<CookingSessionScene>
     _store.clearActionError();
     _actionErrorReaction?.call();
     _shortfallReaction?.call();
+    _servingsErrorReaction?.call();
     _alreadyCookedReaction?.call();
     WidgetsBinding.instance.removeObserver(this);
     WakelockPlus.disable(); // idempotent-safe dù reaction đã tắt trước đó
@@ -381,6 +396,7 @@ class _ActiveStepView extends StatelessWidget {
     return AppScaffold(
       title: store.session?.recipeName,
       actions: <Widget>[
+        CookingIngredientsButton(store: store),
         IconButton(
           key: kCookingAbandonButtonKey,
           icon: const Icon(Icons.close),

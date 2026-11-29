@@ -1,3 +1,4 @@
+import '../../recipe/domain/recipe.dart';
 import 'cooking_session_step.dart';
 
 /// Trạng thái cooking session (FE-6 §5, #76).
@@ -52,6 +53,11 @@ class CookingSession {
     required this.startedAt,
     this.endedAt,
     this.stepsSnapshot,
+    this.servingsTarget,
+    this.servingsBase,
+    this.ingredientsSnapshot = const <RecipeIngredient>[],
+    this.scaledIngredients = const <RecipeIngredient>[],
+    this.servingsCapped = false,
   });
 
   final String id;
@@ -66,6 +72,26 @@ class CookingSession {
 
   /// Bước chụp lúc start (#157). `null` = session cũ → đọc recipe live.
   final List<CookingSessionStep>? stepsSnapshot;
+
+  /// W1: số người đang nấu cho — BE đã quy lượng, FE không nhân. `null` =
+  /// công thức không ghi số suất hoặc server cũ.
+  final int? servingsTarget;
+
+  /// Số suất mà [ingredientsSnapshot] ứng với (`servingsSnapshot`).
+  final int? servingsBase;
+
+  /// Lượng chụp lúc bắt đầu; dùng khi server cũ không trả [scaledIngredients].
+  final List<RecipeIngredient> ingredientsSnapshot;
+
+  /// Lượng cho đúng [servingsTarget] — thứ màn nấu hiện và kho bị trừ.
+  final List<RecipeIngredient> scaledIngredients;
+
+  /// Hệ số bị chặn ở 10× công thức.
+  final bool servingsCapped;
+
+  /// Nguyên liệu để hiển thị: lượng đã quy, server cũ thì lượng chụp.
+  List<RecipeIngredient> get displayIngredients =>
+      scaledIngredients.isNotEmpty ? scaledIngredients : ingredientsSnapshot;
 
   CookingSession copyWith({
     CookingSessionStatusWire? status,
@@ -82,5 +108,10 @@ class CookingSession {
         startedAt: startedAt,
         endedAt: endedAt ?? this.endedAt,
         stepsSnapshot: stepsSnapshot,
+        servingsTarget: servingsTarget,
+        servingsBase: servingsBase,
+        ingredientsSnapshot: ingredientsSnapshot,
+        scaledIngredients: scaledIngredients,
+        servingsCapped: servingsCapped,
       );
 }

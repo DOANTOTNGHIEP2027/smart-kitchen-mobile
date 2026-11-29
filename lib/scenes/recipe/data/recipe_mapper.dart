@@ -50,6 +50,14 @@ Recipe mapRecipe(Map<String, dynamic> json) {
       favoriteCount: (json['favoriteCount'] as num?)?.toInt() ?? 0,
       avgRating: (json['avgRating'] as num?)?.toDouble(),
     ),
+    // W1 — chỉ có ở GET /recipes/{id}; server cũ không trả ⇒ null.
+    servingsTarget: (json['servingsTarget'] as num?)?.toInt(),
+    scaledIngredients: json['scaledIngredients'] is List<dynamic>
+        ? (json['scaledIngredients'] as List<dynamic>)
+            .map((value) => _mapIngredient(Map<String, dynamic>.from(value as Map)))
+            .toList(growable: false)
+        : null,
+    servingsCapped: json['servingsCapped'] as bool? ?? false,
   );
 }
 

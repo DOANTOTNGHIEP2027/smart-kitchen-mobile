@@ -41,6 +41,7 @@ class CookingSessionStore {
     this.recipeId,
     this.mealPlanDishId,
     this.onDishCooked,
+    this.initialServings,
     String? sessionId,
   })  : _cookingApi = cookingApi,
         _recipeApi = recipeApi,
@@ -65,6 +66,19 @@ class CookingSessionStore {
   /// Báo món thực đơn [mealPlanDishId] vừa nấu xong (thời điểm kết thúc
   /// phiên) để thực đơn cập nhật ngay, không chờ tải lại.
   final void Function(String mealPlanDishId, DateTime cookedAt)? onDishCooked;
+
+  /// W1: số người người dùng đã chọn ở chi tiết món, gửi kèm `start()`.
+  /// `null` ⇒ server tự chọn (người ăn của bữa / số người trong hộ).
+  final int? initialServings;
+
+  /// Debounce bộ chọn số người — chỉ gửi giá trị cuối (cooking-session-screen
+  /// §15.2).
+  static const Duration servingsDebounce = Duration(milliseconds: 400);
+  Timer? _servingsTimer;
+  final Observable<int?> _pendingServings = Observable<int?>(null);
+  final Observable<bool> _isUpdatingServings = Observable<bool>(false);
+  final Observable<ApiException?> _servingsError =
+      Observable<ApiException?>(null);
 
   /// Biết sau `start()` (mode start) HOẶC truyền sẵn khi `entryMode == resume`.
   String? _sessionId;
@@ -178,7 +192,8 @@ class CookingSessionStore {
         if (recipeId == null) {
           throw StateError('recipeId required when entryMode == start');
         }
-        s = await _cookingApi.start(recipeId!, mealPlanDishId: mealPlanDishId);
+        s = await _cookingApi.start(recipeId!,
+            mealPlanDishId: mealPlanDishId, servings: initialServings);
         _sessionId = s.id;
         runInAction(() => _deductions.value = const <IngredientDeduction>[]);
       } else {
@@ -632,8 +647,65 @@ class CookingSessionStore {
     await retry?.call();
   }
 
+  // ── Số người (W1, §15.2) ─────────────────────────────────────────────────
+
+  /// Số người đang hiển thị: giá trị vừa chọn (chưa gửi xong) hoặc của server.
+  int? get servings => _pendingServings.value ?? session?.servingsTarget;
+  bool get isUpdatingServings => _isUpdatingServings.value;
+  ApiException? get servingsError => _servingsError.value;
+
+  /// Chỉ sửa được khi còn ở bước 1 (phương án C) và server quy được lượng.
+  /// BE không biết bước nên không tự chặn — đây là guard UX.
+  bool get canEditServings =>
+      phase == CookingScreenPhase.active &&
+      currentStep == 1 &&
+      session?.servingsTarget != null;
+
+  /// Đổi số người (1–50). Gom các lần bấm liên tiếp, chỉ gửi giá trị cuối
+  /// sau [servingsDebounce]; lỗi ⇒ quay về số của server + [servingsError].
+  void changeServings(int value) {
+    if (!canEditServings || value < 1 || value > 50) return;
+    runInAction(() {
+      _pendingServings.value = value;
+      _servingsError.value = null;
+    });
+    _servingsTimer?.cancel();
+    _servingsTimer = Timer(servingsDebounce, _sendServings);
+  }
+
+  void clearServingsError() => runInAction(() => _servingsError.value = null);
+
+  Future<void> _sendServings() async {
+    final s = session;
+    final value = _pendingServings.value;
+    if (_disposed || s == null || value == null || !canEditServings) return;
+    if (value == s.servingsTarget) {
+      runInAction(() => _pendingServings.value = null);
+      return;
+    }
+    runInAction(() => _isUpdatingServings.value = true);
+    try {
+      final updated = await _cookingApi.updateServings(s.id, value);
+      if (_disposed) return;
+      runInAction(() {
+        _session.value = updated;
+        // Người dùng có thể đã bấm tiếp trong lúc chờ — giữ số mới nhất.
+        if (_pendingServings.value == value) _pendingServings.value = null;
+      });
+    } on ApiException catch (e) {
+      if (_disposed) return;
+      runInAction(() {
+        _pendingServings.value = null;
+        _servingsError.value = e;
+      });
+    } finally {
+      if (!_disposed) runInAction(() => _isUpdatingServings.value = false);
+    }
+  }
+
   void dispose() {
     _disposed = true;
+    _servingsTimer?.cancel();
     _cancelTimer();
   }
 }

@@ -1,22 +1,33 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:get/get.dart';
 import 'package:mobx/mobx.dart';
 
-import '../../../data/network/dio_client.dart';
 import '../../../data/network/api_exception.dart';
 import '../../../widgets/states/view_state.dart';
-import '../../mealplan/data/cooking_preview_api.dart';
 import '../../cooking/widgets/start_cooking_guard.dart';
 import '../data/recipe_catalog_api.dart';
 import '../domain/recipe.dart';
 import 'recipe_store.dart';
 
 class RecipeDetailStore {
-  RecipeDetailStore(this.recipeId, this._api);
+  RecipeDetailStore(this.recipeId, this._api, {this.mealPlanDishId});
 
   final String recipeId;
   final RecipeCatalogApi _api;
+
+  /// W1: mở từ món thực đơn ⇒ BE trả lượng theo người ăn của bữa (cùng nguồn
+  /// với màn nấu).
+  final String? mealPlanDishId;
+
+  /// Debounce bộ chọn số người — chỉ tải lại với giá trị cuối (§15.3).
+  static const Duration servingsDebounce = Duration(milliseconds: 400);
+  Timer? _servingsTimer;
+
+  /// Số người người dùng đã chọn; `null` = chưa đổi (để BE tự chọn khi nấu).
+  final Observable<int?> _chosenServings = Observable<int?>(null);
+  final Observable<bool> _isLoadingServings = Observable<bool>(false);
   final Observable<ViewState<Recipe>> _state =
       Observable<ViewState<Recipe>>(const LoadingState<Recipe>());
   final Observable<bool> _isMutatingFavorite = Observable<bool>(false);
@@ -33,40 +44,13 @@ class RecipeDetailStore {
       };
   bool get canStartCooking => recipe?.hasSteps == true;
 
-  final Observable<DishCookingPreview?> _preview =
-      Observable<DishCookingPreview?>(null);
+  /// Số người đang hiển thị: vừa chọn, hoặc BE chọn (người ăn của bữa / số
+  /// người trong hộ). `null` = công thức không ghi số suất.
+  int? get servings => _chosenServings.value ?? recipe?.servingsTarget;
+  bool get isLoadingServings => _isLoadingServings.value;
 
-  /// Lượng nấu của món thực đơn đang mở (đã quy theo số người ăn); null khi
-  /// mở công thức ngoài thực đơn hoặc chưa tải được.
-  DishCookingPreview? get preview => _preview.value;
-
-  /// Mở từ một món trong thực đơn: tải lượng nấu đã quy theo người ăn để màn
-  /// chi tiết hiện đúng lượng sẽ nấu/trừ kho và khẩu phần = số người ăn. Lỗi ⇒
-  /// giữ công thức gốc, không chặn màn.
-  Future<void> loadPreview(String mealPlanDishId) async {
-    try {
-      final api = Get.isRegistered<CookingPreviewApi>()
-          ? Get.find<CookingPreviewApi>()
-          : CookingPreviewApi(Get.find<DioClient>());
-      final value = await api.get(mealPlanDishId);
-      runInAction(() => _preview.value = value);
-    } catch (_) {
-      // Không có preview ⇒ hiện công thức gốc như trước.
-    }
-  }
-
-  /// [recipe] với nguyên liệu + khẩu phần theo [preview] (nếu có).
-  Recipe displayOf(Recipe recipe) {
-    final p = _preview.value;
-    if (p == null || p.ingredients.isEmpty) return recipe;
-    return recipe.copyWithScaled(
-      ingredients: p.ingredients
-          .map((i) =>
-              RecipeIngredient(name: i.name, quantity: i.quantity, unit: i.unit))
-          .toList(growable: false),
-      serves: p.servings,
-    );
-  }
+  /// Bộ chọn chỉ hiện khi BE quy được lượng.
+  bool get canChangeServings => recipe?.servingsTarget != null;
 
   Future<void> load() async {
     runInAction(() {
@@ -74,13 +58,50 @@ class RecipeDetailStore {
       _mutationError.value = null;
     });
     try {
-      final fresh = await _api.getById(recipeId);
+      final fresh = await _api.getById(recipeId,
+          servings: _chosenServings.value, mealPlanDishId: mealPlanDishId);
       runInAction(() => _state.value = SuccessState<Recipe>(fresh));
     } on ApiException catch (error) {
       runInAction(() => _state.value = ErrorState<Recipe>(error));
     }
   }
 
+  /// Đổi số người (1–50): tải lại lượng sau [servingsDebounce], chỉ với giá
+  /// trị cuối. Lỗi ⇒ quay về số trước đó + [mutationError].
+  void changeServings(int value) {
+    if (!canChangeServings || value < 1 || value > 50) return;
+    final previous = _chosenServings.value;
+    runInAction(() {
+      _chosenServings.value = value;
+      _mutationError.value = null;
+    });
+    _servingsTimer?.cancel();
+    _servingsTimer =
+        Timer(servingsDebounce, () => _reloadServings(value, previous));
+  }
+
+  Future<void> _reloadServings(int value, int? previous) async {
+    runInAction(() => _isLoadingServings.value = true);
+    try {
+      final fresh = await _api.getById(recipeId,
+          servings: value, mealPlanDishId: mealPlanDishId);
+      // Người dùng có thể đã bấm tiếp trong lúc chờ — bỏ kết quả cũ.
+      if (_chosenServings.value != value) return;
+      runInAction(() => _state.value = SuccessState<Recipe>(
+          fresh.copyWithFavorite(recipe?.favorite ?? fresh.favorite)));
+    } on ApiException catch (error) {
+      if (_chosenServings.value != value) return;
+      runInAction(() {
+        _chosenServings.value = previous;
+        _mutationError.value = error;
+      });
+    } finally {
+      runInAction(() => _isLoadingServings.value = false);
+    }
+  }
+
+  /// [servings] chỉ gửi khi người dùng ĐÃ đổi: không đổi thì BE tự chọn lúc
+  /// nấu, tránh lệch khi điểm danh đổi giữa lúc xem và lúc nấu (§15.3).
   void startCooking({String? mealPlanDishId, DateTime? cookedAt}) {
     final current = recipe;
     if (current == null || !current.hasSteps) return;
@@ -88,8 +109,11 @@ class RecipeDetailStore {
       current.id,
       mealPlanDishId: mealPlanDishId,
       cookedAt: cookedAt,
+      servings: _chosenServings.value,
     );
   }
+
+  void dispose() => _servingsTimer?.cancel();
 
   Future<void> toggleFavorite() async {
     final current = recipe;

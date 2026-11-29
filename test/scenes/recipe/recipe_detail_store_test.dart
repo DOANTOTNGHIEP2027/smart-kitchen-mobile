@@ -321,6 +321,8 @@ void main() {
       expect(pushed.single, isA<CookingArgs>());
       // _CookingStartArgs là private; đọc recipeId qua dynamic.
       expect((pushed.single as dynamic).recipeId, 'r1');
+      // W1: chưa đổi số người ⇒ không gửi, BE tự chọn lúc nấu.
+      expect((pushed.single as dynamic).servings, isNull);
     });
 
     testWidgets('không có bước → không điều hướng', (tester) async {
@@ -333,6 +335,65 @@ void main() {
 
       expect(pushed, isEmpty);
       expect(Get.currentRoute, '/');
+    });
+  });
+
+  group('số người (W1 §15.3)', () {
+    Recipe scaled(int target) => Recipe(
+          id: 'r1',
+          name: 'Canh chua',
+          dietTypes: const <String>[],
+          source: 'MANUAL',
+          createdAt: favoritedAt,
+          updatedAt: favoritedAt,
+          steps: steps,
+          serves: 4,
+          servingsTarget: target,
+          scaledIngredients: <RecipeIngredient>[
+            RecipeIngredient(name: 'Cá lóc', quantity: 200.0 * target, unit: 'g'),
+          ],
+        );
+    Future<void> waitDebounce() => Future<void>.delayed(
+        RecipeDetailStore.servingsDebounce + const Duration(milliseconds: 50));
+
+    test('load gửi mealPlanDishId, chưa đổi thì không gửi servings', () async {
+      store = RecipeDetailStore('r1', api, mealPlanDishId: 'd1');
+      await loadWith(scaled(2));
+      expect(api.getByIdOptions, <(int?, String?)>[(null, 'd1')]);
+      expect(store.servings, 2);
+      expect(store.recipe!.displayIngredients!.single.quantity, 400);
+    });
+
+    test('đổi số ⇒ gọi lại một lần với servings cuối', () async {
+      store = RecipeDetailStore('r1', api, mealPlanDishId: 'd1');
+      api.onGetById = (_) async => scaled(api.getByIdOptions.last.$1 ?? 2);
+      await store.load();
+
+      store.changeServings(3);
+      store.changeServings(5);
+      expect(store.servings, 5);
+      await waitDebounce();
+
+      expect(api.getByIdOptions.skip(1), <(int?, String?)>[(5, 'd1')]);
+      expect(store.recipe!.displayIngredients!.single.quantity, 1000);
+      store.dispose();
+    });
+
+    test('lỗi ⇒ về số cũ + mutationError', () async {
+      await loadWith(scaled(2));
+      api.onGetById = (_) async => throw NetworkException();
+      store.changeServings(3);
+      await waitDebounce();
+      expect(store.servings, 2);
+      expect(store.mutationError, isA<NetworkException>());
+    });
+
+    test('công thức không ghi số suất ⇒ không có bộ chọn', () async {
+      await loadWith(buildRecipe('r1', steps: steps));
+      expect(store.canChangeServings, isFalse);
+      store.changeServings(3);
+      await waitDebounce();
+      expect(api.getByIdOptions, hasLength(1));
     });
   });
 }

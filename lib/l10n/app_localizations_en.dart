@@ -1341,6 +1341,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String servingsFor(int count) {
+    return 'For $count people';
+  }
+
+  @override
+  String servingsBase(int count) {
+    return 'Original recipe serves $count';
+  }
+
+  @override
+  String get servingsCapped => 'Capped at 10× the recipe';
+
+  @override
+  String get servingsUpdateFailed => 'Couldn\'t change the number of people';
+
+  @override
+  String get servingsFewer => 'Fewer people';
+
+  @override
+  String get servingsMore => 'More people';
+
+  @override
+  String get cookingIngredients => 'Ingredients';
+
+  @override
+  String cookingIngredientsFor(int count) {
+    return 'Ingredients · for $count';
+  }
+
+  @override
   String get recipeDifficulty => 'Difficulty';
 
   @override
