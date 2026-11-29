@@ -264,6 +264,7 @@ class ConfirmedDishSheet extends StatelessWidget {
                     dish.recipe!.recipeId,
                     mealPlanDishId: dish.id,
                     cookedAt: dish.cookedAt,
+                    missingIngredients: dish.missingIngredients,
                   );
                 },
                 icon: const Icon(Icons.restaurant),

@@ -112,3 +112,21 @@ const Map<String, (String, double)> _unitFactors = <String, (String, double)>{
   final entry = _unitFactors[unit.trim().toLowerCase()];
   return entry == null ? null : (unit: entry.$1, value: quantity * entry.$2);
 }
+
+/// Bỏ các nguyên liệu thiếu đã có dòng CHƯA MUA trong đi chợ (khớp tên như
+/// [pendingItemsForIngredients]) — chúng đã được nhắc ở phần đi chợ, chỉ giữ
+/// phần kho thiếu mà đi chợ không còn ghi (vd. lỡ xoá dòng đi chợ).
+List<IngredientItem> shortagesNotInShopping(
+  Iterable<IngredientItem> shortages,
+  Iterable<String> pendingShoppingNames,
+) {
+  final pending = pendingShoppingNames
+      .map(foldIngredientName)
+      .where((n) => n.isNotEmpty)
+      .toList(growable: false);
+  return shortages.where((item) {
+    final name = foldIngredientName(item.name);
+    if (name.isEmpty) return false;
+    return !pending.any((p) => p.contains(name) || name.contains(p));
+  }).toList(growable: false);
+}

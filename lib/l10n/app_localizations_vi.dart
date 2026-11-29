@@ -1249,6 +1249,25 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cookingPendingShoppingCookAnyway => 'Vẫn nấu';
 
   @override
+  String get cookingStockShortTitle => 'Kho chưa đủ nguyên liệu';
+
+  @override
+  String get cookingStockShortMessage =>
+      'Kho không đủ, và danh sách đi chợ không còn ghi:';
+
+  @override
+  String get cookingStockShortAddToShopping => 'Thêm vào đi chợ';
+
+  @override
+  String cookingStockShortAdded(int count) {
+    return 'Đã thêm $count nguyên liệu vào đi chợ';
+  }
+
+  @override
+  String get cookingStockShortAddFailed =>
+      'Chưa thêm được nguyên liệu vào đi chợ — hãy thêm tay';
+
+  @override
   String get recipesTitle => 'Công thức';
 
   @override

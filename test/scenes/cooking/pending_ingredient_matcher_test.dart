@@ -6,6 +6,7 @@ ShoppingItem _item(
   String name, {
   ShoppingItemStatus status = ShoppingItemStatus.pending,
   String? assignedTo,
+  bool inInventory = false,
 }) {
   final now = DateTime(2026, 11, 28);
   return ShoppingItem(
@@ -22,6 +23,7 @@ ShoppingItem _item(
     createdAt: now,
     updatedAt: now,
     assignedTo: assignedTo,
+    inInventory: inInventory,
   );
 }
 
@@ -50,5 +52,15 @@ void main() {
   test('không có nguyên liệu → rỗng', () {
     expect(pendingItemsForIngredients(<String>[], <ShoppingItem>[_item('Gạo')]),
         isEmpty);
+  });
+
+  test('openShoppingNames: giữ dòng chưa mua + đã mua chưa cất kho, bỏ dòng đã vào kho',
+      () {
+    final names = openShoppingNames(<ShoppingItem>[
+      _item('Tôm'),
+      _item('Hành', status: ShoppingItemStatus.completed),
+      _item('Gạo', status: ShoppingItemStatus.completed, inInventory: true),
+    ]);
+    expect(names, <String>['Tôm', 'Hành']);
   });
 }

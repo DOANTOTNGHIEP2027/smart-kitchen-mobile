@@ -1258,6 +1258,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookingPendingShoppingCookAnyway => 'Cook anyway';
 
   @override
+  String get cookingStockShortTitle => 'Not enough ingredients in stock';
+
+  @override
+  String get cookingStockShortMessage =>
+      'Not enough in stock, and not on the shopping list:';
+
+  @override
+  String get cookingStockShortAddToShopping => 'Add to shopping list';
+
+  @override
+  String cookingStockShortAdded(int count) {
+    return 'Added $count ingredient(s) to the shopping list';
+  }
+
+  @override
+  String get cookingStockShortAddFailed =>
+      'Could not add ingredients to the shopping list — please add them manually';
+
+  @override
   String get recipesTitle => 'Recipes';
 
   @override
