@@ -688,6 +688,7 @@ class MealPlanStore extends GetLifeCycle {
           missingIngredients: existing.missingIngredients,
           cookedAt: cookedAt,
           cookedSessionId: existing.cookedSessionId,
+          assignedByName: existing.assignedByName,
         ),
       );
       return;
@@ -782,8 +783,22 @@ class MealPlanStore extends GetLifeCycle {
             cookedAt: serverDish.cookedAt ?? existing.cookedAt,
             cookedSessionId:
                 serverDish.cookedSessionId ?? existing.cookedSessionId,
+            assignedByName: serverDish.assignedByName,
           );
     _replaceDish(key, merged);
+  }
+
+  /// "Hoàn thành thêm món" của màn sửa bữa: server chốt các món đã chọn
+  /// (`selected` → `confirmed`), máy khác mới hiện "Đã chốt". Lỗi ném
+  /// [ApiException] — màn hình quyết định (không chặn việc đóng màn).
+  Future<void> finishSlot(String slotId) async {
+    final planId = currentPlanId;
+    if (planId == null || slotKeyOf(slotId) == null || _disposed) return;
+    final dishes = await _api.finishSlot(planId, slotId);
+    if (currentPlanId != planId || _disposed) return;
+    for (final dish in dishes) {
+      applyServerDish(dish);
+    }
   }
 
   /// Thêm 1 dish rỗng (nút "+ Thêm món"). KHÔNG optimistic — chờ `id` thật.

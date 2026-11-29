@@ -2864,6 +2864,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mealPlanStatusEmpty => 'Chưa chọn';
 
   @override
+  String get mealPlanStatusSelected => 'Đang chọn';
+
+  @override
+  String mealPlanStatusSelectedBy(String name) {
+    return 'Đang chọn (bởi $name)';
+  }
+
+  @override
   String get familyRoleMember => 'Thành viên';
 
   @override
@@ -2922,6 +2930,28 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get shoppingConflictSaveFailed =>
       'Không lưu được món bạn đã mua. Thử lại sau.';
+
+  @override
+  String get shoppingConflictResolvedBought =>
+      'Bạn đã xử lý thông báo này: đã mua.';
+
+  @override
+  String get shoppingConflictResolvedNotBought =>
+      'Bạn đã xử lý thông báo này: chưa mua.';
+
+  @override
+  String get shoppingConflictAddedTitle => 'Đã thêm vào danh sách';
+
+  @override
+  String shoppingConflictAddedBody(String name) {
+    return '$name đã được thêm vào danh sách đi chợ (đã mua).';
+  }
+
+  @override
+  String get shoppingConflictOk => 'OK';
+
+  @override
+  String get notificationResolvedLabel => 'Đã xử lý';
 
   @override
   String get shoppingAssign => 'Giao';

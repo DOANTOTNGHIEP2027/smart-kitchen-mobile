@@ -27,6 +27,8 @@ const Set<String> _shoppingTypes = <String>{
   'SHOPPING_REMINDER',
   'SHOPPING_ASSIGNED_REMINDER',
   'SHOPPING_ASSIGNED',
+  // Người mua sau báo "cũng đã mua" (xung đột mua offline).
+  'SHOPPING_EXTRA_PURCHASE',
 };
 
 /// Mời vote tham gia bữa ngày mai (batch 20:00). Push cũ (nhắc trước bữa 2h)

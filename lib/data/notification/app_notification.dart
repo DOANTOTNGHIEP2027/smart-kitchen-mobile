@@ -18,6 +18,8 @@ class AppNotification {
     this.readAt,
     this.data = const <String, String>{},
     this.fromServer = false,
+    this.resolvedAt,
+    this.resolution,
   });
 
   /// Chuẩn hoá cho cả 4 đường vào danh sách (foreground, opened, cold start,
@@ -57,7 +59,20 @@ class AppNotification {
   /// `true` = bản ghi đã lưu ở server; `false` = push lạc quan chờ đồng bộ.
   final bool fromServer;
 
-  AppNotification copyWith({bool? read, DateTime? readAt}) => AppNotification(
+  /// Thông báo cần chọn một lần (xung đột mua): đã chọn lúc nào + kết quả
+  /// (`BOUGHT` / `NOT_BOUGHT`); null = chưa chọn / không cần chọn.
+  final DateTime? resolvedAt;
+  final String? resolution;
+
+  bool get isResolved => resolution != null;
+
+  AppNotification copyWith({
+    bool? read,
+    DateTime? readAt,
+    DateTime? resolvedAt,
+    String? resolution,
+  }) =>
+      AppNotification(
         id: id,
         type: type,
         target: target,
@@ -68,6 +83,8 @@ class AppNotification {
         readAt: readAt ?? this.readAt,
         data: data,
         fromServer: fromServer,
+        resolvedAt: resolvedAt ?? this.resolvedAt,
+        resolution: resolution ?? this.resolution,
       );
 }
 

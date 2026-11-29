@@ -16,6 +16,7 @@ import '../domain/inventory_item.dart';
 import '../domain/inventory_mapper.dart';
 import '../domain/sync_status.dart';
 import '../../../utils/date_format.dart';
+import '../../../utils/transient_warning.dart';
 
 /// Trạng thái danh sách inventory — chỉ loading|ready (FE-5 §9.1, Decision D13).
 ///
@@ -63,6 +64,9 @@ class InventoryStore with HouseholdScoped {
       Observable<InventoryStatusFilter>(InventoryStatusFilter.all);
   final Observable<bool> _isSyncing = Observable<bool>(false);
   final Observable<ApiException?> _syncError = Observable<ApiException?>(null);
+  /// Chỉ lỗi `ERR_IDEMPOTENCY_KEY_REUSED` là cảnh báo tạm — tự ẩn sau
+  /// [kTransientWarningDuration]; lỗi đồng bộ chung (có nút Thử lại) giữ nguyên.
+  final TransientWarningTimer _keyReusedTimer = TransientWarningTimer();
 
   /// Bounded LRU cho event id (at-least-once delivery từ BE — §9.3).
   final Set<String> _seenEventIds = <String>{};
@@ -185,6 +189,7 @@ class InventoryStore with HouseholdScoped {
 
   Future<void> dispose() async {
     unbindHousehold();
+    _keyReusedTimer.cancel();
     await _dbSub?.cancel();
     _dbSub = null;
     await _connectivitySub?.cancel();
@@ -365,6 +370,9 @@ class InventoryStore with HouseholdScoped {
           // (offline-sync-contract.md §5). Rơi xuống nhánh chung bên dưới.
           if (e.code == 'ERR_IDEMPOTENCY_KEY_REUSED') {
             runInAction(() => _syncError.value = e);
+            _keyReusedTimer.restart(() {
+              if (identical(_syncError.value, e)) _syncError.value = null;
+            });
           }
           // Lỗi nghiệp vụ khác không thể tự retry; giữ item được đánh dấu để
           // người dùng chỉnh lại, đồng thời bỏ queue tránh vòng lặp vô hạn.

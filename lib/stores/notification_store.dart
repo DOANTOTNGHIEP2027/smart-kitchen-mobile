@@ -13,6 +13,7 @@ import '../data/notification/notification_prefs.dart';
 import '../data/notification/notification_routing.dart';
 import '../data/notification/push_gateway.dart';
 import '../scenes/auth/stores/store_error.dart';
+import '../utils/transient_warning.dart';
 import '../widgets/states/view_state.dart';
 import 'session_store.dart';
 
@@ -72,6 +73,8 @@ class NotificationStore {
   final Observable<ApiException?> _loadMoreError = Observable(null);
   final Observable<bool> _hasMore = Observable(false);
   final Observable<ApiException?> _actionError = Observable(null);
+  /// [actionError] là cảnh báo tạm — tự ẩn sau [kTransientWarningDuration].
+  final TransientWarningTimer _actionErrorTimer = TransientWarningTimer();
 
   /// Số chưa đọc theo server; `null` = chưa tải được lần nào.
   final Observable<int?> _serverUnread = Observable(null);
@@ -198,6 +201,7 @@ class NotificationStore {
         _loadMoreError.value = null;
         _hasMore.value = false;
         _actionError.value = null;
+        _actionErrorTimer.cancel();
         _serverUnread.value = null;
       });
       _page = 0;
@@ -503,8 +507,36 @@ class NotificationStore {
         if (before.fromServer && count != null) _serverUnread.value = count + 1;
         _actionError.value = error;
       });
+      _restartActionErrorTimer(error);
     }
   }
+
+  /// Thông báo xung đột mua vừa được chọn (đã lỡ mua / chưa mua) — cập nhật
+  /// tại chỗ để bấm lại thấy "đã xử lý" ngay, không đợi refresh. Server là
+  /// nguồn thật (chặn lần chọn thứ hai), đây chỉ để giao diện khớp sớm.
+  void markResolved(String conflictId, String resolution) {
+    runInAction(() {
+      for (var i = 0; i < notifications.length; i++) {
+        final n = notifications[i];
+        if (n.data['conflictId'] == conflictId && !n.isResolved) {
+          final now = DateTime.now();
+          notifications[i] = n.copyWith(
+            read: true,
+            readAt: n.readAt ?? now,
+            resolvedAt: now,
+            resolution: resolution,
+          );
+        }
+      }
+    });
+  }
+
+  /// Kết quả đã chọn của thông báo mang [conflictId] trong hộp thư đang tải;
+  /// null = chưa chọn hoặc không có trong trang đang tải.
+  String? resolutionOf(String conflictId) => notifications
+      .where((n) => n.data['conflictId'] == conflictId)
+      .map((n) => n.resolution)
+      .firstWhere((r) => r != null, orElse: () => null);
 
   /// "Đánh dấu đã đọc tất cả": như [markRead] nhưng cho cả hộp thư.
   Future<void> markAllRead() async {
@@ -542,6 +574,7 @@ class NotificationStore {
         if (countBefore != null) _serverUnread.value = countBefore;
         _actionError.value = error;
       });
+      _restartActionErrorTimer(error);
       return;
     }
     // Thành công: lấy lại số chưa đọc từ server (có thể có thông báo mới đến
@@ -578,7 +611,19 @@ class NotificationStore {
     return data;
   }
 
+  void _restartActionErrorTimer(ApiException error) =>
+      _actionErrorTimer.restart(() {
+        if (identical(_actionError.value, error)) _actionError.value = null;
+      });
+
+  /// Kéo để tải lại: ẩn ngay [actionError], không chờ hết giờ.
+  void clearTransientWarnings() {
+    _actionErrorTimer.cancel();
+    runInAction(() => _actionError.value = null);
+  }
+
   void dispose() {
+    _actionErrorTimer.cancel();
     _refreshSub?.cancel();
     _sessionDisposer?.call();
   }

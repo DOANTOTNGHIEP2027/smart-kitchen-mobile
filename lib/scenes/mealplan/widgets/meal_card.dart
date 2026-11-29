@@ -119,6 +119,8 @@ class _MealCardState extends State<MealCard> {
         Get.toNamed<void>(
           MealPlanRoutes.detailOf(dish.slotId, dish.id),
         );
+      // Món đang chọn cũng đã có công thức: mở cùng sheet (nấu được).
+      case DishUiStatus.selected:
       case DishUiStatus.confirmed:
         Get.bottomSheet<void>(
           ConfirmedDishSheet(
@@ -225,6 +227,8 @@ class _DishChip extends StatelessWidget {
         return context.l10n.mealplanAddSuggestion;
       case DishUiStatus.suggested:
         return context.l10n.mealPlanStatusSuggested;
+      case DishUiStatus.selected:
+        return dish.recipe?.recipeName ?? context.l10n.mealPlanStatusSelected;
       case DishUiStatus.confirmed:
         return dish.recipe?.recipeName ?? '';
     }

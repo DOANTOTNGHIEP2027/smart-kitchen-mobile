@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mobx/mobx.dart';
 
 import '../../../data/network/api_exception.dart';
+import '../../../utils/transient_warning.dart';
 import '../data/meal_composition_api.dart';
 import '../domain/meal_composition.dart';
 import 'meal_plan_store.dart';
@@ -19,6 +20,8 @@ class MealCompositionStore {
   final ObservableMap<String, CompositionContext> contexts = ObservableMap();
   final ObservableMap<String, bool> busy = ObservableMap();
   final ObservableMap<String, String> messages = ObservableMap();
+  /// Đồng hồ tự ẩn kết quả/lỗi của từng bữa (RUNNING thì giữ nguyên).
+  final Map<String, TransientWarningTimer> _messageTimers = {};
   final Map<String, Set<String>> _selected = {};
   final Observable<int> _selectionVersion = Observable(0);
   bool _disposed = false;
@@ -81,7 +84,12 @@ class MealCompositionStore {
   Future<void> load(String sid) async {
     final pid = _plans.currentPlanId;
     if (pid == null || busy[sid] == true) return;
-    runInAction(() => busy[sid] = true);
+    // Mở lại / tải lại: bỏ kết quả cũ, trạng thái còn đúng sẽ được đặt lại.
+    _messageTimers.remove(sid)?.cancel();
+    runInAction(() {
+      busy[sid] = true;
+      messages.remove(sid);
+    });
     try {
       final context = await _api.context(pid, sid);
       if (_disposed || pid != _plans.currentPlanId) return;
@@ -106,6 +114,7 @@ class MealCompositionStore {
         _plans.isConfirmed) {
       return;
     }
+    _messageTimers.remove(sid)?.cancel();
     runInAction(() {
       busy[sid] = true;
       messages.remove(sid);
@@ -211,10 +220,33 @@ class MealCompositionStore {
   }
 
   void _message(String sid, String code) {
-    if (!_disposed) runInAction(() => messages[sid] = code);
+    if (_disposed) return;
+    runInAction(() => messages[sid] = code);
+    // Đang chạy là trạng thái — giữ tới khi có kết quả. Kết quả/lỗi (FAILED,
+    // ERR_*, STALE, INCOMPLETE, APPLIED_SYNC_PENDING...) là cảnh báo tạm.
+    if (code == 'RUNNING') {
+      _messageTimers.remove(sid)?.cancel();
+      return;
+    }
+    _messageTimers.putIfAbsent(sid, TransientWarningTimer.new).restart(() {
+      if (messages[sid] == code) messages.remove(sid);
+    });
+  }
+
+  /// Ẩn ngay mọi kết quả/lỗi tạm (giữ RUNNING) — dùng khi tải lại.
+  void clearTransientWarnings() {
+    for (final timer in _messageTimers.values) {
+      timer.cancel();
+    }
+    _messageTimers.clear();
+    runInAction(() => messages.removeWhere((_, code) => code != 'RUNNING'));
   }
 
   void dispose() {
     _disposed = true;
+    for (final timer in _messageTimers.values) {
+      timer.cancel();
+    }
+    _messageTimers.clear();
   }
 }

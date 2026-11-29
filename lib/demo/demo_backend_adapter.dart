@@ -527,6 +527,23 @@ class DemoBackendAdapter implements HttpClientAdapter {
         'confirmedAt': DateTime.now().toUtc().toIso8601String(),
       });
     }
+    // "Hoàn thành thêm món": món đã có công thức của bữa thành đã chốt.
+    final finishMatch =
+        RegExp(r'^/api/v1/meal-plans/([^/]+)/slots/([^/]+)/finish$')
+            .firstMatch(path);
+    if (finishMatch != null && method == 'POST') {
+      final plan = _plans[finishMatch.group(1)];
+      final slot = plan == null ? null : _slotOf(plan, finishMatch.group(2)!);
+      if (slot == null) {
+        return _error(404, 'ERR_PLAN_SLOT_NOT_FOUND', 'Missing slot');
+      }
+      final dishes =
+          (slot['dishes'] as List<dynamic>).cast<Map<String, dynamic>>();
+      for (final dish in dishes) {
+        if (dish['recipe'] != null) dish['status'] = 'CONFIRMED';
+      }
+      return _ok(200, dishes);
+    }
     final dishMatch = RegExp(
       r'^/api/v1/meal-plans/([^/]+)/slots/([^/]+)/dishes(?:/([^/]+))?$',
     ).firstMatch(path);

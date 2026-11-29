@@ -2899,6 +2899,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealPlanStatusEmpty => 'Not chosen';
 
   @override
+  String get mealPlanStatusSelected => 'Choosing';
+
+  @override
+  String mealPlanStatusSelectedBy(String name) {
+    return 'Choosing (by $name)';
+  }
+
+  @override
   String get familyRoleMember => 'Member';
 
   @override
@@ -2957,6 +2965,28 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shoppingConflictSaveFailed =>
       'Could not save your purchase. Try again later.';
+
+  @override
+  String get shoppingConflictResolvedBought =>
+      'You already handled this: bought.';
+
+  @override
+  String get shoppingConflictResolvedNotBought =>
+      'You already handled this: not bought.';
+
+  @override
+  String get shoppingConflictAddedTitle => 'Added to the list';
+
+  @override
+  String shoppingConflictAddedBody(String name) {
+    return '$name was added to the shopping list (bought).';
+  }
+
+  @override
+  String get shoppingConflictOk => 'OK';
+
+  @override
+  String get notificationResolvedLabel => 'Handled';
 
   @override
   String get shoppingAssign => 'Assign';

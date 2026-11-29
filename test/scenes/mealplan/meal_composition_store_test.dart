@@ -12,6 +12,7 @@ import 'package:smart_kitchen_mobile/scenes/mealplan/domain/meal_composition.dar
 import 'package:smart_kitchen_mobile/scenes/mealplan/domain/meal_plan_slot.dart';
 import 'package:smart_kitchen_mobile/scenes/mealplan/stores/meal_composition_store.dart';
 import 'package:smart_kitchen_mobile/scenes/mealplan/stores/meal_plan_store.dart';
+import 'package:smart_kitchen_mobile/utils/transient_warning.dart';
 import 'fake_meal_plan_api.dart';
 
 class FakeCompositionApi extends MealCompositionApi {
@@ -179,6 +180,12 @@ void main() {
         find.text(
             'No complete suitable menu was found. Your existing menu is preserved.'),
         findsOneWidget);
+    // Kết quả là cảnh báo tạm — tự ẩn sau 3 giây.
+    await tester.pump(kTransientWarningDuration);
+    expect(
+        find.text(
+            'No complete suitable menu was found. Your existing menu is preserved.'),
+        findsNothing);
   });
   test(
       'new diners default to included while explicit exclusions survive refresh',
@@ -327,5 +334,53 @@ void main() {
     expect(
         await const FlutterSecureStorage().read(key: 'meal-compose:plan:slot'),
         api.lastRequest);
+  });
+
+  // Kết quả/lỗi là cảnh báo tạm — tự ẩn sau 3 giây; RUNNING là trạng thái.
+  testWidgets('kết quả INCOMPLETE tự ẩn sau 3 giây', (tester) async {
+    await store.load('slot');
+    await store.generate('slot', replaceExisting: false);
+    expect(store.messages['slot'], 'INCOMPLETE');
+    await tester.pump(kTransientWarningDuration - const Duration(milliseconds: 100));
+    expect(store.messages['slot'], 'INCOMPLETE', reason: 'chưa hết 3 giây');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(store.messages['slot'], isNull);
+  });
+
+  testWidgets('lỗi ERR_* tự ẩn sau 3 giây', (tester) async {
+    api.onGenerate = (_) async =>
+        throw BusinessException('ERR_MEAL_COMPOSITION_STALE', 'stale');
+    // Không có bản ghi nào để khôi phục → giữ lỗi, không về RUNNING.
+    api.onRead = (_) async =>
+        throw BusinessException('ERR_MEAL_COMPOSITION_NOT_FOUND', 'none');
+    await store.load('slot');
+    await store.generate('slot', replaceExisting: false);
+    expect(store.messages['slot'], 'ERR_MEAL_COMPOSITION_STALE');
+    await tester.pump(kTransientWarningDuration + const Duration(milliseconds: 100));
+    expect(store.messages['slot'], isNull);
+  });
+
+  testWidgets('RUNNING giữ nguyên, không tự ẩn', (tester) async {
+    await const FlutterSecureStorage()
+        .write(key: 'meal-compose:plan:slot', value: 'old-request');
+    await store.load('slot');
+    expect(store.messages['slot'], 'RUNNING');
+    await tester.pump(kTransientWarningDuration * 2);
+    expect(store.messages['slot'], 'RUNNING');
+  });
+
+  testWidgets('load lại xoá kết quả cũ; clearTransientWarnings ẩn ngay',
+      (tester) async {
+    await store.load('slot');
+    await store.generate('slot', replaceExisting: false);
+    expect(store.messages['slot'], 'INCOMPLETE');
+    await store.load('slot');
+    expect(store.messages['slot'], isNull, reason: 'tải lại không giữ kết quả cũ');
+
+    await store.generate('slot', replaceExisting: false);
+    expect(store.messages['slot'], 'INCOMPLETE');
+    store.clearTransientWarnings();
+    expect(store.messages['slot'], isNull);
+    store.dispose();
   });
 }
