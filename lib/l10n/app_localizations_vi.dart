@@ -3196,7 +3196,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get mealComposeRunning =>
-      'Yêu cầu vẫn đang xử lý. Bấm kiểm tra để tải kết quả; thực đơn cũ được giữ nguyên.';
+      'Yêu cầu vẫn đang xử lý. Bấm Tải lại kết quả để xem; thực đơn cũ được giữ nguyên.';
 
   @override
   String get mealComposeIncomplete =>
@@ -3204,7 +3204,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get mealComposeStale =>
-      'Bữa ăn hoặc người ăn đã thay đổi. Tải lại trước khi tạo tiếp.';
+      'Bữa ăn hoặc người ăn đã thay đổi. Bấm Tải lại kết quả trước khi tạo tiếp.';
 
   @override
   String get mealComposeDisabled =>
@@ -3212,10 +3212,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get mealComposeFailed =>
-      'Chưa hoàn tất. Kiểm tra kết quả yêu cầu trước khi thử lại.';
+      'Chưa hoàn tất. Bấm Tải lại kết quả để kiểm tra trước khi thử lại.';
 
   @override
-  String get mealComposeRefresh => 'Kiểm tra hoặc tải lại';
+  String get mealComposeRefresh => 'Tải lại kết quả';
+
+  @override
+  String get mealComposeConfirm => 'Xác nhận chọn món';
 
   @override
   String get mealComposeShopping => 'Nguyên liệu cần mua';

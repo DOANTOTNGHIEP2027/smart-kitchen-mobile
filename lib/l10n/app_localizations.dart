@@ -2575,7 +2575,7 @@ abstract class AppLocalizations {
   /// No description provided for @servingsUpdateFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn't change the number of people'**
+  /// **'Couldn\'t change the number of people'**
   String get servingsUpdateFailed;
 
   /// No description provided for @servingsFewer.
@@ -5725,7 +5725,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealComposeRunning.
   ///
   /// In en, this message translates to:
-  /// **'The request is still processing. Refresh to check; your existing menu is preserved.'**
+  /// **'The request is still processing. Tap Reload result to check; your existing menu is preserved.'**
   String get mealComposeRunning;
 
   /// No description provided for @mealComposeIncomplete.
@@ -5737,7 +5737,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealComposeStale.
   ///
   /// In en, this message translates to:
-  /// **'The meal or diners changed. Refresh before trying again.'**
+  /// **'The meal or diners changed. Tap Reload result before trying again.'**
   String get mealComposeStale;
 
   /// No description provided for @mealComposeDisabled.
@@ -5749,14 +5749,20 @@ abstract class AppLocalizations {
   /// No description provided for @mealComposeFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not finish. Refresh to recover the request before trying again.'**
+  /// **'Could not finish. Tap Reload result to recover the request before trying again.'**
   String get mealComposeFailed;
 
   /// No description provided for @mealComposeRefresh.
   ///
   /// In en, this message translates to:
-  /// **'Check or refresh'**
+  /// **'Reload result'**
   String get mealComposeRefresh;
+
+  /// No description provided for @mealComposeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm dishes'**
+  String get mealComposeConfirm;
 
   /// No description provided for @mealComposeShopping.
   ///

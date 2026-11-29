@@ -440,7 +440,9 @@ class DemoBackendAdapter implements HttpClientAdapter {
           'id': '$sid-menu-$version-$i',
           'slotId': sid,
           'sortOrder': i + 1,
-          'status': 'CONFIRMED',
+          // Như BE: ghép trên app chỉ ghi món "đang chọn", bấm "Xác nhận chọn
+          // món" (/finish) mới chốt.
+          'status': 'SELECTED',
           'recipe': {
             'recipeId': 'demo-menu-$i',
             'recipeName': names[i],

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../../utils/l10n_x.dart';
+import '../domain/meal_plan_slot.dart';
 import '../stores/meal_composition_store.dart';
 import '../../../utils/unit_label.dart';
+import 'editable_dish_card.dart';
 
 class MealCompositionPanel extends StatefulWidget {
   const MealCompositionPanel({
@@ -12,10 +14,24 @@ class MealCompositionPanel extends StatefulWidget {
     required this.slotId,
     required this.hasDishes,
     required this.readOnly,
+    this.dishes = const <MealPlanDish>[],
+    this.onOpenDish,
+    this.onConfirm,
   });
   final MealCompositionStore store;
   final String slotId;
   final bool hasDishes, readOnly;
+
+  /// Món hiện có của bữa (từ `MealPlanStore`) — DTO ghép bữa không có
+  /// recipeId nên thẻ món lấy từ đây để bấm vào xem chi tiết.
+  final List<MealPlanDish> dishes;
+
+  /// Bấm thẻ món → chi tiết món.
+  final void Function(MealPlanDish dish)? onOpenDish;
+
+  /// "Xác nhận chọn món": chốt các món đang chọn (luồng "Hoàn thành thêm
+  /// món" của màn sửa bữa). `null` ⇒ không hiện nút.
+  final VoidCallback? onConfirm;
   @override
   State<MealCompositionPanel> createState() => _MealCompositionPanelState();
 }
@@ -62,6 +78,18 @@ class _MealCompositionPanelState extends State<MealCompositionPanel> {
           final loading = store.busy[widget.slotId] == true;
           final message = store.messages[widget.slotId];
           final menu = data?.menu;
+          final composed = composeInfoByDish(widget.dishes, menu);
+          final cards = widget.dishes.where((d) => d.recipe != null).toList();
+          final hasSelected =
+              cards.any((d) => d.status == DishUiStatus.selected);
+          // Kết quả chưa về / bữa đổi / lỗi ⇒ việc đúng là tải lại kết quả
+          // của yêu cầu cũ, không phải ghép mới (thay cho nút "Kiểm tra").
+          final needsReload = message != null &&
+              !const <String>{
+                'APPLIED',
+                'INCOMPLETE',
+                'ERR_MEAL_COMPOSITION_DISABLED',
+              }.contains(message);
           return Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -118,8 +146,25 @@ class _MealCompositionPanelState extends State<MealCompositionPanel> {
                         context.l10n.mealComposeDisabled,
                       _ => context.l10n.mealComposeFailed,
                     }),
-                  // #201: từng món hiện bằng thẻ món ở MealSlotEditorScene,
-                  // panel chỉ còn trạng thái + hành động.
+                  // Món của bữa hiện bằng thẻ như màn sửa bữa: bấm vào xem chi
+                  // tiết, không xoá ở đây.
+                  if (cards.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    for (final dish in cards)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: EditableDishCard(
+                          key: ValueKey<String>('compose-dish-${dish.id}'),
+                          dish: dish,
+                          composed: composed[dish.id],
+                          showDelete: false,
+                          onDelete: null,
+                          onOpen: widget.onOpenDish == null
+                              ? null
+                              : () => widget.onOpenDish!(dish),
+                        ),
+                      ),
+                  ],
                   if (menu != null) ...[
                     if (menu.totalCalories != null)
                       Text(
@@ -129,29 +174,57 @@ class _MealCompositionPanelState extends State<MealCompositionPanel> {
                       ),
                     if (menu.warnings.isNotEmpty)
                       Text(context.l10n.mealComposeNutritionWarning),
-                    if (menu.missing.isNotEmpty) ...[
-                      Text(context.l10n.mealComposeShopping),
-                      for (final item in menu.missing)
-                        Text(
-                          '${item.name}: ${item.quantity.toStringAsFixed(1)} ${unitLabel(context, item.unit)}',
-                        ),
-                    ],
-                  ],
-                  if (!widget.readOnly)
-                    FilledButton.icon(
-                      onPressed: loading || data == null ? null : _generate,
-                      icon: const Icon(Icons.auto_awesome),
-                      label: Text(
-                        widget.hasDishes
-                            ? context.l10n.mealComposeRegenerate
-                            : context.l10n.mealComposeGenerate,
+                    if (menu.missing.isNotEmpty)
+                      ExpansionTile(
+                        key: const ValueKey<String>('compose-missing'),
+                        tilePadding: EdgeInsets.zero,
+                        title: Text(context.l10n.mealComposeShopping),
+                        children: [
+                          for (final item in menu.missing)
+                            ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(item.name),
+                              trailing: Text(
+                                '${item.quantity.toStringAsFixed(1)} ${unitLabel(context, item.unit)}',
+                              ),
+                            ),
+                        ],
                       ),
-                    ),
-                  if (!loading)
-                    TextButton(
-                      onPressed: () => store.load(widget.slotId),
-                      child: Text(context.l10n.mealComposeRefresh),
-                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  if (needsReload)
+                    FilledButton.icon(
+                      key: const ValueKey<String>('compose-reload'),
+                      onPressed:
+                          loading ? null : () => store.load(widget.slotId),
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text(context.l10n.mealComposeRefresh),
+                    )
+                  else if (!widget.readOnly) ...[
+                    if (hasSelected && widget.onConfirm != null) ...[
+                      FilledButton.icon(
+                        key: const ValueKey<String>('compose-confirm'),
+                        onPressed: loading ? null : widget.onConfirm,
+                        icon: const Icon(Icons.check_circle_outline_rounded),
+                        label: Text(context.l10n.mealComposeConfirm),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: loading || data == null ? null : _generate,
+                        icon: const Icon(Icons.auto_awesome),
+                        label: Text(context.l10n.mealComposeRegenerate),
+                      ),
+                    ] else
+                      FilledButton.icon(
+                        onPressed: loading || data == null ? null : _generate,
+                        icon: const Icon(Icons.auto_awesome),
+                        label: Text(
+                          widget.hasDishes
+                              ? context.l10n.mealComposeRegenerate
+                              : context.l10n.mealComposeGenerate,
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),

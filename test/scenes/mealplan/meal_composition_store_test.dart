@@ -336,6 +336,113 @@ void main() {
         api.lastRequest);
   });
 
+  group('panel: thẻ món + xác nhận chọn món', () {
+    const names = <String>['Cơm trắng', 'Thịt kho'];
+    List<MealPlanDish> dishesWith(DishUiStatus status) => <MealPlanDish>[
+          for (var i = 0; i < 2; i++)
+            MealPlanDish(
+              id: 'd$i',
+              slotId: 'slot',
+              sortOrder: i + 1,
+              status: status,
+              recipe: AssignedRecipeSummary(
+                  recipeId: 'r$i', recipeName: names[i], source: 'AI'),
+            ),
+        ];
+    final menu = ComposedMeal.fromJson(<String, dynamic>{
+      'warnings': <String>[],
+      'missingIngredients': <dynamic>[
+        <String, dynamic>{'name': 'Thịt ba chỉ', 'quantity': 300, 'unit': 'GRAM'},
+      ],
+      'totalCalories': 650,
+      'dishes': <dynamic>[
+        for (var i = 0; i < 2; i++)
+          <String, dynamic>{
+            'role': i == 0 ? 'STAPLE' : 'MAIN',
+            'recipe': <String, dynamic>{'mealName': names[i]},
+            'plannedServings': 3,
+            'requirements': <dynamic>[],
+          },
+      ],
+    });
+
+    Future<void> pumpPanel(
+      WidgetTester tester, {
+      DishUiStatus status = DishUiStatus.selected,
+      List<MealPlanDish>? opened,
+      VoidCallback? onConfirm,
+    }) async {
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+              body: SingleChildScrollView(
+                  child: MealCompositionPanel(
+                      store: store,
+                      slotId: 'slot',
+                      hasDishes: true,
+                      readOnly: false,
+                      dishes: dishesWith(status),
+                      onOpenDish: opened?.add,
+                      onConfirm: onConfirm)))));
+      // Ảnh bìa món có placeholder quay mãi — pump có hạn, không pumpAndSettle.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    testWidgets('kết quả hiện thẻ món, bấm thẻ mở chi tiết, có nút xác nhận',
+        (tester) async {
+      api.currentContext = CompositionContext(0, const [], menu);
+      final opened = <MealPlanDish>[];
+      var confirmed = 0;
+      await pumpPanel(tester, opened: opened, onConfirm: () => confirmed++);
+
+      expect(find.byKey(const ValueKey<String>('compose-dish-d0')),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('compose-dish-d1')),
+          findsOneWidget);
+      // Panel chỉ xem món: không có nút xoá.
+      expect(find.byKey(const ValueKey<String>('slot-dish-delete-d0')),
+          findsNothing);
+      // Đồ cần mua thu gọn, không in sẵn từng dòng chữ.
+      expect(find.text('Thịt ba chỉ'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey<String>('slot-dish-open-d1')));
+      expect(opened.single.id, 'd1');
+
+      expect(find.text('Check or refresh'), findsNothing);
+      await tester.tap(find.text('Confirm dishes'));
+      expect(confirmed, 1);
+      expect(find.text('Re-suggest the whole meal'), findsOneWidget);
+    });
+
+    testWidgets('món đã chốt hết ⇒ không còn nút xác nhận', (tester) async {
+      api.currentContext = CompositionContext(0, const [], menu);
+      await pumpPanel(tester,
+          status: DishUiStatus.confirmed, onConfirm: () {});
+      expect(find.text('Confirm dishes'), findsNothing);
+      expect(find.text('Re-suggest the whole meal'), findsOneWidget);
+    });
+
+    testWidgets('yêu cầu cũ chưa xong ⇒ nút chính là "Tải lại kết quả"',
+        (tester) async {
+      await const FlutterSecureStorage()
+          .write(key: 'meal-compose:plan:slot', value: 'old-request');
+      await pumpPanel(tester, onConfirm: () {});
+      expect(store.messages['slot'], 'RUNNING');
+      final readsBefore = api.reads;
+      await tester.tap(find.text('Reload result'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(api.reads, readsBefore + 1);
+      expect(find.text('Confirm dishes'), findsNothing,
+          reason: 'đang chờ kết quả thì chưa xác nhận');
+    });
+  });
+
   // Kết quả/lỗi là cảnh báo tạm — tự ẩn sau 3 giây; RUNNING là trạng thái.
   testWidgets('kết quả INCOMPLETE tự ẩn sau 3 giây', (tester) async {
     await store.load('slot');
