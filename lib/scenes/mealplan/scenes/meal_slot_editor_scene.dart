@@ -475,6 +475,8 @@ class _MealSlotEditorSceneState extends State<MealSlotEditorScene> {
                                   recipeDetailPath(
                                     dish.recipe!.recipeId,
                                     viewOnly: true,
+                                    // Lượng + khẩu phần theo số người ăn bữa.
+                                    mealPlanDishId: dish.id,
                                   ),
                                 ),
                       ),

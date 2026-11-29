@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:get/get.dart';
 import 'package:mobx/mobx.dart';
 
+import '../../../data/network/dio_client.dart';
 import '../../../data/network/api_exception.dart';
 import '../../../widgets/states/view_state.dart';
+import '../../mealplan/data/cooking_preview_api.dart';
 import '../../cooking/widgets/start_cooking_guard.dart';
 import '../data/recipe_catalog_api.dart';
 import '../domain/recipe.dart';
@@ -30,6 +32,41 @@ class RecipeDetailStore {
         _ => null,
       };
   bool get canStartCooking => recipe?.hasSteps == true;
+
+  final Observable<DishCookingPreview?> _preview =
+      Observable<DishCookingPreview?>(null);
+
+  /// Lượng nấu của món thực đơn đang mở (đã quy theo số người ăn); null khi
+  /// mở công thức ngoài thực đơn hoặc chưa tải được.
+  DishCookingPreview? get preview => _preview.value;
+
+  /// Mở từ một món trong thực đơn: tải lượng nấu đã quy theo người ăn để màn
+  /// chi tiết hiện đúng lượng sẽ nấu/trừ kho và khẩu phần = số người ăn. Lỗi ⇒
+  /// giữ công thức gốc, không chặn màn.
+  Future<void> loadPreview(String mealPlanDishId) async {
+    try {
+      final api = Get.isRegistered<CookingPreviewApi>()
+          ? Get.find<CookingPreviewApi>()
+          : CookingPreviewApi(Get.find<DioClient>());
+      final value = await api.get(mealPlanDishId);
+      runInAction(() => _preview.value = value);
+    } catch (_) {
+      // Không có preview ⇒ hiện công thức gốc như trước.
+    }
+  }
+
+  /// [recipe] với nguyên liệu + khẩu phần theo [preview] (nếu có).
+  Recipe displayOf(Recipe recipe) {
+    final p = _preview.value;
+    if (p == null || p.ingredients.isEmpty) return recipe;
+    return recipe.copyWithScaled(
+      ingredients: p.ingredients
+          .map((i) =>
+              RecipeIngredient(name: i.name, quantity: i.quantity, unit: i.unit))
+          .toList(growable: false),
+      serves: p.servings,
+    );
+  }
 
   Future<void> load() async {
     runInAction(() {
