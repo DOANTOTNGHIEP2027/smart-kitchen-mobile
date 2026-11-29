@@ -41,6 +41,22 @@ void main() {
   IconButton navButton(WidgetTester tester, Key key) =>
       tester.widget<IconButton>(find.byKey(key));
 
+  testWidgets('màn hẹp 360dp: không tràn ngang (RenderFlex overflowed)',
+      (tester) async {
+    final store = MonthlyRecapStore(api, makeSession(), now: () => today);
+    Get.put<MonthlyRecapStore>(store);
+    tester.view.physicalSize = const Size(360, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpAppWidget(const MonthlyRecapScene(),
+        wrapInScaffold: false);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(SpendDetailSection), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('tháng hiện tại: đủ các khối, nút tháng sau tắt, tháng trước bật',
       (tester) async {
     await pumpScene(tester);

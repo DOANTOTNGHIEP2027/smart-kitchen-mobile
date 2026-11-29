@@ -26,8 +26,12 @@ class WeeklyMealPlanBinding extends Bindings {
   @override
   void dependencies() {
     if (!Get.isRegistered<MealCompositionApi>()) {
+      // `fenix: true` cùng lý do với MealCompositionStore bên dưới: API được
+      // tạo lần đầu trong màn sửa bữa nên bị xoá khi đóng màn; store tạo lại
+      // sẽ `Get.find` API → "MealCompositionApi not found".
       Get.lazyPut<MealCompositionApi>(
         () => MealCompositionApi(Get.find<DioClient>()),
+        fenix: true,
       );
     }
     // D7 — MealPlanStore dùng `Get.put`, sống theo route `/meal-plan` còn
