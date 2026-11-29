@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../data/network/api_exception.dart';
-import '../../../domain/shared/food_category.dart';
 import '../../../routing/app_routes.dart';
 import '../../../services/connectivity_service.dart';
 import '../../../stores/session_store.dart';
@@ -20,11 +19,9 @@ import '../../../widgets/states/app_error_view.dart';
 import '../../../widgets/states/view_state.dart';
 import '../../inventory/domain/unit_option.dart';
 import '../../profile/domain/household_roster.dart';
-import '../domain/shopping_category.dart';
 import '../domain/shopping_item.dart';
 import '../stores/shopping_store.dart';
 import '../widgets/assignee_widgets.dart';
-import '../widgets/category_widgets.dart';
 import '../widgets/price_capture_sheet.dart';
 import '../widgets/share_export_sheet.dart';
 import '../../../widgets/feedback/app_toast.dart';
@@ -62,8 +59,6 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
   void initState() {
     super.initState();
     Get.find<ShoppingStore>().init();
-    // #69 — chip category trong sheet thêm món (màu local).
-    shoppingCategoryStore()?.loadCategories();
     // Roster để hiện tên người được giao — chỉ nạp khi chưa có.
     final family = shoppingFamilyStore();
     if (family != null &&
@@ -95,12 +90,6 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
             builder: (_) => ShareExportSheet(store: store),
           ),
           icon: const Icon(Icons.share_rounded),
-        ),
-        IconButton(
-          key: const ValueKey<String>('shopping-categories'),
-          tooltip: context.l10n.shoppingManageCategoriesTooltip,
-          onPressed: () => Get.toNamed<void>(AppRoutes.shoppingCategories),
-          icon: const Icon(Icons.label_outline_rounded),
         ),
         // #68 — additive: nút vào màn quét hoá đơn.
         IconButton(
@@ -881,14 +870,6 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                         runSpacing: AppDimens.xs,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
-                          if (item.category != null)
-                            Text(
-                              item.category!,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppColors.textSecondary,
-                                fontSize: 11,
-                              ),
-                            ),
                           if (item.source == ShoppingItemSource.auto)
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -1051,20 +1032,12 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
   }
 
   Future<void> _showAddDialog(BuildContext context, ShoppingStore store) async {
-    // Tab giữ state qua IndexedStack — household có thể đã đổi sau initState;
-    // cùng household thì no-op (OD-31).
-    shoppingCategoryStore()?.loadCategories();
     final name = TextEditingController();
     final quantity = TextEditingController(text: '1');
     String unit = unitOptions.first.value;
-    String? category;
     // Lỗi bắt buộc của sheet — snackbar nằm sau sheet nên báo ngay dưới ô.
     String? nameError;
     String? quantityError;
-    String? categoryError;
-
-    // #201: bộ phân loại chuẩn dùng chung kho/đi chợ/hoá đơn.
-    final defaultCategories = FoodCategory.labels;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -1149,66 +1122,6 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                   if (v != null) setModalState(() => unit = v);
                 },
               ),
-              const SizedBox(height: AppDimens.sm),
-              Text(
-                context.l10n.shoppingCategoryLabel,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
-              const SizedBox(height: 6),
-              Observer(
-                builder: (_) => SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: categorySuggestions(
-                    local: shoppingCategoryStore()?.categories ?? const <ShoppingCategory>[],
-                    used: store.items.map((i) => i.category),
-                    defaults: defaultCategories,
-                  ).map((s) {
-                    final cat = s.name;
-                    final selected = category == cat;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ChoiceChip(
-                        key: ValueKey<String>('add-category-$cat'),
-                        label: Text(cat),
-                        selected: selected,
-                        // #69: màu category local (xám nếu chưa đặt).
-                        backgroundColor: categoryColor(s.colorHex).withValues(alpha: 0.15),
-                        selectedColor: AppColors.primaryContainer,
-                        labelStyle: TextStyle(
-                          color: selected
-                              ? AppColors.onPrimaryContainer
-                              : AppColors.textPrimary,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          fontSize: 12,
-                        ),
-                        onSelected: (val) {
-                          setModalState(() {
-                            category = val ? cat : null;
-                            if (category != null) categoryError = null;
-                          });
-                        },
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              ),
-              if (categoryError != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: AppDimens.xs),
-                  child: Text(
-                    categoryError!,
-                    key: const ValueKey<String>('add-category-error'),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.error,
-                        ),
-                  ),
-                ),
               const SizedBox(height: AppDimens.lg),
               FilledButton(
                 style: FilledButton.styleFrom(
@@ -1228,16 +1141,9 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                     quantityError = qty == null || qty <= 0
                         ? context.l10n.shoppingQuantityInvalid
                         : null;
-                    categoryError = category == null
-                        ? context.l10n.shoppingCategoryRequired
-                        : null;
                   });
-                  if (nameError != null ||
-                      quantityError != null ||
-                      categoryError != null) {
-                    return;
-                  }
-                  await store.add(text, qty!, unit, category: category);
+                  if (nameError != null || quantityError != null) return;
+                  await store.add(text, qty!, unit);
                   if (context.mounted) Navigator.pop(bottomSheetContext);
                 },
                 child: Text(

@@ -48,6 +48,8 @@ class _MealLogSceneState extends State<MealLogScene> {
         Get.bottomSheet(
           CalorieConfirmSheet(entry: entry, store: _store),
           isScrollControlled: true,
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          shape: _sheetShape,
         );
       },
     );
@@ -59,6 +61,12 @@ class _MealLogSceneState extends State<MealLogScene> {
     _autoConfirmReaction();
     super.dispose();
   }
+
+  // Get.bottomSheet mặc định nền trong suốt (không lấy theme), còn nội dung sheet không tự có nền —
+  // nên mọi sheet ở đây phải truyền màu nền + bo góc như các sheet khác của app.
+  static const _sheetShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+  );
 
   void _openLogSheet() {
     Get.bottomSheet(
@@ -75,6 +83,8 @@ class _MealLogSceneState extends State<MealLogScene> {
         ),
       ),
       isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: _sheetShape,
     );
   }
 
@@ -82,6 +92,8 @@ class _MealLogSceneState extends State<MealLogScene> {
     Get.bottomSheet(
       CalorieConfirmSheet(entry: entry, store: _store),
       isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: _sheetShape,
     );
   }
 

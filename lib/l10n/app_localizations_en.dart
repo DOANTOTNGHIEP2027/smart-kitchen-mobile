@@ -2627,17 +2627,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shoppingUnitLabel => 'Unit *';
 
   @override
-  String get shoppingCategoryLabel => 'Category *';
-
-  @override
   String get shoppingNameRequired => 'Please enter an item name';
 
   @override
   String get shoppingQuantityInvalid =>
       'Quantity must be a number greater than 0';
-
-  @override
-  String get shoppingCategoryRequired => 'Please choose a category';
 
   @override
   String get shoppingAddToList => 'Add to list';
@@ -3014,66 +3008,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get shoppingManageCategoriesTooltip => 'Manage categories';
-
-  @override
   String get shoppingShareTooltip => 'Share list';
-
-  @override
-  String get shoppingCategoriesTitle => 'Shopping categories';
-
-  @override
-  String get shoppingCategoriesEmpty =>
-      'No categories yet. Create categories to colour and order your shopping list your way.\nCategories are kept on this device only and are not synced to your family.';
-
-  @override
-  String get shoppingCategoriesLocalNote =>
-      'Kept on this device only — not synced to your family.';
-
-  @override
-  String get shoppingCategoryAdd => 'Add category';
-
-  @override
-  String get shoppingCategoryEdit => 'Edit category';
-
-  @override
-  String get shoppingCategoryNameLabel => 'Category name';
-
-  @override
-  String get shoppingCategoryColorLabel => 'Colour';
-
-  @override
-  String get shoppingCategorySave => 'Save';
-
-  @override
-  String get shoppingCategoryCancel => 'Cancel';
-
-  @override
-  String get shoppingCategoryDelete => 'Delete';
-
-  @override
-  String get shoppingCategoryErrEmpty => 'Category name can\'t be empty';
-
-  @override
-  String shoppingCategoryErrTooLong(int max) {
-    return 'Category name must be at most $max characters';
-  }
-
-  @override
-  String get shoppingCategoryErrDuplicate =>
-      'A category with this name already exists';
-
-  @override
-  String get shoppingCategoriesLoadFailed => 'Couldn\'t load categories';
-
-  @override
-  String get shoppingCategoryErrSaveFailed =>
-      'Couldn\'t save, please try again';
-
-  @override
-  String shoppingCategoryDeleteConfirm(String name) {
-    return 'Delete category \"$name\"? Items already in this category keep it — only the colour and order hint is lost.';
-  }
 
   @override
   String get shoppingShareTitle => 'Share shopping list';

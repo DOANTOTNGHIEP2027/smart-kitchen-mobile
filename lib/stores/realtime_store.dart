@@ -44,14 +44,34 @@ class RealtimeStore {
   StreamSubscription<WsConnectionState>? _stateSub;
   StreamSubscription<WsEventEnvelope>? _eventSub;
   StreamSubscription<void>? _connectivitySub;
+  StreamSubscription<void>? _reconnectedSub;
+  StreamSubscription<void>? _authExpiredSub;
   ReactionDisposer? _authReactionDisposer;
   Future<void>? _initFuture;
+  final _resyncController = StreamController<void>.broadcast();
 
   /// Trạng thái kết nối WS hiện tại — dùng cho UI indicator.
   WsConnectionState get connectionState => _connectionState.value;
 
   /// Stream event nhận được — feature store subscribe để cập nhật dữ liệu.
   Stream<WsEventEnvelope> get events => _service.events;
+
+  /// Phát khi dữ liệu realtime có thể đã lỡ: WS vừa kết nối lại, hoặc app vừa
+  /// quay lại từ nền. Feature store nghe để tải lại REST — backend không phát
+  /// lại event đã lỡ.
+  Stream<void> get resync => _resyncController.stream;
+
+  /// Gọi khi app quay lại foreground: nối lại WS nếu đã rớt, và yêu cầu các
+  /// màn tải lại (socket có thể vẫn "connected" nhưng đã lỡ event lúc ở nền).
+  void onAppResumed() {
+    final householdId = _session.householdId;
+    if (_session.isAuthenticated &&
+        householdId != null &&
+        _connectionState.value != WsConnectionState.connected) {
+      unawaited(_service.connect(householdId));
+    }
+    if (!_resyncController.isClosed) _resyncController.add(null);
+  }
 
   /// Event cuối cùng nhận được (null nếu chưa có) — dùng để debug/test.
   WsEventEnvelope? get lastEvent => _lastEvent.value;
@@ -71,6 +91,20 @@ class RealtimeStore {
     // Forward event để các store khác subscribe qua [events]
     _eventSub = _service.events.listen((event) {
       runInAction(() => _lastEvent.value = event);
+    });
+
+    _reconnectedSub = _service.reconnected.listen((_) {
+      if (!_resyncController.isClosed) _resyncController.add(null);
+    });
+
+    // Token hết hạn (TTL 15 phút): refresh rồi nối lại. Không có bước này app
+    // để yên quá 15 phút sẽ không nhận event nào cho tới lần gọi REST kế tiếp.
+    _authExpiredSub = _service.authExpired.listen((_) async {
+      await _session.refreshClaims();
+      final householdId = _session.householdId;
+      if (_session.isAuthenticated && householdId != null) {
+        await _service.connect(householdId);
+      }
     });
 
     // Reconnect khi mạng khôi phục
@@ -109,6 +143,9 @@ class RealtimeStore {
     await _stateSub?.cancel();
     await _eventSub?.cancel();
     await _connectivitySub?.cancel();
+    await _reconnectedSub?.cancel();
+    await _authExpiredSub?.cancel();
+    await _resyncController.close();
     await _service.dispose();
   }
 }

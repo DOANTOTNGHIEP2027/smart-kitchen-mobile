@@ -17,6 +17,34 @@ class MealCompositionApi {
           res.data!['data'] as Map<String, dynamic>,
         );
       });
+  /// Id người phụ thuộc + khách đã bỏ khỏi bữa (lưu ở server, dùng chung cho
+  /// recipe-check, gợi ý món và bộ lọc dị ứng).
+  Future<Set<String>> dinerExclusions(String pid, String sid) =>
+      _unwrap(() async {
+        final res = await _client.dio.get<Map<String, dynamic>>(
+          '${_base(pid, sid)}/diner-exclusions',
+        );
+        final data = res.data!['data'] as Map<String, dynamic>;
+        return {
+          ...(data['excludedDependentIds'] as List? ?? const []).map((e) => '$e'),
+          ...(data['excludedGuestIds'] as List? ?? const []).map((e) => '$e'),
+        };
+      });
+  Future<void> saveDinerExclusions(
+    String pid,
+    String sid, {
+    required List<String> dependents,
+    required List<String> guests,
+  }) =>
+      _unwrap(() async {
+        await _client.dio.put<Map<String, dynamic>>(
+          '${_base(pid, sid)}/diner-exclusions',
+          data: <String, dynamic>{
+            'excludedDependentIds': dependents,
+            'excludedGuestIds': guests,
+          },
+        );
+      });
   Future<CompositionReceipt> read(String pid, String sid, String requestId) =>
       _unwrap(() async {
         final res = await _client.dio.get<Map<String, dynamic>>(

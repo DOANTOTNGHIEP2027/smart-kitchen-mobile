@@ -65,7 +65,12 @@ class WsEventEnvelope {
   /// Ta bọc toàn bộ map vào [data] (và lấy [eventId]/[eventType]/[householdId]/
   /// [occurredAt] từ các field chung) để event đi cùng một pipeline dedupe +
   /// forward như `/inventory`; consumer đọc thẳng `envelope.data['type']`.
-  static WsEventEnvelope? tryParseFlat(String rawJson) {
+  ///
+  /// `/shopping` và `/mealplan` cũng phẳng (`{type:"item_added", ...}`): gọi với
+  /// [typePrefix] (vd `SHOPPING_`) để [eventType] mang tên nguồn — consumer lọc
+  /// theo nguồn mà không phải biết từng `type`. Backend có gửi `eventId` thì
+  /// dedupe theo nó.
+  static WsEventEnvelope? tryParseFlat(String rawJson, {String typePrefix = ''}) {
     try {
       final map = jsonDecode(rawJson);
       if (map is! Map<String, dynamic>) return null;
@@ -75,9 +80,10 @@ class WsEventEnvelope {
       final sessionId = map['sessionId']?.toString();
       final timestamp = map['timestamp']?.toString();
       final occurredAt = _tryParseInstant(timestamp) ?? DateTime.now().toUtc();
+      final eventId = map['eventId'];
       return WsEventEnvelope(
-        eventId: '$type:$sessionId:$timestamp',
-        eventType: type,
+        eventId: eventId is String ? eventId : '$type:$sessionId:$timestamp',
+        eventType: typePrefix.isEmpty ? type : '$typePrefix${type.toUpperCase()}',
         householdId: householdId,
         occurredAt: occurredAt,
         data: map,

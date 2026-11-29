@@ -8,9 +8,27 @@ void main() {
       final frame = buildConnect('test_token_123');
       expect(frame, startsWith('CONNECT\n'));
       expect(frame, contains('Authorization:Bearer test_token_123'));
-      expect(frame, contains('heart-beat:0,0'));
+      expect(frame, contains('heart-beat:10000,10000'));
       expect(frame, contains('accept-version:1.2'));
       expect(frame, endsWith('\x00'));
+    });
+  });
+
+  group('stomp_minimal — CONNECTED heart-beat', () {
+    test('backend mới 10000,10000 → hai chiều đều bật', () {
+      final frame =
+          parseFrame('CONNECTED\nversion:1.2\nheart-beat:10000,10000\n\n\x00');
+      expect(frame, isA<StompConnected>());
+      expect((frame as StompConnected).serverSendsHeartbeat, isTrue);
+      expect(frame.serverExpectsHeartbeat, isTrue);
+    });
+
+    test('backend cũ 0,0 hoặc thiếu header → tắt, không coi im lặng là chết', () {
+      final old = parseFrame('CONNECTED\nheart-beat:0,0\n\n\x00') as StompConnected;
+      final none = parseFrame('CONNECTED\nversion:1.2\n\n\x00') as StompConnected;
+      expect(old.serverSendsHeartbeat, isFalse);
+      expect(none.serverSendsHeartbeat, isFalse);
+      expect(none.serverExpectsHeartbeat, isFalse);
     });
   });
 

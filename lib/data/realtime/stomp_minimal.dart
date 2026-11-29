@@ -5,17 +5,26 @@
 /// SUBSCRIBE, DISCONNECT) và xử lý 4 frame nhận về (CONNECTED, MESSAGE, ERROR,
 /// HEARTBEAT). Frame phải kết thúc bằng null byte `\0` theo đặc tả STOMP 1.2.
 ///
-/// REF: `WebSocketConfig.java` — heartbeat tắt (0,0), không SockJS,
-/// broker prefix `/topic`, KHÔNG có `/app` prefix.
+/// REF: `WebSocketConfig.java` — heartbeat 10s/10s (thương lượng theo CONNECT),
+/// không SockJS, broker prefix `/topic`, KHÔNG có `/app` prefix.
 library;
+
+/// Chu kỳ heartbeat client xin (ms): gửi EOL mỗi 10s, mong server gửi mỗi 10s.
+const int kStompHeartbeatMs = 10000;
+
+/// Heartbeat client gửi đi — một EOL trần (STOMP 1.2 §Heart-beating).
+const String kStompHeartbeatFrame = '\n';
 
 /// Gửi: CONNECT với Bearer token trong native header `Authorization`.
 ///
 /// Backend doc (redis-cache-ws-baseline.md §3.2 bước 2):
 /// "STOMP CONNECT header: Authorization: Bearer `<access_token>`"
 /// Đây là STOMP native header, KHÔNG phải HTTP header.
+///
+/// Xin heartbeat 2 chiều: không có nó, socket nửa mở trên mạng di động trông
+/// vẫn "connected" mà không nhận event nào trong nhiều phút.
 String buildConnect(String accessToken) {
-  return 'CONNECT\naccept-version:1.2\nheart-beat:0,0\nAuthorization:Bearer $accessToken\n\n\x00';
+  return 'CONNECT\naccept-version:1.2\nheart-beat:$kStompHeartbeatMs,$kStompHeartbeatMs\nAuthorization:Bearer $accessToken\n\n\x00';
 }
 
 /// Gửi: SUBSCRIBE một topic.
@@ -30,7 +39,27 @@ String buildDisconnect() => 'DISCONNECT\n\n\x00';
 sealed class StompFrame {}
 
 /// Server đã chấp nhận CONNECT — session đã ready.
-class StompConnected extends StompFrame {}
+class StompConnected extends StompFrame {
+  StompConnected({this.heartBeat});
+
+  /// Header `heart-beat` của server dạng `sx,sy` (ms); null nếu không có.
+  final String? heartBeat;
+
+  /// Server có gửi heartbeat cho client không (`sx > 0`). Backend cũ trả `0,0`
+  /// — khi đó client KHÔNG được coi im lặng là socket chết.
+  bool get serverSendsHeartbeat {
+    final parts = heartBeat?.split(',');
+    if (parts == null || parts.length != 2) return false;
+    return (int.tryParse(parts[0].trim()) ?? 0) > 0;
+  }
+
+  /// Server có mong client gửi heartbeat không (`sy > 0`).
+  bool get serverExpectsHeartbeat {
+    final parts = heartBeat?.split(',');
+    if (parts == null || parts.length != 2) return false;
+    return (int.tryParse(parts[1].trim()) ?? 0) > 0;
+  }
+}
 
 /// Server gửi message tới topic đang subscribe.
 class StompMessage extends StompFrame {
@@ -77,7 +106,7 @@ StompFrame parseFrame(String raw) {
   }
 
   return switch (command) {
-    'CONNECTED' => StompConnected(),
+    'CONNECTED' => StompConnected(heartBeat: headers['heart-beat']),
     'MESSAGE' => StompMessage(
         destination: headers['destination'] ?? '',
         body: body,

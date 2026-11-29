@@ -47,6 +47,17 @@ class FakeCompositionApi extends MealCompositionApi {
         : await onGenerate!(requestId);
   }
 
+  Set<String> serverExclusions = {};
+  List<String>? savedExclusions;
+  @override
+  Future<Set<String>> dinerExclusions(String pid, String sid) async =>
+      serverExclusions;
+  @override
+  Future<void> saveDinerExclusions(String pid, String sid,
+      {required List<String> dependents, required List<String> guests}) async {
+    savedExclusions = [...dependents, ...guests];
+  }
+
   @override
   Future<CompositionReceipt> read(
       String pid, String sid, String requestId) async {
@@ -80,6 +91,19 @@ void main() {
     await store.generate('slot', replaceExisting: false);
     expect(api.chosen, ['dependent']);
     expect(store.messages['slot'], 'INCOMPLETE');
+  });
+  test('bỏ chọn được lưu lên server ngay; server đã loại ai thì mở màn bỏ chọn sẵn',
+      () async {
+    await store.load('slot');
+    store.toggle('slot', 'guest', false);
+    await Future<void>.delayed(Duration.zero);
+    expect(api.savedExclusions, ['guest']);
+
+    final other = MealCompositionStore(api, plans);
+    api.serverExclusions = {'dependent'};
+    await other.load('slot');
+    expect(other.selected('slot', 'dependent'), false);
+    expect(other.selected('slot', 'guest'), true);
   });
   test('double tap creates only one request', () async {
     final pending = Completer<CompositionReceipt>();

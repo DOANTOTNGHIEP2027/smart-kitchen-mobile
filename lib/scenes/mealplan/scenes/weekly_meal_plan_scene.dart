@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:get/get.dart';
@@ -5,6 +7,7 @@ import 'package:get/get.dart';
 import '../../assistant/scenes/assistant_routes.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
+import '../../../stores/realtime_store.dart';
 import '../../../stores/session_store.dart';
 import '../../../utils/l10n_x.dart';
 import '../../../utils/api_error_l10n.dart';
@@ -32,12 +35,24 @@ class WeeklyMealPlanScene extends StatefulWidget {
 class _WeeklyMealPlanSceneState extends State<WeeklyMealPlanScene>
     with WidgetsBindingObserver {
   DateTime? _selectedDate;
+  final List<StreamSubscription<void>> _realtimeSubs = [];
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Get.find<MealPlanStore>().loadWeekPlan();
+    // Thành viên khác đổi món / gợi ý xong (`/mealplan`) hoặc WS vừa nối lại →
+    // tải lại tuần. Trước đây thực đơn chỉ đổi khi mở lại màn.
+    if (Get.isRegistered<RealtimeStore>()) {
+      final realtime = Get.find<RealtimeStore>();
+      _realtimeSubs
+        ..add(realtime.events
+            .where((e) => e.eventType.startsWith('MEALPLAN_'))
+            .listen((_) => Get.find<MealPlanStore>().loadWeekPlan()))
+        ..add(realtime.resync
+            .listen((_) => Get.find<MealPlanStore>().loadWeekPlan()));
+    }
   }
 
   @override
@@ -50,6 +65,9 @@ class _WeeklyMealPlanSceneState extends State<WeeklyMealPlanScene>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    for (final sub in _realtimeSubs) {
+      sub.cancel();
+    }
     super.dispose();
   }
 
