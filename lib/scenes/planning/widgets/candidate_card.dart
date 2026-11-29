@@ -4,6 +4,7 @@ import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../domain/shared/blocked_reason.dart';
 import '../../../utils/l10n_x.dart';
+import '../../profile/widgets/allergen_label.dart';
 import '../domain/meal_plan_candidate.dart';
 import 'soft_score_breakdown_panel.dart';
 
@@ -106,7 +107,8 @@ class _CandidateCardState extends State<CandidateCard> {
         key: const ValueKey<String>('candidate-badge-blocked'),
         icon: Icons.block,
         text: l10n.planningCandidateBlocked(
-          displayBlockedReason(c.blockedReason) ??
+          displayBlockedReason(c.blockedReason,
+                  allergenName: (n) => allergenLabel(l10n, n)) ??
               l10n.planningCandidateBlockedUnknown,
         ),
         background: AppColors.errorSurface,

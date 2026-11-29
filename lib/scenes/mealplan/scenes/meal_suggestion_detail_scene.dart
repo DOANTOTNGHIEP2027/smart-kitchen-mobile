@@ -7,6 +7,7 @@ import '../../../constants/app_colors_extension.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../domain/shared/blocked_reason.dart';
 import '../../../utils/l10n_x.dart';
+import '../../profile/widgets/allergen_label.dart';
 import '../../../utils/api_error_l10n.dart';
 import '../../../widgets/app_scaffold.dart';
 import '../../../widgets/buttons/app_button.dart';
@@ -70,7 +71,8 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
     if (key != _notifiedBlockedKey) {
       _notifiedBlockedKey = key;
       AppToast.show(context.l10n.planningCandidateBlocked(
-          displayBlockedReason(suggestion.blockedReason) ??
+          displayBlockedReason(suggestion.blockedReason,
+                  allergenName: (n) => allergenLabel(context.l10n, n)) ??
               context.l10n.planningCandidateBlockedUnknown));
     }
     return const SizedBox.shrink();

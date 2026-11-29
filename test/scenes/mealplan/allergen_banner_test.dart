@@ -39,8 +39,10 @@ void main() {
 
       await tester.pumpAppWidget(const AllergenBanner(suggestion: suggestion));
 
+      // Tên gốc (tiếng Anh) được dịch theo giao diện; tên lạ giữ nguyên.
       expect(find.textContaining('Shellfish'), findsOneWidget);
-      expect(find.textContaining('Eggs'), findsOneWidget);
+      expect(find.textContaining('Trứng'), findsOneWidget);
+      expect(find.textContaining('Eggs'), findsNothing);
     });
 
     testWidgets(
