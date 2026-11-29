@@ -2992,6 +2992,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get notificationResolvedLabel => 'Đã xử lý';
 
   @override
+  String get notificationShowMore => 'Xem thêm';
+
+  @override
+  String get notificationShowLess => 'Thu gọn';
+
+  @override
   String get shoppingAssign => 'Giao';
 
   @override

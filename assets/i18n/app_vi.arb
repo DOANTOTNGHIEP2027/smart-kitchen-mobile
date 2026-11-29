@@ -900,6 +900,8 @@
   "@shoppingConflictAddedBody": { "placeholders": { "name": { "type": "String" } } },
   "shoppingConflictOk": "OK",
   "notificationResolvedLabel": "Đã xử lý",
+  "notificationShowMore": "Xem thêm",
+  "notificationShowLess": "Thu gọn",
   "shoppingAssign": "Giao",
   "shoppingAssignedMe": "Tôi",
   "shoppingAssigneeFormer": "Thành viên cũ",

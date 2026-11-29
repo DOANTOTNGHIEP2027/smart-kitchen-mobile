@@ -5362,6 +5362,18 @@ abstract class AppLocalizations {
   /// **'Handled'**
   String get notificationResolvedLabel;
 
+  /// No description provided for @notificationShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get notificationShowMore;
+
+  /// No description provided for @notificationShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get notificationShowLess;
+
   /// No description provided for @shoppingAssign.
   ///
   /// In en, this message translates to:

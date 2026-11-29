@@ -3027,6 +3027,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationResolvedLabel => 'Handled';
 
   @override
+  String get notificationShowMore => 'Show more';
+
+  @override
+  String get notificationShowLess => 'Show less';
+
+  @override
   String get shoppingAssign => 'Assign';
 
   @override

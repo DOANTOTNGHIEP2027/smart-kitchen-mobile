@@ -157,6 +157,40 @@ void main() {
       expect(store.unreadCount, 1);
     });
 
+    testWidgets('nội dung dài: gọn 2 dòng + "Xem thêm" mở hết, "Thu gọn" thu lại; ngắn thì không có nút',
+        (tester) async {
+      gateway.current = NotificationPermissionStatus.granted;
+      await store.init();
+      final long = List<String>.filled(40, 'Món đã bị xoá khỏi danh sách đi chợ').join(', ');
+      store
+        ..addNotification(AppNotification.fromPush(
+            <String, dynamic>{'type': 'SHOPPING_REMINDER', 'body': long},
+            title: 'Dài', messageId: 'long'))
+        ..addNotification(AppNotification.fromPush(
+            <String, dynamic>{'type': 'SHOPPING_REMINDER', 'body': 'Còn 4 món'},
+            title: 'Ngắn', messageId: 'short'));
+      await pumpApp(tester, initial: NotificationsRoutes.list);
+
+      Text body() => tester.widget<Text>(find.text(long));
+      expect(body().maxLines, 2);
+      expect(find.text('Xem thêm'), findsOneWidget); // chỉ thẻ dài có nút
+
+      await tester.ensureVisible(find.text('Xem thêm'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Xem thêm'));
+      await tester.pumpAndSettle();
+      expect(body().maxLines, isNull);
+      expect(find.text('Thu gọn'), findsOneWidget);
+      // Bấm "Xem thêm" không điều hướng / không đánh dấu đọc.
+      expect(find.text('SHOPPING'), findsNothing);
+
+      await tester.ensureVisible(find.text('Thu gọn'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Thu gọn'));
+      await tester.pumpAndSettle();
+      expect(body().maxLines, 2);
+    });
+
     testWidgets('đánh dấu tất cả đã đọc', (tester) async {
       await store.init();
       store.addNotification(AppNotification.fromPush(const <String, dynamic>{}, messageId: 'a'));
