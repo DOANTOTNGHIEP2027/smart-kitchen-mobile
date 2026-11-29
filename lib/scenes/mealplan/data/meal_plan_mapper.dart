@@ -121,14 +121,21 @@ class MealPlanMapper {
       IngredientItem(
         name: json['ingredientName'] as String? ?? '',
         quantity: (json['shortfallQuantity'] as num?)?.toDouble() ?? 0,
-        unit: switch (json['unit'] as String?) {
-          'GRAM' => 'g',
-          'MILLILITER' => 'ml',
-          'PIECE' => 'quả',
-          'UNIT' => 'cái',
-          final other => other ?? '',
-        },
+        unit: unitLabel(json['unit'] as String?),
       );
+
+  /// Như [_shortageFromJson] — cho response khác cùng shape `DishIngredientShortage`.
+  static IngredientItem shortageFromJson(Map<String, dynamic> json) =>
+      _shortageFromJson(json);
+
+  /// Đơn vị chuẩn của BE (`GRAM`, `PIECE`…) → literal kho/đi chợ dùng.
+  static String unitLabel(String? canonical) => switch (canonical) {
+        'GRAM' => 'g',
+        'MILLILITER' => 'ml',
+        'PIECE' => 'quả',
+        'UNIT' => 'cái',
+        final other => other ?? '',
+      };
 
   static DishUiStatus _parseDishStatus(String? raw) {
     switch (raw) {

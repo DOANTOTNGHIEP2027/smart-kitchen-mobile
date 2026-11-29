@@ -12,6 +12,7 @@ import '../../../utils/l10n_x.dart';
 import '../../../utils/unit_label.dart';
 import '../../../widgets/feedback/app_toast.dart';
 import '../../inventory/stores/inventory_store.dart';
+import '../../mealplan/data/cooking_preview_api.dart';
 import '../../mealplan/domain/inventory_shortfall.dart';
 import '../../mealplan/domain/meal_shopping_sync.dart';
 import '../../mealplan/domain/meal_suggestion.dart';
@@ -29,9 +30,12 @@ import 'dish_cooked_dialog.dart';
 /// chợ chưa mua, HOẶC kho không đủ mà đi chợ không còn ghi (vd. lỡ xoá dòng đi
 /// chợ), hiện popup cho chọn "Vẫn nấu" hoặc sang Đi chợ.
 ///
-/// Kho thiếu: [missingIngredients] của món thực đơn (BE đã tính theo số người
-/// ăn) nếu có; không có (nấu từ công thức, server cũ) thì tự so công thức với
-/// kho đang có trên máy ([inventoryShortfall]).
+/// Kho thiếu của món thực đơn ([mealPlanDishId]): lấy từ BE
+/// (`cooking-preview`) — đúng lượng buổi nấu sẽ trừ, đã nhân theo số người
+/// ăn. Trước đây so lượng GỐC của công thức, nên mua đúng phần "thiếu" vẫn bị
+/// báo không đủ khi nấu xong. Nấu ngoài thực đơn / gọi preview lỗi thì mới
+/// dùng [missingIngredients] hoặc tự so công thức với kho trên máy
+/// ([inventoryShortfall]).
 ///
 /// Không kiểm tra được (offline, lỗi mạng, chưa có nhà) thì vào nấu luôn —
 /// popup chỉ là nhắc nhở, không được chặn người dùng nấu.
@@ -65,7 +69,8 @@ Future<void> startCookingWithShoppingCheck(
   runInAction(() => _startCookingBusy.value = true);
   final (List<ShoppingItem>, List<IngredientItem>) found;
   try {
-    found = await _findPendingAndShortages(recipeId, missingIngredients);
+    found = await _findPendingAndShortages(
+        recipeId, mealPlanDishId, missingIngredients);
   } finally {
     runInAction(() => _startCookingBusy.value = false);
   }
@@ -130,6 +135,7 @@ void _goCooking(String recipeId, String? mealPlanDishId) {
 
 Future<(List<ShoppingItem>, List<IngredientItem>)> _findPendingAndShortages(
   String recipeId,
+  String? mealPlanDishId,
   List<IngredientItem>? missingIngredients,
 ) async {
   const none = (<ShoppingItem>[], <IngredientItem>[]);
@@ -144,17 +150,30 @@ Future<(List<ShoppingItem>, List<IngredientItem>)> _findPendingAndShortages(
         permanent: true,
       );
     }
-    final (recipe, items) = await (
-      Get.find<RecipeCatalogApi>().getById(recipeId),
-      Get.find<ShoppingApi>().list(householdId),
-    ).wait;
-    final ingredients = recipe.ingredients ?? const <RecipeIngredient>[];
-    final pending =
-        pendingItemsForIngredients(ingredients.map((i) => i.name), items);
-    final missing = missingIngredients ??
-        (Get.isRegistered<InventoryStore>()
-            ? inventoryShortfall(ingredients, Get.find<InventoryStore>().items)
-            : const <IngredientItem>[]);
+    final preview = mealPlanDishId == null
+        ? null
+        : await _loadCookingPreview(mealPlanDishId);
+    final List<ShoppingItem> items;
+    final Iterable<String> ingredientNames;
+    final List<IngredientItem> missing;
+    if (preview != null) {
+      items = await Get.find<ShoppingApi>().list(householdId);
+      ingredientNames = preview.ingredients.map((i) => i.name);
+      missing = preview.missing;
+    } else {
+      final (recipe, list) = await (
+        Get.find<RecipeCatalogApi>().getById(recipeId),
+        Get.find<ShoppingApi>().list(householdId),
+      ).wait;
+      items = list;
+      final ingredients = recipe.ingredients ?? const <RecipeIngredient>[];
+      ingredientNames = ingredients.map((i) => i.name);
+      missing = missingIngredients ??
+          (Get.isRegistered<InventoryStore>()
+              ? inventoryShortfall(ingredients, Get.find<InventoryStore>().items)
+              : const <IngredientItem>[]);
+    }
+    final pending = pendingItemsForIngredients(ingredientNames, items);
     return (
       pending,
       // Bỏ cả dòng đã mua mà chưa cất kho, không chỉ dòng chưa mua.
@@ -163,6 +182,21 @@ Future<(List<ShoppingItem>, List<IngredientItem>)> _findPendingAndShortages(
   } catch (error) {
     developer.log('Không kiểm tra được đồ chưa mua: $error', name: 'Cooking');
     return none;
+  }
+}
+
+/// Lượng buổi nấu của món thực đơn (đã quy theo người ăn). Lỗi / offline ⇒
+/// null, người gọi tự so công thức với kho như trước.
+Future<DishCookingPreview?> _loadCookingPreview(String mealPlanDishId) async {
+  try {
+    final api = Get.isRegistered<CookingPreviewApi>()
+        ? Get.find<CookingPreviewApi>()
+        : CookingPreviewApi(Get.find<DioClient>());
+    return await api.get(mealPlanDishId);
+  } catch (error) {
+    developer.log('Không lấy được lượng nấu của món $mealPlanDishId: $error',
+        name: 'Cooking');
+    return null;
   }
 }
 

@@ -134,6 +134,32 @@ class Recipe {
 
   bool get hasSteps => steps != null && steps!.isNotEmpty;
 
+  /// Bản hiển thị cho một món trong thực đơn: nguyên liệu + khẩu phần đã quy
+  /// theo số người ăn của bữa (dinh dưỡng giữ nguyên — đã tính mỗi suất).
+  Recipe copyWithScaled({
+    required List<RecipeIngredient> ingredients,
+    int? serves,
+  }) =>
+      Recipe(
+        id: id,
+        householdId: householdId,
+        name: name,
+        cuisine: cuisine,
+        dietTypes: dietTypes,
+        prepTimeMinutes: prepTimeMinutes,
+        cookTimeMinutes: cookTimeMinutes,
+        serves: serves ?? this.serves,
+        difficulty: difficulty,
+        thumbnailUrl: thumbnailUrl,
+        ingredients: ingredients,
+        steps: steps,
+        nutrition: nutrition,
+        source: source,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        favorite: favorite,
+      );
+
   Recipe copyWithFavorite(RecipeFavoriteState value) => Recipe(
         id: id,
         householdId: householdId,

@@ -47,6 +47,9 @@ class _RecipeDetailSceneState extends State<RecipeDetailScene> {
     super.initState();
     _store = Get.find<RecipeDetailStore>(tag: widget.recipeId);
     _store.load();
+    final dishId = widget.mealPlanDishId;
+    // Món trong thực đơn: nguyên liệu + khẩu phần theo số người ăn của bữa.
+    if (dishId != null) _store.loadPreview(dishId);
   }
 
   /// `cookedAt` đọc SỐNG từ [MealPlanStore] khi biết món thực đơn — tham số
@@ -91,7 +94,7 @@ class _RecipeDetailSceneState extends State<RecipeDetailScene> {
             state: _store.state,
             onRetry: _store.load,
             successBuilder: (context, recipe) => _RecipeDetailBody(
-              recipe: recipe,
+              recipe: _store.displayOf(recipe),
               store: _store,
               viewOnly: widget.viewOnly,
               onStartCooking: () => _store.startCooking(
