@@ -234,7 +234,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byIcon(Icons.send));
     await tester.pump();
-    expect(find.text('đang trả lời…'), findsOneWidget);
+    expect(find.text('Trợ lý đang suy nghĩ, bạn chờ chút nhé'), findsOneWidget);
 
     events.add(const TurnProgress('assess_allergen_risk'));
     await tester.pump();

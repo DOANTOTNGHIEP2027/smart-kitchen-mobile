@@ -341,7 +341,7 @@
   "cookingAssistHint": "Ask about this step, substitutes, servings…",
   "cookingAssistGreeting": "How can I help with this step?",
   "cookingAssistSend": "Send",
-  "cookingAssistSending": "answering…",
+  "assistantThinking": "The assistant is thinking, just a moment",
   "cookingAssistSlow": "This question needs a little more time",
   "cookingAssistOffline": "You're offline — the assistant needs a connection",
   "cookingAssistBusy": "The assistant is busy, try again later",

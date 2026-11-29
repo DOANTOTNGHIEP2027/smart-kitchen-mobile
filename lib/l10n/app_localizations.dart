@@ -1468,11 +1468,11 @@ abstract class AppLocalizations {
   /// **'Send'**
   String get cookingAssistSend;
 
-  /// No description provided for @cookingAssistSending.
+  /// No description provided for @assistantThinking.
   ///
   /// In en, this message translates to:
-  /// **'answering…'**
-  String get cookingAssistSending;
+  /// **'The assistant is thinking, just a moment'**
+  String get assistantThinking;
 
   /// No description provided for @cookingAssistSlow.
   ///

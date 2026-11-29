@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
@@ -45,6 +47,122 @@ class AssistantBubble extends StatelessWidget {
                         ?.copyWith(color: AppColors.textSecondary)),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bong bóng chờ trong lúc agent chạy: ba chấm nhảy dạng sóng + nhãn tiến
+/// trình. Máy bật giảm chuyển động ⇒ chấm đứng yên.
+class AssistantThinkingBubble extends StatefulWidget {
+  const AssistantThinkingBubble({super.key, required this.label, this.footnote});
+
+  final String label;
+  final String? footnote;
+
+  @override
+  State<AssistantThinkingBubble> createState() =>
+      _AssistantThinkingBubbleState();
+}
+
+class _AssistantThinkingBubbleState extends State<AssistantThinkingBubble>
+    with SingleTickerProviderStateMixin {
+  static const int _dots = 3;
+  static const double _dotSize = 6;
+  static const double _lift = 4;
+
+  late final AnimationController _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _wave.stop();
+    } else if (!_wave.isAnimating) {
+      _wave.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _wave.dispose();
+    super.dispose();
+  }
+
+  /// Độ nhấc của chấm thứ [i]: một nửa chu kỳ sin, các chấm lệch pha nhau.
+  double _offset(int i) {
+    final t = (_wave.value - i / (_dots * 2)) % 1.0;
+    return t < 0.5 ? -_lift * math.sin(t * 2 * math.pi) : 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dots = AnimatedBuilder(
+      animation: _wave,
+      builder: (_, __) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (var i = 0; i < _dots; i++)
+            Transform.translate(
+              offset: Offset(0, _offset(i)),
+              child: Container(
+                width: _dotSize,
+                height: _dotSize,
+                margin: const EdgeInsets.only(right: AppDimens.xs),
+                decoration: const BoxDecoration(
+                  color: AppColors.textSecondary,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    return Semantics(
+      liveRegion: true,
+      label: widget.label,
+      child: ExcludeSemantics(
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: AppDimens.sm),
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppDimens.md, vertical: AppDimens.sm),
+            constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * 0.8),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(AppDimens.radiusMd),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    SizedBox(height: _dotSize + _lift, child: dots),
+                    const SizedBox(width: AppDimens.xs),
+                    Flexible(
+                      child: Text(widget.label,
+                          style: theme.textTheme.bodyMedium),
+                    ),
+                  ],
+                ),
+                if (widget.footnote != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppDimens.xs),
+                    child: Text(widget.footnote!,
+                        style: theme.textTheme.bodySmall
+                            ?.copyWith(color: AppColors.textSecondary)),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -116,7 +234,8 @@ class AssistantReplyView extends StatelessWidget {
   final bool Function(int stepNumber)? hasStep;
   final ValueChanged<int>? onStepTap;
 
-  /// Gửi một lựa chọn của `question` như tin nhắn mới; `null` ⇒ chỉ hiển thị.
+  /// Gửi một lựa chọn của `question` hoặc một `suggestedPrompts` như tin nhắn
+  /// mới; `null` ⇒ chỉ hiển thị.
   final ValueChanged<String>? onAnswer;
 
   @override
@@ -185,6 +304,19 @@ class AssistantReplyView extends StatelessWidget {
                 ],
               ),
             ],
+            // Gợi ý câu hỏi kèm câu từ chối (cổng phạm vi): chạm ⇒ gửi đúng câu.
+            if (reply.suggestedPrompts.isNotEmpty)
+              Wrap(
+                spacing: AppDimens.sm,
+                children: <Widget>[
+                  for (final prompt in reply.suggestedPrompts)
+                    ActionChip(
+                      label: Text(prompt),
+                      onPressed:
+                          onAnswer == null ? null : () => onAnswer!(prompt),
+                    ),
+                ],
+              ),
           ],
           if (reply != null && reply.recipeCards.isNotEmpty)
             for (final card in reply.recipeCards.take(5))

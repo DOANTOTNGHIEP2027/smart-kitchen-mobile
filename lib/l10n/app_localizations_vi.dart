@@ -742,7 +742,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cookingAssistSend => 'Gửi';
 
   @override
-  String get cookingAssistSending => 'đang trả lời…';
+  String get assistantThinking => 'Trợ lý đang suy nghĩ, bạn chờ chút nhé';
 
   @override
   String get cookingAssistSlow => 'Câu hỏi này cần thêm chút thời gian';

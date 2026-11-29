@@ -748,7 +748,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookingAssistSend => 'Send';
 
   @override
-  String get cookingAssistSending => 'answering…';
+  String get assistantThinking => 'The assistant is thinking, just a moment';
 
   @override
   String get cookingAssistSlow => 'This question needs a little more time';

@@ -47,6 +47,12 @@ AssistantReply mapAssistantReply(Map<String, dynamic> json) {
     recipeCards: _list(json['recipeCards'], _recipeCard),
     mealPlan: _list(json['mealPlan'], _planSlot),
     actions: _list(json['actions'], _action),
+    suggestedPrompts: (json['suggestedPrompts'] as List<dynamic>?)
+            ?.whereType<String>()
+            .where((String s) => s.trim().isNotEmpty)
+            .take(3)
+            .toList(growable: false) ??
+        const <String>[],
   );
 }
 
