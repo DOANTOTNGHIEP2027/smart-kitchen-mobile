@@ -505,6 +505,8 @@
   "cookingIngredients": "Ingredients",
   "cookingIngredientsFor": "Ingredients · for {count}",
   "@cookingIngredientsFor": {"placeholders": {"count": {"type": "int"}}},
+  "recipeNutritionTotal": "Total for {count} servings: {kcal} kcal",
+  "@recipeNutritionTotal": {"placeholders": {"count": {"type": "int"}, "kcal": {"type": "int"}}},
   "recipeDifficulty": "Difficulty",
   "recipeDifficultyEasy": "Easy",
   "recipeDifficultyMedium": "Medium",

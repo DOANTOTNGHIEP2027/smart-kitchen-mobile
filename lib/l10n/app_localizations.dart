@@ -2602,6 +2602,12 @@ abstract class AppLocalizations {
   /// **'Ingredients · for {count}'**
   String cookingIngredientsFor(int count);
 
+  /// No description provided for @recipeNutritionTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total for {count} servings: {kcal} kcal'**
+  String recipeNutritionTotal(int count, int kcal);
+
   /// No description provided for @recipeDifficulty.
   ///
   /// In en, this message translates to:

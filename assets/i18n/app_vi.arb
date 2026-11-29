@@ -413,6 +413,8 @@
   "cookingIngredients": "Nguyên liệu",
   "cookingIngredientsFor": "Nguyên liệu · cho {count} người",
   "@cookingIngredientsFor": {"placeholders": {"count": {"type": "int"}}},
+  "recipeNutritionTotal": "Tổng {count} phần ăn: {kcal} kcal",
+  "@recipeNutritionTotal": {"placeholders": {"count": {"type": "int"}, "kcal": {"type": "int"}}},
   "recipeDifficulty": "Độ khó",
   "recipeDifficultyEasy": "Dễ",
   "recipeDifficultyMedium": "Trung bình",
