@@ -37,11 +37,14 @@ class _ShoppingStore extends Mock implements ShoppingStore {}
 class _InSyncShopping implements MealShoppingSync {
   bool asked = false;
 
+  /// `true` ⇒ bước đi chợ không xong (như người dùng huỷ / tải lỗi).
+  bool abort = false;
+
   @override
   Future<List<SlotShoppingLine>?> linesOfSlot(
       DateTime slotDate, String mealTime) async {
     asked = true;
-    return const <SlotShoppingLine>[];
+    return abort ? null : const <SlotShoppingLine>[];
   }
 
   @override
@@ -220,7 +223,7 @@ void main() {
       return (api, shopping, plans);
     }
 
-    testWidgets('gọi finishSlot TRƯỚC khi rà đi chợ, áp trạng thái server trả',
+    testWidgets('chỉ chốt SAU khi bước đi chợ xong, áp trạng thái server trả',
         (tester) async {
       final (api, shopping, plans) = await pumpEditor(tester);
       bool? shoppingAskedBeforeFinish;
@@ -235,9 +238,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(api.calls, contains('finishSlot:s'));
-      expect(shoppingAskedBeforeFinish, isFalse);
-      expect(shopping.asked, isTrue);
+      expect(shoppingAskedBeforeFinish, isTrue);
       expect(plans.slots['s']!.dishes.single.status, DishUiStatus.confirmed);
+    });
+
+    testWidgets('huỷ ở bước đi chợ ⇒ KHÔNG chốt, món vẫn "Đang chọn"',
+        (tester) async {
+      final (api, shopping, plans) = await pumpEditor(tester);
+      shopping.abort = true;
+
+      await tester
+          .tap(find.byKey(const ValueKey<String>('slot-finish-adding')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(shopping.asked, isTrue);
+      expect(api.calls, isNot(contains('finishSlot:s')));
+      expect(plans.slots['s']!.dishes.single.status, DishUiStatus.selected);
     });
 
     testWidgets('finishSlot lỗi ⇒ vẫn rà đi chợ (không chặn đóng màn)',
