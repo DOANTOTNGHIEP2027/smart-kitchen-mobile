@@ -107,6 +107,47 @@ void main() {
         sent, <String, AttendanceStatus>{'b': AttendanceStatus.notAttending});
   });
 
+  testWidgets('không đổi gì + Lưu → bữa chưa vote được ghi "Có ăn" (đã vote)',
+      (tester) async {
+    when(() => attendanceApi.list('p'))
+        .thenAnswer((_) async => <MealAttendance>[
+              _attendance('b'),
+              _attendance('d', status: AttendanceStatus.attending),
+            ]);
+    when(() => attendanceApi.updateMine('p', any()))
+        .thenAnswer((_) async => <MealAttendance>[]);
+    await pumpSheet(tester);
+
+    await tester
+        .tap(find.byKey(const ValueKey<String>('daily-attendance-save')));
+    await tester.pumpAndSettle();
+
+    final sent = verify(() => attendanceApi.updateMine('p', captureAny()))
+        .captured
+        .single as Map<String, AttendanceStatus>;
+    expect(sent, <String, AttendanceStatus>{'b': AttendanceStatus.attending});
+  });
+
+  testWidgets('bữa đã khoá không gửi kèm (BE từ chối cả lô)', (tester) async {
+    when(() => attendanceApi.list('p'))
+        .thenAnswer((_) async => <MealAttendance>[
+              _attendance('b'),
+              _attendance('d', editable: false),
+            ]);
+    when(() => attendanceApi.updateMine('p', any()))
+        .thenAnswer((_) async => <MealAttendance>[]);
+    await pumpSheet(tester);
+
+    await tester
+        .tap(find.byKey(const ValueKey<String>('daily-attendance-save')));
+    await tester.pumpAndSettle();
+
+    final sent = verify(() => attendanceApi.updateMine('p', captureAny()))
+        .captured
+        .single as Map<String, AttendanceStatus>;
+    expect(sent, <String, AttendanceStatus>{'b': AttendanceStatus.attending});
+  });
+
   testWidgets('đã chốt (editable=false) → chỉ xem, nút Lưu tắt',
       (tester) async {
     when(() => attendanceApi.list('p'))

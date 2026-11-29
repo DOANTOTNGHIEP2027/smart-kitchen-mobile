@@ -53,6 +53,9 @@ class _DailyAttendanceSheetState extends State<DailyAttendanceSheet> {
   final Map<String, AttendanceStatus> _initial = <String, AttendanceStatus>{};
   final Map<String, AttendanceStatus> _choices = <String, AttendanceStatus>{};
   bool _editable = false;
+
+  /// Bữa còn sửa được — chỉ gửi các bữa này (BE từ chối CẢ lô nếu lẫn bữa đã khoá).
+  final Set<String> _editableIds = <String>{};
   bool _loading = true;
   bool _saving = false;
   ApiException? _error;
@@ -94,7 +97,10 @@ class _DailyAttendanceSheetState extends State<DailyAttendanceSheet> {
         _choices
           ..clear()
           ..addAll(_initial);
-        _editable = meals.any((m) => bySlot[m.id]!.editable);
+        _editableIds
+          ..clear()
+          ..addAll(meals.where((m) => bySlot[m.id]!.editable).map((m) => m.id));
+        _editable = _editableIds.isNotEmpty;
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e);
@@ -103,13 +109,20 @@ class _DailyAttendanceSheetState extends State<DailyAttendanceSheet> {
     }
   }
 
-  Map<String, AttendanceStatus> get _changed => {
+  /// Bấm "Lưu" là xác nhận: bữa còn để mặc định (chưa vote) được ghi "Có ăn",
+  /// để màn bữa ăn hiện là đã vote thay vì "Chưa vote (mặc định có ăn)". Ý nghĩa
+  /// không đổi — chưa vote vốn đã tính là có ăn. Bữa đã đổi gửi như cũ.
+  Map<String, AttendanceStatus> get _toSave => {
     for (final entry in _choices.entries)
-      if (_initial[entry.key] != entry.value) entry.key: entry.value,
+      if (_editableIds.contains(entry.key))
+        if (entry.value == AttendanceStatus.unknown)
+          entry.key: AttendanceStatus.attending
+        else if (_initial[entry.key] != entry.value)
+          entry.key: entry.value,
   };
 
   Future<void> _save() async {
-    final changed = _changed;
+    final changed = _toSave;
     if (changed.isEmpty) {
       Navigator.of(context).pop();
       return;
