@@ -1361,6 +1361,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String recipeNutritionTotal(int count, int kcal) {
+    return 'Tổng $count phần ăn: $kcal kcal';
+  }
+
+  @override
   String get recipeDifficulty => 'Độ khó';
 
   @override

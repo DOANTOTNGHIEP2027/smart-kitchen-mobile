@@ -1371,6 +1371,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String recipeNutritionTotal(int count, int kcal) {
+    return 'Total for $count servings: $kcal kcal';
+  }
+
+  @override
   String get recipeDifficulty => 'Difficulty';
 
   @override

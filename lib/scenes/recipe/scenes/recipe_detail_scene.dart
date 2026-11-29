@@ -146,7 +146,7 @@ class _RecipeDetailBody extends StatelessWidget {
           if (recipe.nutrition != null) ...<Widget>[
             const SizedBox(height: AppDimens.lg),
             _SectionTitle(title: context.l10n.recipeNutrition),
-            _NutritionCard(nutrition: recipe.nutrition!),
+            _NutritionCard(nutrition: recipe.nutrition!, servings: store.servings),
           ],
           const SizedBox(height: AppDimens.lg),
           _SectionTitle(title: context.l10n.recipeIngredients),
@@ -320,9 +320,13 @@ class _SectionTitle extends StatelessWidget {
 }
 
 class _NutritionCard extends StatelessWidget {
-  const _NutritionCard({required this.nutrition});
+  const _NutritionCard({required this.nutrition, this.servings});
 
   final RecipeNutrition nutrition;
+
+  /// Số phần ăn đang hiển thị (với món thực đơn = số người ăn). Số liệu ở trên
+  /// là MỖI phần; > 1 thì thêm dòng tổng để khỏi hiểu nhầm là cả nồi.
+  final int? servings;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -346,6 +350,13 @@ class _NutritionCard extends StatelessWidget {
                 Text(context.l10n.nutritionGramValue(
                     context.l10n.nutritionCarbsShort,
                     nutrition.carbsG!.toStringAsFixed(1))),
+              if (nutrition.calories != null && (servings ?? 0) > 1)
+                Text(
+                  context.l10n.recipeNutritionTotal(
+                      servings!, (nutrition.calories! * servings!).round()),
+                  key: const ValueKey<String>('recipe-nutrition-total'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
             ],
           ),
         ),
@@ -442,12 +453,7 @@ class _Ingredients extends StatelessWidget {
                               BorderRadius.circular(AppDimens.radiusSm),
                         ),
                         child: Text(
-                          _quantity(
-                            ingredient.quantity!,
-                            ingredient.unit == null
-                                ? null
-                                : unitLabel(context, ingredient.unit!),
-                          ),
+                          _displayQuantity(context, ingredient),
                           style: const TextStyle(
                             color: AppColors.onPrimaryContainer,
                             fontWeight: FontWeight.w700,
@@ -624,9 +630,39 @@ String _difficultyLabel(BuildContext context, String value) => switch (value) {
       _ => value,
     };
 
-String _quantity(double quantity, String? unit) {
-  final text = quantity == quantity.roundToDouble()
-      ? quantity.toInt().toString()
-      : quantity.toString();
-  return unit == null || unit.isEmpty ? text : '$text $unit';
+/// Lượng dễ đọc: ≥ 10 làm tròn số nguyên, nhỏ hơn giữ tối đa 1 chữ số lẻ
+/// (`266.6667 g` → `267 g`, `1.333` → `1.3`). Lượng đã quy theo người ăn ra
+/// đơn vị chuẩn (g/ml) nên ≥ 1000 đổi về kg/l cho khớp cách công thức ghi.
+@visibleForTesting
+String formatRecipeQuantity(
+  double quantity,
+  String? unit, {
+  String Function(String unit)? localize,
+}) {
+  var value = quantity;
+  var label = unit;
+  final upper = unit?.trim().toUpperCase();
+  if (value >= 1000 && (upper == 'G' || upper == 'GRAM' || upper == 'GRAMS')) {
+    value /= 1000;
+    label = 'kg';
+  } else if (value >= 1000 && (upper == 'ML' || upper == 'MILLILITER' || upper == 'MILLILITERS')) {
+    value /= 1000;
+    label = 'l';
+  }
+  final rounded = value >= 10
+      ? value.roundToDouble()
+      : (value * 10).roundToDouble() / 10;
+  final text = rounded == rounded.roundToDouble()
+      ? rounded.toInt().toString()
+      : rounded.toStringAsFixed(1);
+  if (label == null || label.isEmpty) return text;
+  final shown = label == 'kg' || label == 'l' || localize == null ? label : localize(label);
+  return '$text $shown';
 }
+
+String _displayQuantity(BuildContext context, RecipeIngredient ingredient) =>
+    formatRecipeQuantity(
+      ingredient.quantity!,
+      ingredient.unit,
+      localize: (unit) => unitLabel(context, unit),
+    );
