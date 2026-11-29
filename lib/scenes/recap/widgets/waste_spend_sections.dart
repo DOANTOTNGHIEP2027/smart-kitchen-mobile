@@ -49,12 +49,14 @@ class RecapSectionTitle extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              text,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+            Expanded(
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ),
           ],
@@ -163,14 +165,17 @@ class _RatioRow extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Text(
                   value,
                   style: TextStyle(
@@ -383,7 +388,11 @@ class SpendSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppDimens.sm),
-          Row(
+          // Wrap: 2 chip dài (% ngân sách + vượt bao nhiêu, số hoá đơn) không
+          // vừa 1 hàng trên máy hẹp → tự xuống dòng thay vì tràn ngang.
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
             children: <Widget>[
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -407,7 +416,6 @@ class SpendSection extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
               if (s.shoppingCompletedItemCount > 0)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
