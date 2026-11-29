@@ -41,7 +41,7 @@ ShoppingItem item(String id, String name,
 
 class _NoApi implements ShoppingApi {
   @override
-  Future<ShoppingItem> update(String id, int version, String householdId, {required String name, required double quantity, required String unit}) => throw UnimplementedError();
+  Future<ShoppingItem> update(String id, int version, String householdId, {required String name, required double quantity, required String unit, bool setCategory = false, String? category}) => throw UnimplementedError();
   @override
   Future<void> delete(String id, int version) => throw UnimplementedError();
   _NoApi([this.mirror]);
@@ -249,7 +249,7 @@ void main() {
       });
     });
 
-    testWidgets('sheet thêm món: không còn chọn phân loại — thêm được món không category', (tester) async {
+    testWidgets('sheet thêm món: phân loại mặc định "Khác" — thêm món không đổi phân loại', (tester) async {
       final shoppingDao = ShoppingDao(db);
       final s = session();
       Get
@@ -264,13 +264,16 @@ void main() {
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
       expect(find.text('Phân loại *'), findsNothing);
+      expect(find.text('Phân loại'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).first, 'Sữa');
+      await tester.ensureVisible(find.text('Thêm vào danh sách'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Thêm vào danh sách'));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pumpAndSettle();
       final added = (await tester.runAsync(() => shoppingDao.getAll('h1')))!.firstWhere((i) => i.name == 'Sữa');
-      expect(added.category, isNull);
+      expect(added.category, 'Khác');
     });
   });
 }

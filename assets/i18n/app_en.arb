@@ -921,6 +921,7 @@
   "shoppingNameLabel": "Item name *",
   "shoppingQuantityLabel": "Quantity *",
   "shoppingUnitLabel": "Unit *",
+  "shoppingCategoryLabel": "Category",
   "shoppingNameRequired": "Please enter an item name",
   "shoppingQuantityInvalid": "Quantity must be a number greater than 0",
   "shoppingAddToList": "Add to list",

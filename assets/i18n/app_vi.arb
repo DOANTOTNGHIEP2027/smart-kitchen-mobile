@@ -797,6 +797,7 @@
   "shoppingNameLabel": "Tên món *",
   "shoppingQuantityLabel": "Số lượng *",
   "shoppingUnitLabel": "Đơn vị *",
+  "shoppingCategoryLabel": "Phân loại",
   "shoppingNameRequired": "Vui lòng nhập tên món",
   "shoppingQuantityInvalid": "Số lượng phải là số lớn hơn 0",
   "shoppingAddToList": "Thêm vào danh sách",

@@ -4756,6 +4756,12 @@ abstract class AppLocalizations {
   /// **'Unit *'**
   String get shoppingUnitLabel;
 
+  /// No description provided for @shoppingCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get shoppingCategoryLabel;
+
   /// No description provided for @shoppingNameRequired.
   ///
   /// In en, this message translates to:

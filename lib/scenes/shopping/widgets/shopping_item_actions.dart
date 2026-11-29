@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../data/network/api_exception.dart';
+import '../../../domain/shared/food_category.dart';
 import '../../../utils/api_error_l10n.dart';
 import '../../../utils/l10n_x.dart';
 import '../../../utils/quantity_format.dart';
@@ -11,6 +12,7 @@ import '../../../widgets/inputs/chip_choice_group.dart';
 import '../../inventory/domain/unit_option.dart';
 import '../domain/shopping_item.dart';
 import '../stores/shopping_store.dart';
+import 'shopping_category_picker.dart';
 
 enum _ItemAction { edit, delete }
 
@@ -102,6 +104,10 @@ Future<void> _edit(
   final name = TextEditingController(text: item.name);
   final quantity = TextEditingController(text: formatQuantity(item.quantity));
   var unit = item.unit;
+  // Bắt buộc có phân loại: món chưa có (dữ liệu cũ) thì chọn sẵn "Khác".
+  String category = (item.category ?? '').trim().isEmpty
+      ? FoodCategory.other.label
+      : item.category!.trim();
   final units = <ChipChoiceOption<String>>[
     for (final o in unitOptions) ChipChoiceOption<String>(o.value, o.label, o.value),
     // Đơn vị ngoài danh sách chuẩn (vd. từ hoá đơn) vẫn phải chọn lại được.
@@ -111,6 +117,7 @@ Future<void> _edit(
   String? nameError;
   String? quantityError;
   var saving = false;
+  ModalRoute<dynamic>? sheetRoute;
 
   final error = await showModalBottomSheet<ApiException?>(
     context: context,
@@ -119,92 +126,116 @@ Future<void> _edit(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (sheetCtx) => StatefulBuilder(
-      builder: (ctx, setModalState) => SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          AppDimens.lg,
-          AppDimens.lg,
-          AppDimens.lg,
-          MediaQuery.viewInsetsOf(ctx).bottom + AppDimens.lg,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              ctx.l10n.shoppingEditSheetTitle,
-              style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+    builder: (sheetCtx) {
+      sheetRoute ??= ModalRoute.of(sheetCtx);
+      return StatefulBuilder(
+        builder: (ctx, setModalState) => SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            AppDimens.lg,
+            AppDimens.lg,
+            AppDimens.lg,
+            MediaQuery.viewInsetsOf(ctx).bottom + AppDimens.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                ctx.l10n.shoppingEditSheetTitle,
+                style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+              ),
+              const SizedBox(height: AppDimens.md),
+              TextField(
+                key: const ValueKey<String>('shopping-edit-name'),
+                controller: name,
+                decoration: InputDecoration(
+                  labelText: ctx.l10n.shoppingNameLabel,
+                  errorText: nameError,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppDimens.radiusMd),
                   ),
-            ),
-            const SizedBox(height: AppDimens.md),
-            TextField(
-              key: const ValueKey<String>('shopping-edit-name'),
-              controller: name,
-              decoration: InputDecoration(
-                labelText: ctx.l10n.shoppingNameLabel,
-                errorText: nameError,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppDimens.radiusMd),
                 ),
               ),
-            ),
-            const SizedBox(height: AppDimens.sm),
-            TextField(
-              key: const ValueKey<String>('shopping-edit-quantity'),
-              controller: quantity,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: ctx.l10n.shoppingQuantityLabel,
-                errorText: quantityError,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppDimens.radiusMd),
+              const SizedBox(height: AppDimens.sm),
+              TextField(
+                key: const ValueKey<String>('shopping-edit-quantity'),
+                controller: quantity,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: ctx.l10n.shoppingQuantityLabel,
+                  errorText: quantityError,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppDimens.radiusMd),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: AppDimens.sm),
-            ChipChoiceGroup<String>(
-              groupKey: 'edit-unit',
-              title: ctx.l10n.shoppingUnitLabel,
-              value: unit,
-              allowDeselect: false,
-              options: units,
-              onChanged: (v) {
-                if (v != null) setModalState(() => unit = v);
-              },
-            ),
-            const SizedBox(height: AppDimens.lg),
-            FilledButton(
-              key: const ValueKey<String>('shopping-edit-save'),
-              onPressed: saving
-                  ? null
-                  : () async {
-                      final text = name.text.trim();
-                      final qty =
-                          double.tryParse(quantity.text.trim().replaceAll(',', '.'));
-                      setModalState(() {
-                        nameError =
-                            text.isEmpty ? ctx.l10n.shoppingNameRequired : null;
-                        quantityError = qty == null || qty <= 0
-                            ? ctx.l10n.shoppingQuantityInvalid
-                            : null;
-                      });
-                      if (nameError != null || quantityError != null) return;
-                      setModalState(() => saving = true);
-                      final result = await store.edit(item,
-                          name: text, quantity: qty!, unit: unit);
-                      if (sheetCtx.mounted) Navigator.of(sheetCtx).pop(result);
-                    },
-              child: Text(ctx.l10n.saveChanges),
-            ),
-          ],
+              const SizedBox(height: AppDimens.sm),
+              ChipChoiceGroup<String>(
+                groupKey: 'edit-unit',
+                title: ctx.l10n.shoppingUnitLabel,
+                value: unit,
+                allowDeselect: false,
+                options: units,
+                onChanged: (v) {
+                  if (v != null) setModalState(() => unit = v);
+                },
+              ),
+              const SizedBox(height: AppDimens.sm),
+              ShoppingCategoryPicker(
+                groupKey: 'edit-category',
+                value: category,
+                onChanged: (v) => setModalState(() => category = v),
+              ),
+              const SizedBox(height: AppDimens.lg),
+              FilledButton(
+                key: const ValueKey<String>('shopping-edit-save'),
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final text = name.text.trim();
+                        final qty =
+                            double.tryParse(quantity.text.trim().replaceAll(',', '.'));
+                        setModalState(() {
+                          nameError =
+                              text.isEmpty ? ctx.l10n.shoppingNameRequired : null;
+                          quantityError = qty == null || qty <= 0
+                              ? ctx.l10n.shoppingQuantityInvalid
+                              : null;
+                        });
+                        if (nameError != null || quantityError != null) return;
+                        setModalState(() => saving = true);
+                        final result = await store.edit(item,
+                            name: text,
+                            quantity: qty!,
+                            unit: unit,
+                            // Luôn gửi phân loại đang chọn (không bao giờ rỗng).
+                            setCategory: true,
+                            category: category);
+                        if (sheetCtx.mounted) Navigator.of(sheetCtx).pop(result);
+                      },
+                child: Text(ctx.l10n.saveChanges),
+              ),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
-  name.dispose();
-  quantity.dispose();
+  // Sheet còn build trong lúc chạy hiệu ứng đóng — chỉ dispose controller khi
+  // route đã gỡ hẳn, tránh "TextEditingController used after being disposed".
+  void disposeControllers() {
+    name.dispose();
+    quantity.dispose();
+  }
+  final route = sheetRoute;
+  if (route == null) {
+    disposeControllers();
+  } else {
+    route.completed.whenComplete(disposeControllers);
+  }
   // Đóng sheet bằng vuốt/back (không lưu) → không báo gì.
   if (!saving || !context.mounted) return;
   _report(context, error, success: context.l10n.shoppingItemUpdated);

@@ -270,13 +270,15 @@ class ShoppingStore with HouseholdScoped {
   /// Sửa tên/số lượng/đơn vị — ONLINE-ONLY, KHÔNG optimistic, chỉ trên row đã
   /// SYNCED (như [assign]). Trả `null` khi thành công, ngược lại lỗi để UI báo
   /// (offline / row chưa đồng bộ → [NetworkException]).
-  Future<ApiException?> edit(ShoppingItem item, {required String name, required double quantity, required String unit}) async {
+  /// [setCategory] `true` → gửi key `category` ([category] `null` = xoá phân
+  /// loại); `false` → giữ nguyên phân loại trên server.
+  Future<ApiException?> edit(ShoppingItem item, {required String name, required double quantity, required String unit, bool setCategory = false, String? category}) async {
     if (name.trim().isEmpty || quantity <= 0 || unit.trim().isEmpty) return null;
     final epoch = householdEpoch;
     final current = await _dao.getById(item.id);
     if (current == null || current.syncStatus != ShoppingSyncStatus.synced || !await _online()) return NetworkException();
     try {
-      final server = await _api.update(current.id, current.version, current.householdId, name: name.trim(), quantity: quantity, unit: unit.trim());
+      final server = await _api.update(current.id, current.version, current.householdId, name: name.trim(), quantity: quantity, unit: unit.trim(), setCategory: setCategory, category: category);
       if (isStaleEpoch(epoch)) return null;
       await _dao.upsert(server.copyWith(syncStatus: ShoppingSyncStatus.synced));
       return null;
