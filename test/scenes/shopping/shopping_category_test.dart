@@ -191,21 +191,27 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('thêm món không chọn phân loại vẫn thêm được (category null)',
+    testWidgets('thêm món không đổi phân loại → mặc định "Khác" đã chọn sẵn',
         (tester) async {
       await showList(tester);
       await openAddSheet(tester, 'Cà rốt');
-      expect(find.text('Phân loại (không bắt buộc)'), findsOneWidget);
+      expect(find.text('Phân loại'), findsOneWidget);
+      expect(
+          tester
+              .widget<ChoiceChip>(
+                  find.byKey(const ValueKey<String>('add-category-other')))
+              .selected,
+          isTrue);
 
       await submit(tester, find.text('Thêm vào danh sách'),
           () => api.creates.isNotEmpty);
 
       expect(api.creates.single['name'], 'Cà rốt');
-      expect(api.creates.single['category'], isNull);
+      expect(api.creates.single['category'], 'Khác');
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('chọn chip → gửi category; bấm lại chip đang chọn = bỏ chọn',
+    testWidgets('chọn chip → gửi category; bấm lại chip đang chọn vẫn giữ',
         (tester) async {
       await showList(tester);
       await openAddSheet(tester, 'Thịt bò');
@@ -217,14 +223,14 @@ void main() {
                   find.byKey(const ValueKey<String>('add-category-meat')))
               .selected,
           isTrue);
-      // Bỏ chọn rồi chọn lại phân loại khác.
+      // Bắt buộc: bấm lại chip đang chọn không bỏ chọn.
       await tapKey(tester, 'add-category-meat');
       expect(
           tester
               .widget<ChoiceChip>(
                   find.byKey(const ValueKey<String>('add-category-meat')))
               .selected,
-          isFalse);
+          isTrue);
       await tapKey(tester, 'add-category-seafood');
 
       await submit(tester, find.text('Thêm vào danh sách'),
@@ -264,20 +270,27 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('sửa món: bỏ chọn phân loại → gửi key category null',
+    testWidgets('sửa món chưa có phân loại → chọn sẵn "Khác", không gửi rỗng',
         (tester) async {
-      api.rows = <ShoppingItem>[_item('a', 'Cà rốt', category: 'Rau củ')];
+      api.rows = <ShoppingItem>[_item('a', 'Cà rốt')];
       await showList(tester);
 
       await tapKey(tester, 'shopping-item-menu-a');
       await tapKey(tester, 'shopping-item-action-edit');
-      await tapKey(tester, 'edit-category-vegetables');
+      expect(
+          tester
+              .widget<ChoiceChip>(
+                  find.byKey(const ValueKey<String>('edit-category-other')))
+              .selected,
+          isTrue);
+      // Bấm lại chip đang chọn không bỏ chọn.
+      await tapKey(tester, 'edit-category-other');
       await submit(
           tester,
           find.byKey(const ValueKey<String>('shopping-edit-save')),
           () => api.updates.isNotEmpty);
 
-      expect(api.updates.single, (setCategory: true, category: null));
+      expect(api.updates.single, (setCategory: true, category: 'Khác'));
       await tester.pumpWidget(const SizedBox.shrink());
     });
   });

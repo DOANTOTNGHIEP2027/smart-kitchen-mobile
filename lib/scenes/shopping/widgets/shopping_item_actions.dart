@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../data/network/api_exception.dart';
+import '../../../domain/shared/food_category.dart';
 import '../../../utils/api_error_l10n.dart';
 import '../../../utils/l10n_x.dart';
 import '../../../utils/quantity_format.dart';
@@ -103,7 +104,10 @@ Future<void> _edit(
   final name = TextEditingController(text: item.name);
   final quantity = TextEditingController(text: formatQuantity(item.quantity));
   var unit = item.unit;
-  String? category = item.category;
+  // Bắt buộc có phân loại: món chưa có (dữ liệu cũ) thì chọn sẵn "Khác".
+  String category = (item.category ?? '').trim().isEmpty
+      ? FoodCategory.other.label
+      : item.category!.trim();
   final units = <ChipChoiceOption<String>>[
     for (final o in unitOptions) ChipChoiceOption<String>(o.value, o.label, o.value),
     // Đơn vị ngoài danh sách chuẩn (vd. từ hoá đơn) vẫn phải chọn lại được.
@@ -207,7 +211,7 @@ Future<void> _edit(
                             name: text,
                             quantity: qty!,
                             unit: unit,
-                            // Luôn gửi key: chọn → đặt, bỏ chọn → xoá phân loại.
+                            // Luôn gửi phân loại đang chọn (không bao giờ rỗng).
                             setCategory: true,
                             category: category);
                         if (sheetCtx.mounted) Navigator.of(sheetCtx).pop(result);

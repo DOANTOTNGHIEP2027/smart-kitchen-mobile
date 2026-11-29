@@ -249,7 +249,7 @@ void main() {
       });
     });
 
-    testWidgets('sheet thêm món: phân loại không bắt buộc — thêm được món không category', (tester) async {
+    testWidgets('sheet thêm món: phân loại mặc định "Khác" — thêm món không đổi phân loại', (tester) async {
       final shoppingDao = ShoppingDao(db);
       final s = session();
       Get
@@ -264,7 +264,7 @@ void main() {
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
       expect(find.text('Phân loại *'), findsNothing);
-      expect(find.text('Phân loại (không bắt buộc)'), findsOneWidget);
+      expect(find.text('Phân loại'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).first, 'Sữa');
       await tester.ensureVisible(find.text('Thêm vào danh sách'));
@@ -273,7 +273,7 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pumpAndSettle();
       final added = (await tester.runAsync(() => shoppingDao.getAll('h1')))!.firstWhere((i) => i.name == 'Sữa');
-      expect(added.category, isNull);
+      expect(added.category, 'Khác');
     });
   });
 }

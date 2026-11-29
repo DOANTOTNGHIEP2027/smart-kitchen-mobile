@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../data/network/api_exception.dart';
+import '../../../domain/shared/food_category.dart';
 import '../../../routing/app_routes.dart';
 import '../../../services/connectivity_service.dart';
 import '../../../stores/session_store.dart';
@@ -1082,7 +1083,8 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
     final name = TextEditingController();
     final quantity = TextEditingController(text: '1');
     String unit = unitOptions.first.value;
-    String? category;
+    // Bắt buộc có phân loại: mặc định "Khác", người dùng đổi nếu cần.
+    String category = FoodCategory.other.label;
     // Lỗi bắt buộc của sheet — snackbar nằm sau sheet nên báo ngay dưới ô.
     String? nameError;
     String? quantityError;

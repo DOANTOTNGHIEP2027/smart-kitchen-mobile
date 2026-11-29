@@ -4708,11 +4708,11 @@ abstract class AppLocalizations {
   /// **'Unit *'**
   String get shoppingUnitLabel;
 
-  /// No description provided for @shoppingCategoryOptionalLabel.
+  /// No description provided for @shoppingCategoryLabel.
   ///
   /// In en, this message translates to:
-  /// **'Category (optional)'**
-  String get shoppingCategoryOptionalLabel;
+  /// **'Category'**
+  String get shoppingCategoryLabel;
 
   /// No description provided for @shoppingNameRequired.
   ///
