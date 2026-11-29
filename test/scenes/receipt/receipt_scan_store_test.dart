@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobx/mobx.dart' show reaction;
 import 'package:mocktail/mocktail.dart';
 import 'package:smart_kitchen_mobile/data/network/api_exception.dart';
+import 'package:smart_kitchen_mobile/scenes/inventory/domain/expiry_source.dart';
 import 'package:smart_kitchen_mobile/scenes/inventory/ocr/data/ocr_image_service.dart';
 import 'package:smart_kitchen_mobile/scenes/inventory/ocr/domain/ocr_scan_result.dart';
 import 'package:smart_kitchen_mobile/scenes/inventory/stores/inventory_form_store.dart';
@@ -700,6 +701,111 @@ void main() {
       expect(item.category, isNull);
       expect(item.quantity, 2);
       expect(item.name, 'Sữa tươi');
+    });
+  });
+
+  group('đổi danh mục → HSD theo bảng mặc định', () {
+    const days = <String, int>{'Thịt': 2, 'Rau củ': 5};
+    final purchase = DateTime(2026, 3, 10);
+    final meatExpiry = DateTime(2026, 3, 12);
+
+    ReceiptUnmatchedItem meat({DateTime? expiry, DateTime? suggested}) =>
+        ReceiptUnmatchedItem(
+          itemId: 'u-1',
+          name: 'Thịt heo',
+          category: 'Thịt',
+          quantity: 1,
+          rawName: 'THIT HEO',
+          rawQuantity: 1,
+          rawUnit: 'kg',
+          expiryDate: expiry,
+          suggestedExpiry: suggested,
+          expirySource: ExpirySource.categoryDefault,
+        );
+
+    Future<void> scan(
+      ReceiptUnmatchedItem item, {
+      Map<String, int> table = days,
+    }) async {
+      api.outcomes.add(
+        ReceiptScanResult(
+          meta: ReceiptScanMeta(
+            scanId: 'scan-1',
+            currency: 'VND',
+            purchaseDate: purchase,
+          ),
+          matchedItems: const <ReceiptMatchedItem>[],
+          unmatchedItems: <ReceiptUnmatchedItem>[item],
+          categoryExpiryDays: table,
+        ),
+      );
+      await store.pickAndScan(OcrImageSource.gallery);
+    }
+
+    test('Thịt → Rau củ: HSD ngày mua +2 → +5, nguồn categoryDefault',
+        () async {
+      await scan(meat(expiry: meatExpiry, suggested: meatExpiry));
+
+      store.editUnmatchedItem('u-1', category: 'Rau củ');
+
+      final item = store.unmatchedItems.single;
+      expect(item.category, 'Rau củ');
+      expect(item.expiryDate, DateTime(2026, 3, 15));
+      expect(item.suggestedExpiry, DateTime(2026, 3, 15));
+      expect(item.expirySource, ExpirySource.categoryDefault);
+      expect(item.isExpirySuggested, isTrue);
+    });
+
+    test('chưa có HSD (cả hai null) → vẫn điền theo danh mục mới', () async {
+      await scan(meat());
+
+      store.editUnmatchedItem('u-1', category: 'Rau củ');
+
+      expect(store.unmatchedItems.single.expiryDate, DateTime(2026, 3, 15));
+    });
+
+    test('đã sửa HSD tay → đổi danh mục không đè', () async {
+      await scan(meat(expiry: meatExpiry, suggested: meatExpiry));
+      final manual = DateTime(2026, 4, 1);
+      store.editUnmatchedItem('u-1', expiryDate: manual);
+
+      store.editUnmatchedItem('u-1', category: 'Rau củ');
+
+      final item = store.unmatchedItems.single;
+      expect(item.category, 'Rau củ');
+      expect(item.expiryDate, manual);
+      expect(item.suggestedExpiry, meatExpiry);
+    });
+
+    test('bảng rỗng (BE cũ) → HSD giữ nguyên', () async {
+      await scan(
+        meat(expiry: meatExpiry, suggested: meatExpiry),
+        table: const <String, int>{},
+      );
+
+      store.editUnmatchedItem('u-1', category: 'Rau củ');
+
+      final item = store.unmatchedItems.single;
+      expect(item.category, 'Rau củ');
+      expect(item.expiryDate, meatExpiry);
+    });
+
+    test('bỏ chọn danh mục → HSD giữ nguyên', () async {
+      await scan(meat(expiry: meatExpiry, suggested: meatExpiry));
+
+      store.editUnmatchedItem('u-1', category: null);
+
+      expect(store.unmatchedItems.single.category, isNull);
+      expect(store.unmatchedItems.single.expiryDate, meatExpiry);
+    });
+
+    test('cùng lúc truyền HSD tường minh → ưu tiên HSD đó', () async {
+      await scan(meat(expiry: meatExpiry, suggested: meatExpiry));
+      final explicit = DateTime(2026, 5, 1);
+
+      store.editUnmatchedItem('u-1', category: 'Rau củ', expiryDate: explicit);
+
+      expect(store.unmatchedItems.single.expiryDate, explicit);
     });
   });
 

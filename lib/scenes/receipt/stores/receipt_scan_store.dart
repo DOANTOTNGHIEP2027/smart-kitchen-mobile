@@ -5,6 +5,7 @@ import 'package:mobx/mobx.dart';
 
 import '../../../data/network/api_exception.dart';
 import '../../../utils/uuid.dart';
+import '../../inventory/domain/expiry_source.dart';
 import '../../inventory/ocr/data/ocr_image_service.dart';
 import '../../inventory/ocr/domain/ocr_scan_result.dart' show OcrImageSource;
 import '../../inventory/ocr/stores/ocr_store.dart'
@@ -85,6 +86,9 @@ class ReceiptScanStore {
   /// Sau commitMatched(): shoppingItemId đã chắc COMPLETED / không chắc.
   final ObservableSet<String> committedItemIds = ObservableSet<String>();
   final ObservableSet<String> failedItemIds = ObservableSet<String>();
+
+  /// Bảng số ngày HSD theo danh mục của lần quét hiện tại (rỗng nếu BE cũ).
+  Map<String, int> _categoryExpiryDays = const <String, int>{};
 
   Uint8List? _compressedBytes;
   String? _idempotencyKey;
@@ -248,6 +252,7 @@ class ReceiptScanStore {
     if (_cancelled) return _finishCancelled(); // response về sát lúc Huỷ — bỏ
     runInAction(() {
       _meta.value = result.meta;
+      _categoryExpiryDays = result.categoryExpiryDays;
       matchedItems.addAll(result.matchedItems);
       unmatchedItems.addAll(result.unmatchedItems);
       selectedLineKeys.addAll(result.matchedItems.map((line) => line.lineKey));
@@ -299,17 +304,33 @@ class ReceiptScanStore {
     if (index < 0) return;
     final item = unmatchedItems[index];
     if (item.isLocked) return;
-    runInAction(() {
-      unmatchedItems[index] = item.copyWith(
-        name: name,
-        category: identical(category, _notProvided) ? item.category : category,
-        quantity: identical(quantity, _notProvided) ? item.quantity : quantity,
-        unit: identical(unit, _notProvided) ? item.unit : unit,
-        expiryDate: identical(expiryDate, _notProvided) ? item.expiryDate : expiryDate,
-        confirmStatus: ReceiptConfirmStatus.pending,
-        confirmError: null,
+    var updated = item.copyWith(
+      name: name,
+      category: identical(category, _notProvided) ? item.category : category,
+      quantity: identical(quantity, _notProvided) ? item.quantity : quantity,
+      unit: identical(unit, _notProvided) ? item.unit : unit,
+      expiryDate: identical(expiryDate, _notProvided) ? item.expiryDate : expiryDate,
+      confirmStatus: ReceiptConfirmStatus.pending,
+      confirmError: null,
+    );
+    // Đổi danh mục → HSD gợi ý theo bảng mặc định, trừ khi người dùng đã sửa
+    // HSD tay hoặc lần sửa này truyền HSD tường minh.
+    final newCategory = updated.category;
+    final days = newCategory == null ? null : _categoryExpiryDays[newCategory];
+    if (!identical(category, _notProvided) &&
+        newCategory != item.category &&
+        days != null &&
+        identical(expiryDate, _notProvided) &&
+        item.expiryDate == item.suggestedExpiry) {
+      final base = meta?.purchaseDate ?? DateTime.now();
+      final suggested = DateTime(base.year, base.month, base.day + days);
+      updated = updated.copyWith(
+        expiryDate: suggested,
+        suggestedExpiry: suggested,
+        expirySource: ExpirySource.categoryDefault,
       );
-    });
+    }
+    runInAction(() => unmatchedItems[index] = updated);
   }
 
   // ── Ghi ───────────────────────────────────────────────────────────────
@@ -476,6 +497,7 @@ class ReceiptScanStore {
   /// Gọi bên trong runInAction.
   void _clearResult() {
     _meta.value = null;
+    _categoryExpiryDays = const <String, int>{};
     _matchedCommitted.value = false;
     matchedItems.clear();
     unmatchedItems.clear();
