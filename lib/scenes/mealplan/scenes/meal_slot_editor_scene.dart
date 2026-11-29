@@ -12,6 +12,7 @@ import '../../../widgets/app_scaffold.dart';
 import '../../planning/widgets/slot_guest_diner_entry.dart';
 import '../domain/meal_composition.dart';
 import '../domain/meal_plan_slot.dart';
+import '../domain/meal_suggestion.dart';
 import '../domain/recipe_check.dart';
 import '../../recipe/domain/recipe.dart';
 import '../../recipe/scenes/recipe_list_scene.dart';
@@ -307,6 +308,20 @@ class _MealSlotEditorSceneState extends State<MealSlotEditorScene> {
     }
   }
 
+  /// Đồ thiếu theo BE (`recipe-check`) — đã nhân theo số người ăn thật của
+  /// bữa. BE không trả được (công thức ngoài danh mục, lỗi) ⇒ tự so với kho.
+  Future<List<IngredientItem>> _missingForSlot(
+      String slotId, String recipeId) async {
+    try {
+      final check =
+          await Get.find<MealPlanStore>().recipeCheck(slotId, recipeId);
+      if (check != null) return check.missingIngredients;
+    } on ApiException catch (_) {
+      // Rơi về tính cục bộ bên dưới.
+    }
+    return missingForRecipe(recipeId);
+  }
+
   Future<void> _finish(MealPlanSlot slot) async {
     if (_isFinishing) return;
     setState(() => _isFinishing = true);
@@ -316,6 +331,7 @@ class _MealSlotEditorSceneState extends State<MealSlotEditorScene> {
         slotDate: slot.slotDate,
         mealTime: slot.mealTime,
         dishes: slot.dishes,
+        missingOf: (recipeId) => _missingForSlot(slot.id, recipeId),
       );
       if (done && mounted) Get.back<void>();
     } finally {
