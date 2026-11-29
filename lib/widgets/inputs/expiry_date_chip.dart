@@ -58,11 +58,16 @@ class ExpiryDateChip extends StatelessWidget {
     final initial = date == null
         ? today
         : DateTime(date!.year, date!.month, date!.day);
+    // Khoảng chọn phải chứa ngày đang hiện: ngày gợi ý cũ hơn mốc đầu (hoá đơn
+    // cũ, OCR đọc sai năm) từng làm showDatePicker lỗi assert — bấm chip không
+    // mở được lịch để sửa.
+    final defaultFirst = DateTime(now.year - 1);
+    final defaultLast = DateTime(now.year + 10);
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 10),
+      firstDate: initial.isBefore(defaultFirst) ? initial : defaultFirst,
+      lastDate: initial.isAfter(defaultLast) ? initial : defaultLast,
     );
     if (picked != null) onChanged(picked);
   }

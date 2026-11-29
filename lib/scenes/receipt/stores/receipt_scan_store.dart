@@ -322,7 +322,7 @@ class ReceiptScanStore {
         days != null &&
         identical(expiryDate, _notProvided) &&
         item.expiryDate == item.suggestedExpiry) {
-      final base = meta?.purchaseDate ?? DateTime.now();
+      final base = receiptExpiryBaseDate(meta?.purchaseDate, DateTime.now());
       final suggested = DateTime(base.year, base.month, base.day + days);
       updated = updated.copyWith(
         expiryDate: suggested,
@@ -508,3 +508,17 @@ class ReceiptScanStore {
 }
 
 const Object _notProvided = Object();
+
+/// Ngày gốc cộng số ngày bảo quản — cùng luật với BE
+/// (`ReceiptScanServiceImpl.expiryBaseDate`): ngày mua trên hoá đơn nếu trong 7
+/// ngày gần đây, ngược lại hôm nay (hoá đơn cũ / OCR đọc sai năm không được cho
+/// ra HSD gợi ý nằm trong quá khứ).
+DateTime receiptExpiryBaseDate(DateTime? purchaseDate, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  if (purchaseDate == null) return today;
+  final day = DateTime(purchaseDate.year, purchaseDate.month, purchaseDate.day);
+  if (day.isAfter(today) || day.isBefore(DateTime(today.year, today.month, today.day - 7))) {
+    return today;
+  }
+  return day;
+}

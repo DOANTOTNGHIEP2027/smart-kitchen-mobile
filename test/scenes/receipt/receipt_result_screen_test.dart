@@ -472,7 +472,9 @@ void main() {
 
     testWidgets('đổi chip danh mục → HSD gợi ý trên thẻ đổi theo ngay',
         (tester) async {
-      final meatExpiry = DateTime(2026, 10, 16); // ngày mua 14/10 + 2
+      final now = DateTime.now();
+      final purchase = DateTime(now.year, now.month, now.day - 1);
+      final meatExpiry = DateTime(purchase.year, purchase.month, purchase.day + 2);
       final meat = ReceiptUnmatchedItem(
         itemId: 'u-4',
         name: 'Thịt heo',
@@ -490,7 +492,7 @@ void main() {
         ReceiptScanResult(
           meta: ReceiptScanMeta(
             scanId: 'scan-1',
-            purchaseDate: DateTime(2026, 10, 14),
+            purchaseDate: purchase,
             currency: 'VND',
           ),
           matchedItems: const <ReceiptMatchedItem>[],
@@ -510,7 +512,7 @@ void main() {
       await tester.tap(inCard('Rau củ'));
       await tester.pumpAndSettle();
 
-      expect(inCard(chipText(DateTime(2026, 10, 19))), findsOneWidget);
+      expect(inCard(chipText(DateTime(purchase.year, purchase.month, purchase.day + 5))), findsOneWidget);
       expect(inCard(chipText(meatExpiry)), findsNothing);
     });
 
