@@ -1045,6 +1045,8 @@
   "@shoppingConflictAddedBody": { "placeholders": { "name": { "type": "String" } } },
   "shoppingConflictOk": "OK",
   "notificationResolvedLabel": "Handled",
+  "notificationShowMore": "Show more",
+  "notificationShowLess": "Show less",
   "shoppingAssign": "Assign",
   "shoppingAssignedMe": "Me",
   "shoppingAssigneeFormer": "Former member",

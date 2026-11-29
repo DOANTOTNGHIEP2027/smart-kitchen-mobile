@@ -302,9 +302,9 @@ class _NotificationTile extends StatelessWidget {
                       fontWeight: unread ? FontWeight.w700 : FontWeight.w500),
                 ),
                 if (notification.body != null)
-                  Text(notification.body!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+                  _ExpandableBody(
+                      id: notification.id,
+                      text: notification.body!,
                       style: textTheme.bodyMedium),
                 Text(relativeTime(context, notification.receivedAt),
                     style: textTheme.labelSmall),
@@ -335,6 +335,69 @@ class _NotificationTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Nội dung thông báo: gọn 2 dòng, dài hơn thì có "Xem thêm" / "Thu gọn" để
+/// đọc hết ngay tại danh sách (không phải thông báo nào cũng mở ra màn khác).
+class _ExpandableBody extends StatefulWidget {
+  const _ExpandableBody({required this.id, required this.text, this.style});
+
+  static const int collapsedLines = 2;
+
+  final String id;
+  final String text;
+  final TextStyle? style;
+
+  @override
+  State<_ExpandableBody> createState() => _ExpandableBodyState();
+}
+
+class _ExpandableBodyState extends State<_ExpandableBody> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final painter = TextPainter(
+            text: TextSpan(text: widget.text, style: widget.style),
+            maxLines: _ExpandableBody.collapsedLines,
+            textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
+          )..layout(maxWidth: constraints.maxWidth);
+          final overflows = painter.didExceedMaxLines;
+          painter.dispose();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                widget.text,
+                key: ValueKey<String>('notification-body-${widget.id}'),
+                maxLines: _expanded ? null : _ExpandableBody.collapsedLines,
+                overflow:
+                    _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+                style: widget.style,
+              ),
+              if (overflows || _expanded)
+                InkWell(
+                  key: ValueKey<String>('notification-expand-${widget.id}'),
+                  onTap: () => setState(() => _expanded = !_expanded),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: AppDimens.xs),
+                    child: Text(
+                      _expanded
+                          ? context.l10n.notificationShowLess
+                          : context.l10n.notificationShowMore,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      );
 }
 
 /// "Vừa xong" / "x phút trước" / "x giờ trước" / ngày.
