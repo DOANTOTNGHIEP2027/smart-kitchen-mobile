@@ -2946,6 +2946,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'This item was just updated by someone else — the price you entered was not saved. Untick and tick again to re-enter it.';
 
   @override
+  String get shoppingConflictTitle => 'Someone already bought this item';
+
+  @override
+  String get shoppingConflictBoughtAnyway => 'I bought it too';
+
+  @override
+  String get shoppingConflictNotBought => 'Not bought, dismiss';
+
+  @override
+  String get shoppingConflictSaveFailed =>
+      'Could not save your purchase. Try again later.';
+
+  @override
   String get shoppingAssign => 'Assign';
 
   @override

@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../../../data/db/app_database.dart';
 import '../../../data/db/read_cache_dao.dart';
+import '../../../data/network/dio_client.dart';
 import '../../../services/connectivity_service.dart';
 import '../../../stores/session_store.dart';
 import '../../../stores/realtime_store.dart';
@@ -12,6 +13,7 @@ import '../../profile/api/health_api.dart';
 import '../../profile/stores/family_store.dart';
 import '../domain/shopping_list_sink_impl.dart';
 import '../data/shopping_api.dart';
+import '../data/shopping_conflict_api.dart';
 import '../data/shopping_dao.dart';
 import '../stores/shopping_store.dart';
 
@@ -35,6 +37,8 @@ class ShoppingListBinding extends Bindings {
           onRosterStale: () {
             if (Get.isRegistered<FamilyStore>()) Get.find<FamilyStore>().loadRoster();
           },
+          // Demo/test không đăng ký DioClient → không báo xung đột mua (chỉ mất giá như cũ).
+          conflictApi: Get.isRegistered<DioClient>() ? ShoppingConflictApi(Get.find<DioClient>()) : null,
         ),
         permanent: true,
       );

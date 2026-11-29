@@ -6,6 +6,9 @@ import '../../../data/db/app_database.dart';
 import '../domain/shopping_item.dart';
 import 'shopping_mapper.dart';
 
+/// Thao tác hàng đợi: báo xung đột mua offline (`POST /shopping/purchase-conflicts`).
+const String kConflictReportOperation = 'CONFLICT_REPORT';
+
 class ShoppingDao {
   ShoppingDao(this._db);
   final AppDatabase _db;
@@ -53,6 +56,11 @@ class ShoppingDao {
         payload: <String, dynamic>{if (price != null) 'price': price, 'revertPrice': previous.price});
     return false;
   }
+
+  /// Báo xung đột mua (offline) chưa gửi được — đi chung hàng đợi để lần sync
+  /// sau gửi lại; dòng món có thể đã bị xoá nên payload mang đủ thông tin.
+  Future<void> enqueueConflictReport(ShoppingItem item, Map<String, dynamic> payload) =>
+      _insertQueue(item, kConflictReportOperation, null, payload: payload);
 
   Future<void> _insertQueue(ShoppingItem item, String operation, int? baseVersion, {Map<String, dynamic>? payload}) =>
       _db.into(_db.shoppingSyncQueueEntries).insert(ShoppingSyncQueueEntriesCompanion.insert(

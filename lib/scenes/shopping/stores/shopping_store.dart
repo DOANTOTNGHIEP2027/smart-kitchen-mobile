@@ -10,6 +10,7 @@ import '../../../services/connectivity_service.dart';
 import '../../../stores/household_scoped.dart';
 import '../../../stores/session_store.dart';
 import '../data/shopping_api.dart';
+import '../data/shopping_conflict_api.dart';
 import '../data/shopping_dao.dart';
 import '../data/shopping_mapper.dart';
 import '../domain/shopping_item.dart';
@@ -19,9 +20,11 @@ import '../domain/shopping_item.dart';
 enum PriceLostReason { stale, itemDeleted, listClosed }
 
 class ShoppingStore with HouseholdScoped {
-  ShoppingStore({required ShoppingDao dao, required ShoppingApi api, required ConnectivityService connectivity, required SessionStore session, void Function()? onRosterStale})
-      : _dao = dao, _api = api, _connectivity = connectivity, _session = session, _onRosterStale = onRosterStale;
+  ShoppingStore({required ShoppingDao dao, required ShoppingApi api, required ConnectivityService connectivity, required SessionStore session, void Function()? onRosterStale, ShoppingConflictApi? conflictApi})
+      : _dao = dao, _api = api, _connectivity = connectivity, _session = session, _onRosterStale = onRosterStale, _conflictApi = conflictApi;
   final ShoppingDao _dao; final ShoppingApi _api; final ConnectivityService _connectivity; final SessionStore _session;
+  /// Null trong test cũ / demo — khi đó xung đột mua chỉ báo như trước (mất giá).
+  final ShoppingConflictApi? _conflictApi;
   /// Gọi khi BE báo `ERR_SHOP_ASSIGNEE_INVALID` — roster cục bộ đã cũ (#134).
   final void Function()? _onRosterStale;
   StreamSubscription<List<ShoppingItem>>? _itemsSub;
@@ -170,9 +173,9 @@ class ShoppingStore with HouseholdScoped {
     on ApiException catch (e) {
       // §10: món không còn ở server / danh sách đã sang tuần mới — rollback
       // không áp dụng, xoá row (như drain).
-      if (_isGone(e)) { await _dao.delete(item.id); if (sentPrice != null) _markPriceLost(_goneReason(e), epoch); return; }
+      if (_isGone(e)) { await _dao.delete(item.id); if (sentPrice != null) _markPriceLost(_goneReason(e), epoch); if (completing) await _reportLostPurchase(next, e, sentPrice); return; }
       await _dao.upsert(item); _setError(e, epoch);
-      if (_isStaleToggle(e) && !isStaleEpoch(epoch)) { if (sentPrice != null) _markPriceLost(PriceLostReason.stale, epoch); await sync(); }
+      if (_isStaleToggle(e) && !isStaleEpoch(epoch)) { if (sentPrice != null) _markPriceLost(PriceLostReason.stale, epoch); if (completing) await _reportLostPurchase(next, e, sentPrice); await sync(); }
     }
   }
 
@@ -387,6 +390,11 @@ class ShoppingStore with HouseholdScoped {
         // Bản chụp hàng đợi có thể cũ: entry đã bị huỷ cặp trong lúc drain gửi
         // entry trước — gửi nó sẽ toggle server ngược ý người dùng.
         if (!await _dao.hasQueueEntry(entry.id)) continue;
+        // Báo xung đột: dòng món có thể đã bị xoá — xử lý trước bước đọc row.
+        if (entry.operation == kConflictReportOperation) {
+          if (await _sendQueuedConflictReport(entry)) continue;
+          break;
+        }
         final item = await _dao.getById(entry.itemId);
         if (item == null) {
           await _dao.removeQueue(entry.id);
@@ -484,16 +492,71 @@ class ShoppingStore with HouseholdScoped {
     if (entry.operation == 'CREATE') return false;
     // Món không còn (xoá ở máy khác) / danh sách đã sang tuần mới: entry vô
     // nghĩa — bỏ, xoá row cục bộ, KHÔNG kẹt hàng đợi (OD-20).
+    // Row cục bộ đang COMPLETED = lần tick này là "đánh dấu đã mua" (bỏ tick
+    // bị mất thì không có gì để hỏi).
+    final buying = item.status == ShoppingItemStatus.completed;
     if (_isGone(e)) {
       await _dao.removeQueue(entry.id);
       await _dao.delete(item.id);
       if (queuedPrice != null) _markPriceLost(_goneReason(e), epoch);
+      if (buying && !isStaleEpoch(epoch)) await _reportLostPurchase(item, e, queuedPrice);
       return true;
     }
     if (!_isStaleToggle(e)) return false;
     await _dao.removeQueue(entry.id);
     await _dao.upsert(item.copyWith(syncStatus: ShoppingSyncStatus.synced));
     if (queuedPrice != null) _markPriceLost(PriceLostReason.stale, epoch);
+    if (buying && !isStaleEpoch(epoch)) await _reportLostPurchase(item, e, queuedPrice);
+    return true;
+  }
+
+  /// Lần tick "đã mua" bị mất: người khác mua trước (409 kèm người mua) hoặc
+  /// món đã bị xoá (404 — vd xoá món ăn kéo theo đồ đi chợ). Báo BE để hộp thư
+  /// của mình có thông báo "A đã mua X" với 2 lựa chọn đã lỡ mua / chưa mua.
+  /// Mất mạng thì xếp hàng đợi, lần sync sau gửi lại. Không throw.
+  Future<void> _reportLostPurchase(ShoppingItem item, ApiException e, double? price) async {
+    final api = _conflictApi;
+    if (api == null) return;
+    final String reason;
+    if (e.code == 'ERR_SHOP_ITEM_NOT_FOUND') {
+      reason = 'REMOVED';
+    } else if (e.code == 'ERR_SHOP_ITEM_VERSION_CONFLICT' && e.details?['status'] == 'COMPLETED') {
+      reason = 'TAKEN';
+    } else {
+      // Sửa khác (đổi tên/số lượng) hoặc danh sách đã sang tuần — không phải "người khác đã mua".
+      return;
+    }
+    final payload = <String, dynamic>{
+      'reason': reason,
+      'name': item.name,
+      'quantity': item.quantity,
+      'unit': item.unit,
+      if (item.category != null) 'category': item.category,
+      if (price != null) 'price': price,
+      if (reason == 'TAKEN' && e.details?['completedBy'] != null) 'completedBy': e.details!['completedBy'],
+    };
+    try {
+      await api.report(payload);
+    } on NetworkException {
+      await _dao.enqueueConflictReport(item, payload);
+    } catch (_) {
+      // BE từ chối (payload hỏng / mất quyền) — gửi lại cũng không thành.
+    }
+  }
+
+  /// Gửi lại báo xung đột đã xếp hàng. `true` = xong (gửi được hoặc bỏ hẳn),
+  /// `false` = vẫn mất mạng, dừng drain.
+  Future<bool> _sendQueuedConflictReport(ShoppingSyncQueueEntry entry) async {
+    final api = _conflictApi;
+    if (api == null) { await _dao.removeQueue(entry.id); return true; }
+    try {
+      await api.report(jsonDecode(entry.payload) as Map<String, dynamic>);
+    } on NetworkException {
+      return false;
+    } catch (_) {
+      // Bị từ chối vĩnh viễn — bỏ, không chặn các entry phía sau.
+    }
+    await _dao.removeQueue(entry.id);
     return true;
   }
   /// Household đổi trong lúc request bay → lỗi/mất giá của household cũ KHÔNG

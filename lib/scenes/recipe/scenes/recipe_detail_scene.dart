@@ -11,6 +11,8 @@ import '../../../widgets/app_cached_image.dart';
 import '../../../widgets/app_scaffold.dart';
 import '../../../widgets/buttons/app_button.dart';
 import '../../../widgets/states/app_state_view.dart';
+import '../../cooking/widgets/start_cooking_guard.dart';
+import '../../mealplan/stores/meal_plan_store.dart';
 import '../domain/recipe.dart';
 import '../stores/recipe_detail_store.dart';
 import '../../../utils/unit_label.dart';
@@ -45,6 +47,17 @@ class _RecipeDetailSceneState extends State<RecipeDetailScene> {
     super.initState();
     _store = Get.find<RecipeDetailStore>(tag: widget.recipeId);
     _store.load();
+  }
+
+  /// `cookedAt` đọc SỐNG từ [MealPlanStore] khi biết món thực đơn — tham số
+  /// route chỉ là ảnh chụp lúc mở, sau khi nấu xong và quay lại sẽ cũ.
+  DateTime? _cookedAt() {
+    final dishId = widget.mealPlanDishId;
+    if (dishId != null && Get.isRegistered<MealPlanStore>()) {
+      final live = Get.find<MealPlanStore>().cookedAtOf(dishId);
+      if (live != null) return live;
+    }
+    return widget.cookedAt;
   }
 
   @override
@@ -83,7 +96,7 @@ class _RecipeDetailSceneState extends State<RecipeDetailScene> {
               viewOnly: widget.viewOnly,
               onStartCooking: () => _store.startCooking(
                 mealPlanDishId: widget.mealPlanDishId,
-                cookedAt: widget.cookedAt,
+                cookedAt: _cookedAt(),
               ),
             ),
           ),
@@ -140,10 +153,16 @@ class _RecipeDetailBody extends StatelessWidget {
           if (viewOnly)
             const SizedBox.shrink()
           else if (recipe.hasSteps)
-            AppButton(
-              label: context.l10n.recipeStartCooking,
-              icon: Icons.restaurant_rounded,
-              onPressed: onStartCooking,
+            // Observer riêng: cờ "đang mở luồng nấu" đổi không dựng lại cả
+            // trang; đang chạy thì tắt nút để không mở 2 lần.
+            Observer(
+              builder: (_) => AppButton(
+                key: const ValueKey<String>('recipe-start-cooking'),
+                label: context.l10n.recipeStartCooking,
+                icon: Icons.restaurant_rounded,
+                isLoading: isStartingCooking,
+                onPressed: onStartCooking,
+              ),
             )
           else
             _NoStepsNotice(message: context.l10n.recipeNoSteps),

@@ -5230,6 +5230,30 @@ abstract class AppLocalizations {
   /// **'This item was just updated by someone else — the price you entered was not saved. Untick and tick again to re-enter it.'**
   String get shoppingPriceNotSaved;
 
+  /// No description provided for @shoppingConflictTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone already bought this item'**
+  String get shoppingConflictTitle;
+
+  /// No description provided for @shoppingConflictBoughtAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'I bought it too'**
+  String get shoppingConflictBoughtAnyway;
+
+  /// No description provided for @shoppingConflictNotBought.
+  ///
+  /// In en, this message translates to:
+  /// **'Not bought, dismiss'**
+  String get shoppingConflictNotBought;
+
+  /// No description provided for @shoppingConflictSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your purchase. Try again later.'**
+  String get shoppingConflictSaveFailed;
+
   /// No description provided for @shoppingAssign.
   ///
   /// In en, this message translates to:

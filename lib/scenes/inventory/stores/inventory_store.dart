@@ -204,6 +204,11 @@ class InventoryStore with HouseholdScoped {
           ? InventoryStatusFilter.all
           : filter);
 
+  /// Bật đúng [filter] (idempotent — gọi lại không tắt như
+  /// [toggleStatusFilter]); dùng khi mở Kho từ thông báo.
+  void setStatusFilter(InventoryStatusFilter filter) =>
+      runInAction(() => _statusFilter.value = filter);
+
   Future<void> clearSyncError() async {
     runInAction(() => _syncError.value = null);
   }

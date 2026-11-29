@@ -2911,6 +2911,19 @@ class AppLocalizationsVi extends AppLocalizations {
       'Món này vừa được người khác cập nhật — giá bạn nhập chưa được lưu. Bỏ tick rồi tick lại để nhập lại giá.';
 
   @override
+  String get shoppingConflictTitle => 'Món đi chợ đã có người mua';
+
+  @override
+  String get shoppingConflictBoughtAnyway => 'Tôi đã lỡ mua';
+
+  @override
+  String get shoppingConflictNotBought => 'Chưa mua, huỷ';
+
+  @override
+  String get shoppingConflictSaveFailed =>
+      'Không lưu được món bạn đã mua. Thử lại sau.';
+
+  @override
   String get shoppingAssign => 'Giao';
 
   @override

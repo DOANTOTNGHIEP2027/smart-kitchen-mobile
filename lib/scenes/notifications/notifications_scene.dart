@@ -18,7 +18,8 @@ import '../../widgets/feature_banner.dart';
 import '../../widgets/states/app_state_view.dart';
 import '../../widgets/states/view_state.dart';
 import '../mealplan/widgets/daily_attendance_sheet.dart';
-import 'notifications_routes.dart';
+import '../shopping/widgets/purchase_conflict_sheet.dart';
+import 'notification_navigation.dart';
 
 /// Hộp thư thông báo (fcm-notification-flow.md §8, N4; #201 đọc từ server).
 class NotificationsScene extends StatefulWidget {
@@ -47,8 +48,14 @@ class _NotificationsSceneState extends State<NotificationsScene> {
           planId: invite.planId, date: invite.date));
       return;
     }
+    if (notification.target == NotificationTarget.purchaseConflict) {
+      unawaited(showPurchaseConflictSheet(context, notification.data,
+          body: notification.body));
+      return;
+    }
     if (notification.target != NotificationTarget.notifications) {
-      Get.toNamed<void>(NotificationsRoutes.routeFor(notification.target));
+      openNotificationTarget(notification.target,
+          data: notification.data, type: notification.type);
     }
   }
 
@@ -258,7 +265,9 @@ class _NotificationTile extends StatelessWidget {
         NotificationTarget.mealPlan ||
         NotificationTarget.attendanceInvite =>
           Icons.restaurant_menu_rounded,
-        NotificationTarget.shopping => Icons.shopping_cart_outlined,
+        NotificationTarget.shopping ||
+        NotificationTarget.purchaseConflict =>
+          Icons.shopping_cart_outlined,
         NotificationTarget.household => Icons.group_outlined,
         NotificationTarget.notifications => Icons.notifications_none_rounded,
       };

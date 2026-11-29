@@ -10,7 +10,8 @@ import '../../stores/notification_store.dart';
 import '../../utils/l10n_x.dart';
 import '../../widgets/buttons/app_button.dart';
 import '../mealplan/widgets/daily_attendance_sheet.dart';
-import 'notifications_routes.dart';
+import '../shopping/widgets/purchase_conflict_sheet.dart';
+import 'notification_navigation.dart';
 
 /// Bọc body của shell (fcm-notification-flow.md §14.1, §14.5):
 /// - điều hướng theo `store.pendingTarget` CHỈ khi shell đã lên (Splash đã
@@ -54,7 +55,20 @@ class _ShellNotificationHostState extends State<ShellNotificationHost> {
                   planId: invite.planId, date: invite.date));
               return;
             }
-            Get.toNamed<void>(NotificationsRoutes.routeFor(pending));
+            // Xung đột mua offline → popup "đã lỡ mua / chưa mua".
+            if (pending == NotificationTarget.purchaseConflict && mounted) {
+              unawaited(showPurchaseConflictSheet(
+                context,
+                <String, String>{
+                  for (final e in (data ?? const <String, dynamic>{}).entries)
+                    e.key: '${e.value}',
+                },
+              ));
+              return;
+            }
+            // Tab của shell → đổi tab (+ bộ lọc Kho / ngày thực đơn), không
+            // đẩy bản sao màn đó chồng lên shell.
+            openNotificationTarget(pending, data: data);
           });
           // Màn đang đứng yên thì không có frame nào tới — chủ động xin 1
           // frame để callback chắc chắn chạy.

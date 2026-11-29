@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:get/get.dart';
@@ -6,6 +9,7 @@ import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../data/network/dio_client.dart';
 import '../../../utils/l10n_x.dart';
+import '../../mealplan/stores/meal_plan_store.dart';
 import '../data/guest_diner_api.dart';
 import '../scenes/planning_routes.dart';
 import '../stores/guest_diner_store.dart';
@@ -55,7 +59,20 @@ class _SlotGuestDinerEntryState extends State<SlotGuestDinerEntry> {
   Future<void> _open() async {
     await Get.toNamed<void>(
         PlanningRoutes.slotGuestDinersOf(widget.planId, widget.slotId));
-    if (mounted) await _store.load();
+    if (!mounted) return;
+    // Khách đổi số người ăn → BE tính lại nguyên liệu/khẩu phần của bữa; event
+    // realtime do chính mình gây ra bị bỏ qua nên tự tải lại thực đơn.
+    _refreshPlan();
+    await _store.load();
+  }
+
+  static void _refreshPlan() {
+    if (!Get.isRegistered<MealPlanStore>()) return;
+    unawaited(Get.find<MealPlanStore>().refreshPlan().then<void>((_) {},
+        onError: (Object error) {
+      developer.log('Tải lại thực đơn sau khi sửa khách lỗi: $error',
+          name: 'MealPlan');
+    }));
   }
 
   @override

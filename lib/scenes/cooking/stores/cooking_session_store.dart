@@ -40,6 +40,7 @@ class CookingSessionStore {
     required this.userId,
     this.recipeId,
     this.mealPlanDishId,
+    this.onDishCooked,
     String? sessionId,
   })  : _cookingApi = cookingApi,
         _recipeApi = recipeApi,
@@ -60,6 +61,10 @@ class CookingSessionStore {
   /// Món trong thực đơn đang nấu — gửi kèm `start()` để server đánh dấu món
   /// đã nấu khi hoàn thành.
   final String? mealPlanDishId;
+
+  /// Báo món thực đơn [mealPlanDishId] vừa nấu xong (thời điểm kết thúc
+  /// phiên) để thực đơn cập nhật ngay, không chờ tải lại.
+  final void Function(String mealPlanDishId, DateTime cookedAt)? onDishCooked;
 
   /// Biết sau `start()` (mode start) HOẶC truyền sẵn khi `entryMode == resume`.
   String? _sessionId;
@@ -402,6 +407,15 @@ class CookingSessionStore {
       });
       _cancelTimer();
       runInAction(() => _phase.value = CookingScreenPhase.completed);
+      final dishId = mealPlanDishId;
+      if (dishId != null) {
+        try {
+          onDishCooked?.call(dishId, result.session.endedAt ?? DateTime.now());
+        } catch (error) {
+          developer.log('Không cập nhật được món đã nấu: $error',
+              name: 'Cooking');
+        }
+      }
       await _clearProgress(result.session);
     } catch (e) {
       if (e is BusinessException &&

@@ -51,6 +51,10 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
   bool _selecting = false;
   final Set<String> _selectedIds = <String>{};
 
+  /// Cờ bận tầng widget: đang xoá nhiều món / đang mở luồng sửa-xoá 1 món.
+  bool _bulkDeleting = false;
+  final Set<String> _busyItemIds = <String>{};
+
   /// Món xoá được — cùng điều kiện với nút ⋮ (đã đồng bộ, chưa vào kho).
   static bool _deletable(ShoppingItem item) =>
       !item.inInventory && item.syncStatus == ShoppingSyncStatus.synced;
@@ -676,7 +680,9 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
               backgroundColor: AppColors.error,
               visualDensity: VisualDensity.compact,
             ),
-            onPressed: () => _deleteSelected(context, store, selected),
+            onPressed: _bulkDeleting
+                ? null
+                : () => _deleteSelected(context, store, selected),
             icon: const Icon(Icons.delete_outline_rounded, size: 18),
             label: Text(l10n.shoppingDeleteSelected(selected.length)),
           ),
@@ -692,6 +698,22 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
     );
   }
 
+  /// Mở sheet sửa/xoá của 1 món; trong lúc sheet/xoá đang chạy nút `⋮` của
+  /// món đó tắt để không mở chồng 2 luồng xoá.
+  Future<void> _openItemActions(
+    BuildContext context,
+    ShoppingStore store,
+    ShoppingItem item,
+  ) async {
+    if (!_busyItemIds.add(item.id)) return;
+    setState(() {});
+    try {
+      await openShoppingItemActions(context, store, item);
+    } finally {
+      if (mounted) setState(() => _busyItemIds.remove(item.id));
+    }
+  }
+
   Future<void> _deleteSelected(
     BuildContext context,
     ShoppingStore store,
@@ -705,8 +727,14 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
       confirmLabel: l10n.delete,
       isDestructive: true,
     );
-    if (!ok || !context.mounted) return;
-    final outcome = await store.removeMany(selected);
+    if (!ok || !context.mounted || _bulkDeleting) return;
+    setState(() => _bulkDeleting = true);
+    final ({List<String> failed, ApiException? error}) outcome;
+    try {
+      outcome = await store.removeMany(selected);
+    } finally {
+      if (mounted) setState(() => _bulkDeleting = false);
+    }
     if (!mounted) return;
     final failed = outcome.failed.toSet();
     setState(() {
@@ -1019,8 +1047,9 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                     icon: const Icon(Icons.more_vert_rounded, size: 20),
                     onPressed: item.syncStatus == ShoppingSyncStatus.synced &&
                             isOnline &&
-                            !store.isAssigning(item.id)
-                        ? () => openShoppingItemActions(context, store, item)
+                            !store.isAssigning(item.id) &&
+                            !_busyItemIds.contains(item.id)
+                        ? () => _openItemActions(context, store, item)
                         : null,
                   ),
               ],

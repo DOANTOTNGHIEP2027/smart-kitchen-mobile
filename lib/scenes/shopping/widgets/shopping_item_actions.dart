@@ -62,6 +62,9 @@ Future<void> openShoppingItemActions(
   }
 }
 
+/// Id món đang gọi xoá — cờ bận ở tầng widget (không thuộc store).
+final Set<String> _deletingItemIds = <String>{};
+
 Future<void> _delete(
   BuildContext context,
   ShoppingStore store,
@@ -75,7 +78,14 @@ Future<void> _delete(
     isDestructive: true,
   );
   if (!ok || !context.mounted) return;
-  final error = await store.remove(item);
+  // Đang xoá đúng món này (bấm lặp qua 2 sheet) ⇒ bỏ qua lần sau.
+  if (!_deletingItemIds.add(item.id)) return;
+  final ApiException? error;
+  try {
+    error = await store.remove(item);
+  } finally {
+    _deletingItemIds.remove(item.id);
+  }
   if (!context.mounted) return;
   _report(
     context,
