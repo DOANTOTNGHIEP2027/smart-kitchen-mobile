@@ -112,6 +112,9 @@ class Recipe {
     this.steps,
     this.nutrition,
     this.favorite = RecipeFavoriteState.empty,
+    this.servingsTarget,
+    this.scaledIngredients,
+    this.servingsCapped = false,
   });
 
   final String id;
@@ -132,33 +135,21 @@ class Recipe {
   final DateTime updatedAt;
   final RecipeFavoriteState favorite;
 
-  bool get hasSteps => steps != null && steps!.isNotEmpty;
+  /// W1 — chỉ có ở `GET /recipes/{id}`: số người sẽ nấu (BE đã quy, FE không
+  /// nhân). `null` = công thức không ghi số suất hoặc server cũ.
+  final int? servingsTarget;
 
-  /// Bản hiển thị cho một món trong thực đơn: nguyên liệu + khẩu phần đã quy
-  /// theo số người ăn của bữa (dinh dưỡng giữ nguyên — đã tính mỗi suất).
-  Recipe copyWithScaled({
-    required List<RecipeIngredient> ingredients,
-    int? serves,
-  }) =>
-      Recipe(
-        id: id,
-        householdId: householdId,
-        name: name,
-        cuisine: cuisine,
-        dietTypes: dietTypes,
-        prepTimeMinutes: prepTimeMinutes,
-        cookTimeMinutes: cookTimeMinutes,
-        serves: serves ?? this.serves,
-        difficulty: difficulty,
-        thumbnailUrl: thumbnailUrl,
-        ingredients: ingredients,
-        steps: steps,
-        nutrition: nutrition,
-        source: source,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-        favorite: favorite,
-      );
+  /// Lượng cho [servingsTarget]; `null` = server cũ ⇒ dùng [ingredients].
+  final List<RecipeIngredient>? scaledIngredients;
+
+  /// Hệ số bị chặn ở 10× công thức.
+  final bool servingsCapped;
+
+  /// Nguyên liệu để hiển thị: lượng đã quy nếu có, không thì công thức gốc.
+  List<RecipeIngredient>? get displayIngredients =>
+      scaledIngredients ?? ingredients;
+
+  bool get hasSteps => steps != null && steps!.isNotEmpty;
 
   Recipe copyWithFavorite(RecipeFavoriteState value) => Recipe(
         id: id,
@@ -178,6 +169,9 @@ class Recipe {
         createdAt: createdAt,
         updatedAt: updatedAt,
         favorite: value,
+        servingsTarget: servingsTarget,
+        scaledIngredients: scaledIngredients,
+        servingsCapped: servingsCapped,
       );
 }
 

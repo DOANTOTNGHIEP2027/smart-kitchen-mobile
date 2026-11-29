@@ -1331,6 +1331,36 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String servingsFor(int count) {
+    return 'Cho $count người';
+  }
+
+  @override
+  String servingsBase(int count) {
+    return 'Công thức gốc cho $count người';
+  }
+
+  @override
+  String get servingsCapped => 'Lượng tối đa gấp 10 công thức';
+
+  @override
+  String get servingsUpdateFailed => 'Không đổi được số người';
+
+  @override
+  String get servingsFewer => 'Bớt người';
+
+  @override
+  String get servingsMore => 'Thêm người';
+
+  @override
+  String get cookingIngredients => 'Nguyên liệu';
+
+  @override
+  String cookingIngredientsFor(int count) {
+    return 'Nguyên liệu · cho $count người';
+  }
+
+  @override
   String get recipeDifficulty => 'Độ khó';
 
   @override

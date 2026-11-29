@@ -66,17 +66,20 @@ class MealLogBinding extends Bindings {
 /// `start` tạo session mới; `resume` lấy session đã có.
 sealed class CookingArgs {
   const CookingArgs();
-  const factory CookingArgs.start(String recipeId, {String? mealPlanDishId}) =
-      _CookingStartArgs;
+  const factory CookingArgs.start(String recipeId,
+      {String? mealPlanDishId, int? servings}) = _CookingStartArgs;
   const factory CookingArgs.resume(String sessionId) = _CookingResumeArgs;
 }
 
 class _CookingStartArgs implements CookingArgs {
-  const _CookingStartArgs(this.recipeId, {this.mealPlanDishId});
+  const _CookingStartArgs(this.recipeId, {this.mealPlanDishId, this.servings});
   final String recipeId;
 
   /// Món trong thực đơn đang được nấu (nếu nấu từ thực đơn).
   final String? mealPlanDishId;
+
+  /// W1: số người người dùng đã chọn ở chi tiết món; `null` = server chọn.
+  final int? servings;
 }
 
 class _CookingResumeArgs implements CookingArgs {
@@ -105,7 +108,11 @@ class CookingSessionBinding extends Bindings {
         }
         final progressStore = Get.find<CookingProgressCoordinator>();
         return switch (args) {
-          _CookingStartArgs(:final recipeId, :final mealPlanDishId) =>
+          _CookingStartArgs(
+            :final recipeId,
+            :final mealPlanDishId,
+            :final servings
+          ) =>
             CookingSessionStore(
               cookingApi: cookingApi,
               recipeApi: recipeApi,
@@ -115,6 +122,7 @@ class CookingSessionBinding extends Bindings {
               recipeId: recipeId,
               mealPlanDishId: mealPlanDishId,
               onDishCooked: markMealPlanDishCooked,
+              initialServings: servings,
             ),
           _CookingResumeArgs(:final sessionId) => CookingSessionStore(
               cookingApi: cookingApi,

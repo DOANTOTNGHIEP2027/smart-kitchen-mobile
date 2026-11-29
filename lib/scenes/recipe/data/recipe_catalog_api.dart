@@ -17,7 +17,11 @@ abstract interface class RecipeCatalogApi {
   });
 
   Future<RecipePage> listFavorites({required int page, required int size});
-  Future<Recipe> getById(String recipeId);
+  /// W1: [mealPlanDishId] ⇒ lượng theo người ăn của bữa (cùng nguồn với màn
+  /// nấu); [servings] ⇒ quy sang số người người dùng chọn; không có gì ⇒ số
+  /// người trong hộ. Kết quả ở `scaledIngredients` / `servingsTarget`.
+  Future<Recipe> getById(String recipeId,
+      {int? servings, String? mealPlanDishId});
   Future<RecipeFavoriteState> setFavorite(String recipeId, bool isFavorite);
   Future<RecipeFavoriteState> setRating(String recipeId, int? rating);
 }
@@ -62,9 +66,15 @@ class RecipeCatalogApiImpl implements RecipeCatalogApi {
       });
 
   @override
-  Future<Recipe> getById(String recipeId) => _unwrap(() async {
+  Future<Recipe> getById(String recipeId,
+          {int? servings, String? mealPlanDishId}) =>
+      _unwrap(() async {
         final response = await _client.dio.get<Map<String, dynamic>>(
           '/api/v1/recipes/$recipeId',
+          queryParameters: <String, dynamic>{
+            if (servings != null) 'servings': servings,
+            if (mealPlanDishId != null) 'mealPlanDishId': mealPlanDishId,
+          },
         );
         return mapRecipe(_dataOf(response));
       });

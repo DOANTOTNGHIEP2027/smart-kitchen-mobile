@@ -2554,6 +2554,54 @@ abstract class AppLocalizations {
   /// **'Serves {count}'**
   String recipeServes(int count);
 
+  /// No description provided for @servingsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'For {count} people'**
+  String servingsFor(int count);
+
+  /// No description provided for @servingsBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Original recipe serves {count}'**
+  String servingsBase(int count);
+
+  /// No description provided for @servingsCapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Capped at 10× the recipe'**
+  String get servingsCapped;
+
+  /// No description provided for @servingsUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn't change the number of people'**
+  String get servingsUpdateFailed;
+
+  /// No description provided for @servingsFewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer people'**
+  String get servingsFewer;
+
+  /// No description provided for @servingsMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More people'**
+  String get servingsMore;
+
+  /// No description provided for @cookingIngredients.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredients'**
+  String get cookingIngredients;
+
+  /// No description provided for @cookingIngredientsFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredients · for {count}'**
+  String cookingIngredientsFor(int count);
+
   /// No description provided for @recipeDifficulty.
   ///
   /// In en, this message translates to:

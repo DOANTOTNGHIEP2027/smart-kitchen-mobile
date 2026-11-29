@@ -1,3 +1,4 @@
+import '../../recipe/domain/recipe.dart';
 import '../domain/cooking_session_step.dart';
 import '../domain/cooking_session.dart';
 import '../domain/cooking_session_result.dart';
@@ -38,7 +39,28 @@ CookingSession mapCookingSession(Map<String, dynamic> json) {
     stepsSnapshot: (json['stepsSnapshot'] as List<dynamic>?)
         ?.map((Object? e) => mapCookingSessionStep(e as Map<String, dynamic>))
         .toList(growable: false),
+    // W1 — field additive: server cũ không trả ⇒ null / rỗng.
+    servingsTarget: (json['servingsTarget'] as num?)?.toInt(),
+    servingsBase: (json['servingsSnapshot'] as num?)?.toInt(),
+    ingredientsSnapshot: mapSessionIngredients(json['ingredientsSnapshot']),
+    scaledIngredients: mapSessionIngredients(json['scaledIngredients']),
+    servingsCapped: json['servingsCapped'] as bool? ?? false,
   );
+}
+
+/// `IngredientSnapshot[]` của buổi nấu; phần tử hỏng / thiếu tên bị bỏ.
+List<RecipeIngredient> mapSessionIngredients(Object? raw) {
+  if (raw is! List) return const <RecipeIngredient>[];
+  return <RecipeIngredient>[
+    for (final Object? item in raw)
+      if (item is Map && item['name'] is String)
+        RecipeIngredient(
+          name: item['name'] as String,
+          quantity: (item['quantity'] as num?)?.toDouble(),
+          unit: item['unit'] as String?,
+          note: item['note'] as String?,
+        ),
+  ];
 }
 
 /// Parse `IngredientDeduction` — field `shortfallQuantity` camelCase theo OAS.

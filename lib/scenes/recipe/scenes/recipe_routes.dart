@@ -41,7 +41,8 @@ class RecipeDetailBinding extends Bindings {
     final recipeId = Get.parameters['id'];
     if (recipeId == null || recipeId.isEmpty) return;
     Get.lazyPut<RecipeDetailStore>(
-      () => RecipeDetailStore(recipeId, Get.find<RecipeCatalogApi>()),
+      () => RecipeDetailStore(recipeId, Get.find<RecipeCatalogApi>(),
+          mealPlanDishId: Get.parameters['dishId']),
       tag: recipeId,
     );
   }

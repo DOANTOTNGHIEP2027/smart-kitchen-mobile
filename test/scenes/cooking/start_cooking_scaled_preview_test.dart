@@ -12,7 +12,6 @@ import 'package:smart_kitchen_mobile/scenes/cooking/widgets/start_cooking_guard.
 import 'package:smart_kitchen_mobile/scenes/mealplan/data/cooking_preview_api.dart';
 import 'package:smart_kitchen_mobile/scenes/mealplan/domain/meal_suggestion.dart';
 import 'package:smart_kitchen_mobile/scenes/recipe/data/recipe_catalog_api.dart';
-import 'package:smart_kitchen_mobile/scenes/recipe/stores/recipe_detail_store.dart';
 import 'package:smart_kitchen_mobile/scenes/shopping/data/shopping_api.dart';
 import 'package:smart_kitchen_mobile/scenes/shopping/domain/shopping_item.dart';
 import 'package:smart_kitchen_mobile/stores/session_store.dart';
@@ -37,7 +36,7 @@ class _PreviewApi extends CookingPreviewApi {
   }
 }
 
-/// Món thực đơn: báo thiếu + màn chi tiết theo lượng ĐÃ QUY theo người ăn
+/// Món thực đơn: báo thiếu theo lượng ĐÃ QUY theo người ăn
 /// (cooking-preview của BE) — cùng lượng buổi nấu trừ kho. Trước đây dùng
 /// lượng gốc nên mua đủ "phần thiếu" vẫn bị báo không đủ khi nấu xong.
 void main() {
@@ -56,7 +55,10 @@ void main() {
     Get.put<SessionStore>(newSession())
         .applyHouseholdContext(householdId: 'h1', role: 'MEMBER');
     recipeApi = _RecipeApi();
-    when(() => recipeApi.getById(any())).thenAnswer((_) async => buildRecipe('r1'));
+    when(() => recipeApi.getById(any(),
+            servings: any(named: 'servings'),
+            mealPlanDishId: any(named: 'mealPlanDishId')))
+        .thenAnswer((_) async => buildRecipe('r1'));
     Get.put<RecipeCatalogApi>(recipeApi);
     final shoppingApi = _ShoppingApi();
     when(() => shoppingApi.list(any()))
@@ -89,7 +91,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(api.calls, <String>['dish-1']);
-    verifyNever(() => recipeApi.getById(any()));
+    verifyNever(() => recipeApi.getById(any(),
+        servings: any(named: 'servings'),
+        mealPlanDishId: any(named: 'mealPlanDishId')));
     expect(find.text('Kho chưa đủ nguyên liệu'), findsOneWidget);
     expect(find.textContaining('• Trứng gà — 2'), findsOneWidget);
     Get.back<void>();
@@ -105,32 +109,22 @@ void main() {
     await startCookingWithShoppingCheck('r1', mealPlanDishId: 'dish-1');
     await tester.pumpAndSettle();
 
-    verify(() => recipeApi.getById('r1')).called(1);
+    verify(() => recipeApi.getById('r1', mealPlanDishId: 'dish-1')).called(1);
     expect(find.text('COOKING', skipOffstage: false), findsOneWidget);
   });
 
-  test('màn chi tiết: nguyên liệu + khẩu phần theo số người ăn; dinh dưỡng giữ nguyên', () async {
-    Get.put<CookingPreviewApi>(_PreviewApi(preview));
-    final store = RecipeDetailStore('r1', recipeApi);
-    final base = buildRecipe('r1');
+  testWidgets('W1: đã đổi số người → bỏ preview, so kho với lượng quy từ GET /recipes',
+      (tester) async {
+    final api = _PreviewApi(preview);
+    Get.put<CookingPreviewApi>(api);
+    await pumpHost(tester);
 
-    expect(store.displayOf(base), same(base), reason: 'chưa có preview → công thức gốc');
-    await store.loadPreview('dish-1');
-    final shown = store.displayOf(base);
+    await startCookingWithShoppingCheck('r1', mealPlanDishId: 'dish-1', servings: 6);
+    await tester.pumpAndSettle();
 
-    expect(shown.serves, 4);
-    expect(shown.ingredients!.single.name, 'Trứng gà');
-    expect(shown.ingredients!.single.quantity, 4);
-    expect(shown.nutrition, same(base.nutrition));
-  });
-
-  test('preview lỗi → màn chi tiết giữ công thức gốc', () async {
-    Get.put<CookingPreviewApi>(_PreviewApi(NetworkException()));
-    final store = RecipeDetailStore('r1', recipeApi);
-    final base = buildRecipe('r1');
-
-    await store.loadPreview('dish-1');
-
-    expect(store.displayOf(base), same(base));
+    expect(api.calls, isEmpty);
+    verify(() => recipeApi.getById('r1', servings: 6, mealPlanDishId: 'dish-1'))
+        .called(1);
+    expect(find.text('COOKING', skipOffstage: false), findsOneWidget);
   });
 }

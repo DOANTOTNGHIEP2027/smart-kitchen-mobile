@@ -1713,6 +1713,11 @@ class DemoBackendAdapter implements HttpClientAdapter {
       'startedBy': _userId,
       'status': 'ACTIVE',
       'totalSteps': (recipe['steps'] as List<dynamic>).length,
+      // W1: công thức demo không ghi số suất ⇒ không quy, sheet nguyên liệu
+      // chỉ liệt kê tên (servingsTarget vắng ⇒ không có bộ chọn số người).
+      'ingredientsSnapshot': (recipe['ingredients'] as List<dynamic>)
+          .map((name) => <String, dynamic>{'name': name})
+          .toList(growable: false),
       'startedAt': DateTime.now().toUtc().toIso8601String(),
       'endedAt': null,
     };

@@ -50,6 +50,9 @@ import 'dish_cooked_dialog.dart';
 /// Chọn sang Đi chợ khi kho thiếu ⇒ thêm luôn phần thiếu vào danh sách đi chợ
 /// (gắn với món thực đơn nếu có) để người dùng không phải tự tạo lại.
 ///
+/// [servings] (W1): số người người dùng đã chọn ở chi tiết món, chuyển tới
+/// `POST /cooking/sessions`; `null` ⇒ server chọn.
+///
 /// Chống bấm lặp: trong lúc đang đọc công thức + đi chợ ([isStartingCooking])
 /// lần gọi sau bị bỏ qua — nút "Bắt đầu nấu" đọc cờ này trong `Observer` để
 /// tự tắt. Cờ CHỈ giữ qua bước kiểm tra (luôn kết thúc); popup sau đó đã có
@@ -60,6 +63,7 @@ Future<void> startCookingWithShoppingCheck(
   String? mealPlanDishId,
   DateTime? cookedAt,
   List<IngredientItem>? missingIngredients,
+  int? servings,
 }) async {
   if (_startCookingBusy.value) return;
   if (cookedAt != null) {
@@ -69,14 +73,14 @@ Future<void> startCookingWithShoppingCheck(
   runInAction(() => _startCookingBusy.value = true);
   final (List<ShoppingItem>, List<IngredientItem>) found;
   try {
-    found = await _findPendingAndShortages(
-        recipeId, mealPlanDishId, missingIngredients);
+    found = await _findPendingAndShortages(recipeId, missingIngredients,
+        mealPlanDishId: mealPlanDishId, servings: servings);
   } finally {
     runInAction(() => _startCookingBusy.value = false);
   }
   final (pending, shortages) = found;
   if (pending.isEmpty && shortages.isEmpty) {
-    _goCooking(recipeId, mealPlanDishId);
+    _goCooking(recipeId, mealPlanDishId, servings);
     return;
   }
   final choice = await Get.dialog<_PendingChoice>(
@@ -84,7 +88,7 @@ Future<void> startCookingWithShoppingCheck(
   );
   switch (choice) {
     case _PendingChoice.cookAnyway:
-      _goCooking(recipeId, mealPlanDishId);
+      _goCooking(recipeId, mealPlanDishId, servings);
     case _PendingChoice.goShopping:
       await addShortagesToShopping(shortages, mealPlanDishId);
       Get.toNamed<void>(AppRoutes.shopping);
@@ -126,18 +130,20 @@ Future<void> addShortagesToShopping(
   }
 }
 
-void _goCooking(String recipeId, String? mealPlanDishId) {
+void _goCooking(String recipeId, String? mealPlanDishId, int? servings) {
   Get.toNamed<void>(
     CookingRoutes.session,
-    arguments: CookingArgs.start(recipeId, mealPlanDishId: mealPlanDishId),
+    arguments: CookingArgs.start(recipeId,
+        mealPlanDishId: mealPlanDishId, servings: servings),
   );
 }
 
 Future<(List<ShoppingItem>, List<IngredientItem>)> _findPendingAndShortages(
   String recipeId,
+  List<IngredientItem>? missingIngredients, {
   String? mealPlanDishId,
-  List<IngredientItem>? missingIngredients,
-) async {
+  int? servings,
+}) async {
   const none = (<ShoppingItem>[], <IngredientItem>[]);
   try {
     final householdId = Get.find<SessionStore>().householdId;
@@ -150,7 +156,9 @@ Future<(List<ShoppingItem>, List<IngredientItem>)> _findPendingAndShortages(
         permanent: true,
       );
     }
-    final preview = mealPlanDishId == null
+    // W1: đã đổi số người ([servings]) thì preview (theo người ăn) không còn
+    // đúng lượng sẽ nấu ⇒ so kho với lượng đã quy từ `GET /recipes`.
+    final preview = mealPlanDishId == null || servings != null
         ? null
         : await _loadCookingPreview(mealPlanDishId);
     final List<ShoppingItem> items;
@@ -162,11 +170,14 @@ Future<(List<ShoppingItem>, List<IngredientItem>)> _findPendingAndShortages(
       missing = preview.missing;
     } else {
       final (recipe, list) = await (
-        Get.find<RecipeCatalogApi>().getById(recipeId),
+        Get.find<RecipeCatalogApi>().getById(recipeId,
+            servings: servings, mealPlanDishId: mealPlanDishId),
         Get.find<ShoppingApi>().list(householdId),
       ).wait;
       items = list;
-      final ingredients = recipe.ingredients ?? const <RecipeIngredient>[];
+      // Lượng sẽ nấu (đã quy theo số người), không phải lượng gốc.
+      final ingredients =
+          recipe.displayIngredients ?? const <RecipeIngredient>[];
       ingredientNames = ingredients.map((i) => i.name);
       missing = missingIngredients ??
           (Get.isRegistered<InventoryStore>()
