@@ -4528,6 +4528,42 @@ abstract class AppLocalizations {
   /// **'Removed {deleted} items. {skipped} meal-plan items can only be removed by the owner.'**
   String shoppingClearAllDoneSkippedAuto(int deleted, int skipped);
 
+  /// No description provided for @shoppingSelectToDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Select to delete'**
+  String get shoppingSelectToDelete;
+
+  /// No description provided for @shoppingSelectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get shoppingSelectAll;
+
+  /// No description provided for @shoppingDeleteSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete ({count})'**
+  String shoppingDeleteSelected(int count);
+
+  /// No description provided for @shoppingDeleteSelectedConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected items?'**
+  String get shoppingDeleteSelectedConfirmTitle;
+
+  /// No description provided for @shoppingDeleteSelectedConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items will be removed from the shopping list.'**
+  String shoppingDeleteSelectedConfirmMessage(int count);
+
+  /// No description provided for @shoppingDeleteSelectedPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {deleted} items, {failed} could not be removed: {reason}'**
+  String shoppingDeleteSelectedPartial(int deleted, int failed, String reason);
+
   /// No description provided for @shoppingDeleteForbidden.
   ///
   /// In en, this message translates to:

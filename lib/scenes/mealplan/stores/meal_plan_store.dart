@@ -136,6 +136,8 @@ class MealPlanStore extends GetLifeCycle {
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
 
+  static DateTime today() => clock();
+
   static bool isPastDate(DateTime date) {
     final now = clock();
     return DateTime(date.year, date.month, date.day)

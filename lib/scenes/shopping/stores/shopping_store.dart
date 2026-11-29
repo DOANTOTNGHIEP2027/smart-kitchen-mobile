@@ -298,6 +298,26 @@ class ShoppingStore with HouseholdScoped {
     }
   }
 
+  /// Xoá các món người dùng đã chọn — tuần tự qua [remove] (BE chưa có API xoá
+  /// hàng loạt). Không throw. Trả các id CHƯA xoá được và lỗi đầu tiên gặp.
+  Future<({List<String> failed, ApiException? error})> removeMany(List<ShoppingItem> items) async {
+    final failed = <String>[];
+    ApiException? error;
+    for (final item in items) {
+      try {
+        final e = await remove(item);
+        if (e == null) continue;
+        error ??= e;
+      } on ApiException catch (e) {
+        error ??= e;
+      } catch (_) {
+        // Lỗi cục bộ (Drift) — vẫn tính là chưa xoá, không throw.
+      }
+      failed.add(item.id);
+    }
+    return (failed: failed, error: error);
+  }
+
   /// "Xoá tất cả" món chưa mua — ONLINE-ONLY như [remove]. Thành công thì
   /// [sync] để dọn các row server đã xoá khỏi Drift.
   Future<({ShoppingClearResult? result, ApiException? error})> clearPending() async {
