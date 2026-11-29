@@ -337,16 +337,6 @@ class _MealSlotEditorSceneState extends State<MealSlotEditorScene> {
     _finishChecks.clear();
     try {
       if (!await _confirmAbsentAllergens(slot) || !mounted) return;
-      // Chốt món trên server TRƯỚC: máy khác chỉ hiện "Đã chốt" từ đây. Lỗi
-      // không chặn việc đẩy đồ đi chợ và đóng màn — món vẫn nấu được, chỉ
-      // còn hiện "Đang chọn".
-      try {
-        await Get.find<MealPlanStore>().finishSlot(slot.id);
-      } on Object catch (e) {
-        developer.log('finishSlot failed for slot ${slot.id}: $e',
-            name: 'mealplan');
-      }
-      if (!mounted) return;
       final done = await finishSlotShopping(
         context,
         slotDate: slot.slotDate,
@@ -354,7 +344,18 @@ class _MealSlotEditorSceneState extends State<MealSlotEditorScene> {
         dishes: slot.dishes,
         missingOf: (recipeId) => _missingForSlot(slot.id, recipeId),
       );
-      if (done && mounted) Get.back<void>();
+      // Huỷ ở bước nào (dị ứng / đồ thiếu) thì món vẫn "Đang chọn" — chỉ chốt
+      // trên server khi người dùng thật sự hoàn thành (máy khác hiện "Đã chốt"
+      // từ đây). Lỗi chốt không chặn việc đóng màn: món vẫn nấu được, chỉ còn
+      // hiện "Đang chọn".
+      if (!done) return;
+      try {
+        await Get.find<MealPlanStore>().finishSlot(slot.id);
+      } on Object catch (e) {
+        developer.log('finishSlot failed for slot ${slot.id}: $e',
+            name: 'mealplan');
+      }
+      if (mounted) Get.back<void>();
     } finally {
       _finishChecks.clear();
       if (mounted) setState(() => _isFinishing = false);
