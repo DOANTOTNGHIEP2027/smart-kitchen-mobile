@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:smart_kitchen_mobile/data/network/api_exception.dart';
 import 'package:smart_kitchen_mobile/routing/app_routes.dart';
+import 'package:smart_kitchen_mobile/scenes/inventory/domain/expiry_source.dart';
 import 'package:smart_kitchen_mobile/scenes/receipt/data/receipt_mapper.dart';
 import 'package:smart_kitchen_mobile/scenes/receipt/domain/receipt_matched_item.dart';
 import 'package:smart_kitchen_mobile/scenes/receipt/domain/receipt_scan_result.dart';
@@ -467,6 +468,50 @@ void main() {
         find.descendant(of: card, matching: find.text(viL10n.receiptUnitHint)),
         findsNothing,
       );
+    });
+
+    testWidgets('đổi chip danh mục → HSD gợi ý trên thẻ đổi theo ngay',
+        (tester) async {
+      final meatExpiry = DateTime(2026, 10, 16); // ngày mua 14/10 + 2
+      final meat = ReceiptUnmatchedItem(
+        itemId: 'u-4',
+        name: 'Thịt heo',
+        category: 'Thịt',
+        quantity: 1,
+        rawName: 'THIT HEO',
+        rawQuantity: 1,
+        rawUnit: 'kg',
+        expiryDate: meatExpiry,
+        suggestedExpiry: meatExpiry,
+        expirySource: ExpirySource.categoryDefault,
+      );
+      await harness.pumpResult(
+        tester,
+        ReceiptScanResult(
+          meta: ReceiptScanMeta(
+            scanId: 'scan-1',
+            purchaseDate: DateTime(2026, 10, 14),
+            currency: 'VND',
+          ),
+          matchedItems: const <ReceiptMatchedItem>[],
+          unmatchedItems: <ReceiptUnmatchedItem>[meat],
+          categoryExpiryDays: const <String, int>{'Thịt': 2, 'Rau củ': 5},
+        ),
+      );
+
+      final card = _key('receipt-unmatched-u-4');
+      final material = MaterialLocalizations.of(tester.element(card));
+      String chipText(DateTime date) =>
+          viL10n.expiryChipSuggested(material.formatCompactDate(date));
+      Finder inCard(String text) =>
+          find.descendant(of: card, matching: find.text(text));
+      expect(inCard(chipText(meatExpiry)), findsOneWidget);
+
+      await tester.tap(inCard('Rau củ'));
+      await tester.pumpAndSettle();
+
+      expect(inCard(chipText(DateTime(2026, 10, 19))), findsOneWidget);
+      expect(inCard(chipText(meatExpiry)), findsNothing);
     });
 
     testWidgets(

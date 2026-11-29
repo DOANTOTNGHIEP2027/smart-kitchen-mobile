@@ -84,6 +84,8 @@ class ReceiptUnmatchedItem {
     Object? quantity = _unset,
     Object? unit = _unset,
     Object? expiryDate = _unset,
+    Object? suggestedExpiry = _unset,
+    ExpirySource? expirySource,
     ReceiptConfirmStatus? confirmStatus,
     Object? confirmError = _unset,
   }) {
@@ -105,8 +107,10 @@ class ReceiptUnmatchedItem {
       expiryDate: identical(expiryDate, _unset)
           ? this.expiryDate
           : expiryDate as DateTime?,
-      suggestedExpiry: suggestedExpiry,
-      expirySource: expirySource,
+      suggestedExpiry: identical(suggestedExpiry, _unset)
+          ? this.suggestedExpiry
+          : suggestedExpiry as DateTime?,
+      expirySource: expirySource ?? this.expirySource,
       confirmStatus: confirmStatus ?? this.confirmStatus,
       confirmError: identical(confirmError, _unset)
           ? this.confirmError

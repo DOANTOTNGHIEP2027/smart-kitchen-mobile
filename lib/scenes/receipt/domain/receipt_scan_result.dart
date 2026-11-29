@@ -28,9 +28,14 @@ class ReceiptScanResult {
     required this.meta,
     required this.matchedItems,
     required this.unmatchedItems,
+    this.categoryExpiryDays = const <String, int>{},
   });
 
   final ReceiptScanMeta meta;
   final List<ReceiptMatchedItem> matchedItems;
   final List<ReceiptUnmatchedItem> unmatchedItems;
+
+  /// Số ngày HSD mặc định theo nhãn FoodCategory — để đổi chip danh mục thì
+  /// HSD gợi ý đổi theo ngay. BE cũ không gửi → rỗng.
+  final Map<String, int> categoryExpiryDays;
 }

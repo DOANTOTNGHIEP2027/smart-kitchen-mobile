@@ -182,6 +182,34 @@ void main() {
       expect(item.isValidForConfirm, isFalse);
     });
 
+    test('parse categoryExpiryDays thành Map<String, int>', () {
+      final json = fullScanJson()
+        ..['categoryExpiryDays'] = <String, dynamic>{
+          'Rau củ': 5,
+          'Thịt': 2,
+          'Gia vị': 365,
+          'Khác': 7,
+        };
+
+      final result = ReceiptMapper.scanResultFromJson(json);
+
+      expect(result.categoryExpiryDays, <String, int>{
+        'Rau củ': 5,
+        'Thịt': 2,
+        'Gia vị': 365,
+        'Khác': 7,
+      });
+    });
+
+    test('thiếu / null categoryExpiryDays (BE cũ) → rỗng', () {
+      expect(
+        ReceiptMapper.scanResultFromJson(fullScanJson()).categoryExpiryDays,
+        isEmpty,
+      );
+      final json = fullScanJson()..['categoryExpiryDays'] = null;
+      expect(ReceiptMapper.scanResultFromJson(json).categoryExpiryDays, isEmpty);
+    });
+
     test('chỉ thiếu unit → giữ số lượng, rawUnit null', () {
       final json = fullScanJson();
       (json['unmatchedItems'] as List<Map<String, dynamic>>).single['unit'] =

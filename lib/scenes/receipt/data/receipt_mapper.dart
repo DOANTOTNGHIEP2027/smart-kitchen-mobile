@@ -29,7 +29,18 @@ class ReceiptMapper {
         for (final raw in unmatched)
           _unmatched(Map<String, dynamic>.from(raw as Map)),
       ],
+      categoryExpiryDays: _categoryExpiryDays(json['categoryExpiryDays']),
     );
+  }
+
+  /// `{nhãn danh mục: số ngày}`; thiếu/sai kiểu → rỗng, bỏ qua giá trị lạ.
+  static Map<String, int> _categoryExpiryDays(Object? raw) {
+    if (raw is! Map) return const <String, int>{};
+    return <String, int>{
+      for (final entry in raw.entries)
+        if (entry.key is String && entry.value is num)
+          entry.key as String: (entry.value as num).toInt(),
+    };
   }
 
   /// 'yyyy-MM-dd' → DateTime local (không có giờ/múi giờ).
