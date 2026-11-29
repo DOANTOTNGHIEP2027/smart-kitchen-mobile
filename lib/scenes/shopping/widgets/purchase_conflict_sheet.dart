@@ -21,10 +21,11 @@ const String kConflictNotBought = 'NOT_BOUGHT';
 /// Thông báo `SHOPPING_PURCHASE_CONFLICT`: lần tick "đã mua" lúc offline bị mất
 /// (người khác mua trước, món đã bị xoá, hoặc danh sách tuần đã đóng). Hai
 /// lựa chọn, mỗi thông báo chỉ chọn được MỘT lần (BE chặn theo `conflictId`):
-/// - "Tôi đã lỡ mua" → nhập giá → BE tạo dòng ĐÃ MUA riêng (không đụng dòng
-///   người mua trước). Người khác mua trước → mở checkout như thường (gợi ý
-///   hạn, cất kho). Món đã bị xoá / danh sách đã đóng → popup "đã thêm vào
-///   danh sách đi chợ" + OK → tab Đi chợ.
+/// - "Tôi đã lỡ mua" → BE tạo dòng ĐÃ MUA riêng (không đụng dòng người mua
+///   trước). Người khác mua trước → nhập giá → mở checkout như thường (gợi ý
+///   hạn, cất kho). Món đã bị xoá / danh sách đã đóng → KHÔNG hỏi giá lại
+///   (dùng giá đã nhập lúc offline) → popup "đã thêm vào danh sách đi chợ" +
+///   OK → tab Đi chợ.
 /// - "Chưa mua, huỷ" → ghi kết quả, đóng.
 ///
 /// [data] là data của thông báo — mang đủ tên/số lượng/đơn vị vì dòng gốc có
@@ -104,11 +105,15 @@ class _PurchaseConflictSheetState extends State<PurchaseConflictSheet> {
 
   Future<void> _boughtAnyway() async {
     if (_saving || _resolution != null) return;
-    final enteredPrice = await showModalBottomSheet<double>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => PriceCaptureSheet(itemName: _name),
-    );
+    // Món đã bị xoá / danh sách đã đóng: không hỏi giá lại — dùng giá đã nhập
+    // lúc tick offline (data.price), người dùng đã nhập một lần rồi.
+    final enteredPrice = _itemGone
+        ? null
+        : await showModalBottomSheet<double>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => PriceCaptureSheet(itemName: _name),
+          );
     if (!mounted) return;
     final householdId = Get.isRegistered<SessionStore>()
         ? Get.find<SessionStore>().householdId
