@@ -24,6 +24,14 @@ String devicePlatformName([TargetPlatform? platform]) =>
         ? 'IOS'
         : 'ANDROID';
 
+/// Thiết bị tự vẽ được thông báo có nút (Đã dùng / Bỏ / Nấu hôm nay) từ push
+/// data-only (`render=LOCAL`, `NotificationService` + `quickActionBackgroundEntry`).
+/// Chỉ Android: BE chỉ gửi bản data-only có nút cho thiết bị ANDROID khai báo
+/// `supportsQuickActions=true` (#130); thiếu field ⇒ BE coi là `false` và gửi
+/// notification thường không có nút.
+bool deviceSupportsQuickActions([TargetPlatform? platform]) =>
+    devicePlatformName(platform) == 'ANDROID';
+
 class DeviceApiImpl implements DeviceApi {
   DeviceApiImpl(this._client);
 
@@ -36,6 +44,7 @@ class DeviceApiImpl implements DeviceApi {
           data: <String, dynamic>{
             'deviceToken': fcmToken,
             'platform': devicePlatformName(),
+            'supportsQuickActions': deviceSupportsQuickActions(),
           },
         );
         // Response 201 `{registered: true}` — không cần parse body.
