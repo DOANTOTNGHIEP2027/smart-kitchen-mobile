@@ -1416,5 +1416,12 @@
   "monthlyRecapSpendTrend": "Xu hướng theo tuần",
   "monthlyRecapSpendCategoryEmpty": "Chưa có khoản chi nào được nhập giá trong tháng này",
   "monthlyRecapSpendUpsell": "Xem chi tiêu theo nhóm và xu hướng theo tuần với gói Premium",
-  "monthlyRecapSpendDetailNeutral": "Chưa có dữ liệu chi tiết cho tháng này."
+  "monthlyRecapSpendDetailNeutral": "Chưa có dữ liệu chi tiết cho tháng này.",
+  "mealExtrasTitle": "Bữa trưa, bữa tối",
+  "mealExtrasDessert": "Gợi ý thêm món tráng miệng",
+  "mealExtrasDrink": "Gợi ý thêm đồ uống",
+  "mealExtrasHint": "Áp dụng từ lần tạo thực đơn tiếp theo.",
+  "mealExtrasOwnerOnly": "Chỉ chủ hộ thay đổi được.",
+  "mealExtrasLoadFailed": "Không tải được cài đặt.",
+  "mealExtrasSaveFailed": "Chưa lưu được cài đặt, vui lòng thử lại."
 }
