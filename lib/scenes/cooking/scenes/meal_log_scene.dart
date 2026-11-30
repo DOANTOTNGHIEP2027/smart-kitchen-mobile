@@ -230,7 +230,11 @@ class _MealSectionHeader extends StatelessWidget {
           const SizedBox(width: AppDimens.xs),
           Expanded(
             child: Text(
-              mealTypeLabel(l10n, type),
+              // Nhóm có món từ thực đơn → dùng nhãn slot của BE.
+              entries
+                      .map((e) => e.mealSlotLabel)
+                      .firstWhere((l) => l != null, orElse: () => null) ??
+                  mealTypeLabel(l10n, type),
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: color,
                     fontWeight: FontWeight.w800,

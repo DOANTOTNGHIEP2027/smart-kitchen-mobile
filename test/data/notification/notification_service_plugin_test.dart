@@ -20,7 +20,7 @@ class _FakeQuickActionApi implements QuickActionApi {
   final List<(String, String)> calls = <(String, String)>[];
 
   @override
-  Future<InventoryQuickActionResult> apply({required String itemId, required String action}) async {
+  Future<InventoryQuickActionResult> apply({required String itemId, required String action, String? notificationId}) async {
     calls.add((itemId, action));
     if (error != null) throw error!;
     return result;

@@ -10,7 +10,7 @@ import 'package:smart_kitchen_mobile/data/notification/quick_action_api.dart';
 
 class _NoopQuickActionApi implements QuickActionApi {
   @override
-  Future<InventoryQuickActionResult> apply({required String itemId, required String action}) =>
+  Future<InventoryQuickActionResult> apply({required String itemId, required String action, String? notificationId}) =>
       throw UnimplementedError();
 }
 

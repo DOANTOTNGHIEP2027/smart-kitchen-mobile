@@ -12,6 +12,7 @@ import '../data/notification/notification_mapper.dart';
 import '../data/notification/notification_prefs.dart';
 import '../data/notification/notification_routing.dart';
 import '../data/notification/push_gateway.dart';
+import '../data/notification/quick_action_api.dart';
 import '../scenes/auth/stores/store_error.dart';
 import '../utils/transient_warning.dart';
 import '../widgets/states/view_state.dart';
@@ -34,11 +35,15 @@ class NotificationStore {
     required NotificationPrefs prefs,
     required SessionStore session,
     NotificationApi? api,
+    QuickActionApi? quickActionApi,
+    Future<void> Function()? onInventoryChanged,
   })  : _gateway = gateway,
         _deviceApi = deviceApi,
         _prefs = prefs,
         _session = session,
-        _api = api;
+        _api = api,
+        _quickActionApi = quickActionApi,
+        _onInventoryChanged = onInventoryChanged;
 
   /// Giới hạn danh sách trong phiên — chỉ áp khi không có API hộp thư.
   static const int maxNotifications = 50;
@@ -54,6 +59,11 @@ class NotificationStore {
   final NotificationPrefs _prefs;
   final SessionStore _session;
   final NotificationApi? _api;
+  final QuickActionApi? _quickActionApi;
+  final Future<void> Function()? _onInventoryChanged;
+
+  /// Id thông báo đang gọi quick-action — khoá nút chống bấm đúp.
+  final ObservableSet<String> _quickActionBusy = ObservableSet();
 
   final Observable<NotificationPermissionStatus> _permission =
       Observable(NotificationPermissionStatus.notDetermined);
@@ -529,6 +539,61 @@ class NotificationStore {
         }
       }
     });
+  }
+
+  bool isQuickActionBusy(String id) => _quickActionBusy.contains(id);
+
+  /// Nút "Đã dùng"/"Bỏ đi" của thông báo sắp hết hạn trong hộp thư. Gửi kèm
+  /// id thông báo để server đánh dấu đã xử lý; thành công thì cập nhật tại
+  /// chỗ + làm mới kho. Trả lỗi để màn hiện snackbar (null = thành công).
+  Future<ApiException?> applyQuickAction(String id, String action) async {
+    final api = _quickActionApi;
+    final index = notifications.indexWhere((n) => n.id == id);
+    if (api == null || index < 0 || _quickActionBusy.contains(id)) return null;
+    final target = notifications[index];
+    if (!target.canQuickAction) return null;
+    final serverId =
+        target.fromServer ? target.id : target.data['notificationId'];
+    final generation = _sessionGeneration;
+    runInAction(() => _quickActionBusy.add(id));
+    try {
+      await api.apply(
+        itemId: target.data['actionItemId']!,
+        action: action,
+        notificationId:
+            serverId == null || serverId.isEmpty ? null : serverId,
+      );
+    } catch (raw) {
+      final error = storeApiException(raw);
+      developer.log('Inbox quick action failed: $error', name: 'FCM');
+      return error;
+    } finally {
+      runInAction(() => _quickActionBusy.remove(id));
+    }
+    if (generation != _sessionGeneration) return null;
+    runInAction(() {
+      final i = notifications.indexWhere((n) => n.id == id);
+      if (i < 0) return;
+      final n = notifications[i];
+      final now = DateTime.now();
+      notifications[i] = n.copyWith(
+        read: true,
+        readAt: n.readAt ?? now,
+        resolvedAt: now,
+        resolution: action,
+      );
+      final count = _serverUnread.value;
+      if (!n.read && n.fromServer && count != null) {
+        _serverUnread.value = math.max(0, count - 1);
+      }
+    });
+    try {
+      await _onInventoryChanged?.call();
+    } catch (error) {
+      developer.log('Inventory refresh after quick action failed: $error',
+          name: 'FCM');
+    }
+    return null;
   }
 
   /// Kết quả đã chọn của thông báo mang [conflictId] trong hộp thư đang tải;

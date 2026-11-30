@@ -176,6 +176,33 @@ void main() {
       expect(ratios.fat, closeTo(27.3, 0.05));
     });
 
+    test('log nấu từ thực đơn: mealTime theo mealSlotKey của BE, không theo tiền tố/giờ', () {
+      final summary = computeWeeklyNutritionFromLogs(
+        weekStart: monday,
+        logs: <MealLogEntry>[
+          MealLogEntry(
+            id: 'slot-1',
+            householdId: 'h1',
+            memberId: selfId,
+            loggedBy: selfId,
+            sessionId: 'sess-1',
+            description: 'Cá kho',
+            caloriesKcal: 500,
+            requiresConfirmation: false,
+            confirmedByUser: false,
+            loggedAt: at(0, hour: 12),
+            status: MealEntryStatus.saved,
+            mealSlotKey: 'DINNER',
+            mealSlotLabel: 'Bữa tối',
+            mealSlotDate: monday,
+          ),
+        ],
+        memberId: selfId,
+        targetDailyCalories: 2000,
+      );
+      expect(summary.days.first.lines.single.mealTime, 'DINNER');
+    });
+
     test('tuần trống → score null, level unknown', () {
       final empty = computeWeeklyNutritionFromLogs(
         weekStart: monday,

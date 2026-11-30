@@ -37,6 +37,18 @@ MealType? parseMealTypeFromDescription(String? description) {
   return null;
 }
 
+/// Map `mealSlotKey` của BE sang bữa; key tự đặt (không phải 4 bữa chuẩn) xếp
+/// vào ăn vặt. Null khi log không gắn slot thực đơn.
+MealType? mealTypeFromSlotKey(String? key) {
+  if (key == null) return null;
+  return switch (key) {
+    'BREAKFAST' => MealType.breakfast,
+    'LUNCH' => MealType.lunch,
+    'DINNER' => MealType.dinner,
+    _ => MealType.snack,
+  };
+}
+
 /// Phần mô tả người dùng nhập, đã bỏ tiền tố `[<nhãn>]` (nhãn đã hiện riêng
 /// qua l10n ở card). Không khớp tiền tố → trả nguyên văn.
 String stripMealTypePrefix(String description) {

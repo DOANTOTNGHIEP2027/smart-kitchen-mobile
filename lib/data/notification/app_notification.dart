@@ -66,6 +66,13 @@ class AppNotification {
 
   bool get isResolved => resolution != null;
 
+  /// Thông báo sắp hết hạn chưa xử lý, có mặt hàng để bấm "Đã dùng"/"Bỏ đi"
+  /// ngay trong hộp thư (bản ghi cũ thiếu `actionItemId` thì không).
+  bool get canQuickAction =>
+      type == 'INVENTORY_EXPIRY_ALERT' &&
+      (data['actionItemId'] ?? '').isNotEmpty &&
+      !isResolved;
+
   AppNotification copyWith({
     bool? read,
     DateTime? readAt,

@@ -10,6 +10,7 @@ import 'package:smart_kitchen_mobile/data/notification/notification_mapper.dart'
 import 'package:smart_kitchen_mobile/data/notification/notification_prefs.dart';
 import 'package:smart_kitchen_mobile/data/notification/notification_routing.dart';
 import 'package:smart_kitchen_mobile/data/notification/push_gateway.dart';
+import 'package:smart_kitchen_mobile/data/notification/quick_action_api.dart';
 import 'package:smart_kitchen_mobile/domain/auth/auth_refresh_usecase.dart';
 import 'package:smart_kitchen_mobile/domain/auth/user_summary.dart';
 import 'package:smart_kitchen_mobile/stores/session_store.dart';
@@ -135,7 +136,11 @@ Future<void> signIn(SessionStore session) => session.setSession(
 
 /// Bản ghi server giả (`fromServer: true`) cho test hộp thư (#201).
 AppNotification serverNotification(String id,
-        {bool read = false, String type = 'INVENTORY_EXPIRY_ALERT', DateTime? at}) =>
+        {bool read = false,
+        String type = 'INVENTORY_EXPIRY_ALERT',
+        DateTime? at,
+        Map<String, String> data = const <String, String>{},
+        String? resolution}) =>
     AppNotification(
       id: id,
       type: type,
@@ -143,8 +148,31 @@ AppNotification serverNotification(String id,
       receivedAt: at ?? DateTime(2026, 11, 20),
       title: 'T-$id',
       read: read,
+      data: data,
       fromServer: true,
+      resolvedAt: resolution == null ? null : DateTime(2026, 11, 21),
+      resolution: resolution,
     );
+
+/// Quick-action giả: ghi lại lời gọi; lỗi/treo bơm được.
+class FakeQuickActionApi implements QuickActionApi {
+  Object? error;
+  Completer<void>? hold;
+  final List<(String, String, String?)> calls = <(String, String, String?)>[];
+
+  @override
+  Future<InventoryQuickActionResult> apply({
+    required String itemId,
+    required String action,
+    String? notificationId,
+  }) async {
+    calls.add((itemId, action, notificationId));
+    if (hold != null) await hold!.future;
+    if (error != null) throw error!;
+    return InventoryQuickActionResult(
+        itemId: itemId, itemName: 'Sữa', action: action, applied: true);
+  }
+}
 
 /// API hộp thư giả: dữ liệu theo trang trong bộ nhớ, lỗi/treo bơm được.
 class FakeNotificationApi implements NotificationApi {

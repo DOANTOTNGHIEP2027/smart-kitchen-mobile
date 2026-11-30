@@ -3,7 +3,9 @@ import 'package:smart_kitchen_mobile/scenes/cooking/domain/meal_log_entry.dart';
 import 'package:smart_kitchen_mobile/scenes/cooking/domain/meal_type.dart';
 import 'package:smart_kitchen_mobile/scenes/cooking/scenes/meal_log_scene.dart';
 
-MealLogEntry _entry(String id, String description, DateTime loggedAt) => MealLogEntry(
+MealLogEntry _entry(String id, String description, DateTime loggedAt,
+        {String? slotKey, String? slotLabel}) =>
+    MealLogEntry(
       id: id,
       householdId: 'h1',
       memberId: 'u1',
@@ -14,6 +16,8 @@ MealLogEntry _entry(String id, String description, DateTime loggedAt) => MealLog
       confirmedByUser: false,
       loggedAt: loggedAt,
       status: MealEntryStatus.saved,
+      mealSlotKey: slotKey,
+      mealSlotLabel: slotLabel,
     );
 
 void main() {
@@ -36,6 +40,23 @@ void main() {
       // Ghi bữa trưa lúc 15h vẫn vào nhóm trưa.
       final late = _entry('a', '[Bữa trưa] Cơm gà', DateTime(2026, 11, 28, 15));
       expect(late.mealGroup, MealType.lunch);
+    });
+
+    test('mealSlotKey của BE thắng tiền tố và giờ ghi', () {
+      final e = _entry('d', '[Bữa trưa] Cá kho', DateTime(2026, 11, 28, 12),
+          slotKey: 'DINNER', slotLabel: 'Bữa tối');
+      expect(e.mealGroup, MealType.dinner);
+      expect(_entry('e', 'x', DateTime(2026, 11, 28, 12), slotKey: 'BREAKFAST').mealGroup,
+          MealType.breakfast);
+      expect(_entry('f', 'x', DateTime(2026, 11, 28, 7), slotKey: 'LUNCH').mealGroup,
+          MealType.lunch);
+      expect(_entry('g', 'x', DateTime(2026, 11, 28, 7), slotKey: 'SNACK').mealGroup,
+          MealType.snack);
+    });
+
+    test('mealSlotKey tự đặt (không phải 4 bữa chuẩn) → ăn vặt', () {
+      expect(_entry('h', 'x', DateTime(2026, 11, 28, 7), slotKey: 'BUA_PHU_1').mealGroup,
+          MealType.snack);
     });
 
     test('không có tiền tố → suy theo giờ ghi', () {

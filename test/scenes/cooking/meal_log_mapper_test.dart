@@ -77,5 +77,47 @@ void main() {
       expect(e.nutrition!.proteinG, closeTo(20, 0.001));
       expect(e.foodItemsDetected, isNull);
     });
+
+    test('3 field slot thực đơn: parse khi có, null khi thiếu (log ghi tay)', () {
+      Map<String, dynamic> raw([Map<String, dynamic> extra = const {}]) =>
+          <String, dynamic>{
+            'id': 'log-3',
+            'householdId': 'h1',
+            'memberId': 'u1',
+            'loggedBy': 'u1',
+            'sessionId': 'sess-1',
+            'description': 'Cá kho',
+            'caloriesKcal': 400,
+            'requiresConfirmation': false,
+            'confirmedByUser': false,
+            'loggedAt': '2026-09-16T12:00:00Z',
+            ...extra,
+          };
+
+      final slot = MealLogMapper.fromJson(
+          raw(<String, dynamic>{
+            'mealSlotKey': 'DINNER',
+            'mealSlotLabel': 'Bữa tối',
+            'mealSlotDate': '2026-09-16',
+          }),
+          status: MealEntryStatus.saved);
+      expect(slot.mealSlotKey, 'DINNER');
+      expect(slot.mealSlotLabel, 'Bữa tối');
+      expect(slot.mealSlotDate, DateTime(2026, 9, 16));
+
+      final manual = MealLogMapper.fromJson(
+          raw(<String, dynamic>{
+            'mealSlotKey': null,
+            'mealSlotLabel': null,
+            'mealSlotDate': null,
+          }),
+          status: MealEntryStatus.saved);
+      expect(manual.mealSlotKey, isNull);
+      expect(manual.mealSlotLabel, isNull);
+      expect(manual.mealSlotDate, isNull);
+
+      final legacy = MealLogMapper.fromJson(raw(), status: MealEntryStatus.saved);
+      expect(legacy.mealSlotKey, isNull);
+    });
   });
 }
