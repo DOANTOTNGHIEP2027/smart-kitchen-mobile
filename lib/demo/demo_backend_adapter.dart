@@ -133,8 +133,14 @@ class DemoBackendAdapter implements HttpClientAdapter {
 
   final Map<String, dynamic> _weeklyRecap = DemoFixtures.weeklyRecap();
   final Map<String, dynamic> _householdStreak = DemoFixtures.householdStreak();
+  // Log demo đều ghi tay → 3 field slot thực đơn luôn null.
   final List<Map<String, dynamic>> _mealLogs = DemoFixtures.mealLogs()
-      .map((item) => Map<String, dynamic>.from(item))
+      .map((item) => <String, dynamic>{
+            ...item,
+            'mealSlotKey': null,
+            'mealSlotLabel': null,
+            'mealSlotDate': null,
+          })
       .toList(growable: true);
   var _mealLogSequence = 8;
 
@@ -2491,6 +2497,9 @@ class DemoBackendAdapter implements HttpClientAdapter {
       'confirmedByUser': false,
       'loggedAt': nowIso,
       'confirmedAt': null,
+      'mealSlotKey': null,
+      'mealSlotLabel': null,
+      'mealSlotDate': null,
     };
     _mealLogs.insert(0, entry);
     return _ok(201, entry);

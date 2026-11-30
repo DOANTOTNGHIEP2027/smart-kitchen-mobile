@@ -33,9 +33,11 @@ InventoryQuickActionResult inventoryQuickActionResultFromJson(
 }
 
 abstract interface class QuickActionApi {
+  /// [notificationId] (uuid hộp thư) → server đánh dấu thông báo đó đã xử lý.
   Future<InventoryQuickActionResult> apply({
     required String itemId,
     required String action,
+    String? notificationId,
   });
 }
 
@@ -54,13 +56,17 @@ class QuickActionApiImpl implements QuickActionApi {
   Future<InventoryQuickActionResult> apply({
     required String itemId,
     required String action,
+    String? notificationId,
     Options? options,
     CancelToken? cancelToken,
   }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         '/api/v1/inventory-items/$itemId/quick-action',
-        data: <String, dynamic>{'action': action},
+        data: <String, dynamic>{
+          'action': action,
+          if (notificationId != null) 'notificationId': notificationId,
+        },
         options: options,
         cancelToken: cancelToken,
       );

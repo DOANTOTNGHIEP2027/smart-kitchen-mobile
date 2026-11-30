@@ -28,6 +28,9 @@ class MealLogEntry {
     required this.loggedAt,
     this.confirmedAt,
     required this.status,
+    this.mealSlotKey,
+    this.mealSlotLabel,
+    this.mealSlotDate,
   });
 
   /// `local-<counter>` khi `status == pending/failed`, id UUID thật của BE khi `saved`.
@@ -48,12 +51,20 @@ class MealLogEntry {
   final DateTime? confirmedAt;
   final MealEntryStatus status;
 
+  /// Slot thực đơn của món nấu từ phiên gắn món trong thực đơn; null với log
+  /// ghi tay và nấu ngoài thực đơn.
+  final String? mealSlotKey;
+  final String? mealSlotLabel;
+  final DateTime? mealSlotDate;
+
   MealType? get mealType => parseMealTypeFromDescription(description);
 
-  /// Bữa để xếp nhóm trên màn nhật ký: bữa đã chọn lúc ghi (tiền tố mô tả);
-  /// món cũ không có tiền tố thì suy theo giờ ghi (giờ máy).
+  /// Bữa để xếp nhóm trên màn nhật ký: slot thực đơn từ BE → bữa đã chọn lúc
+  /// ghi (tiền tố mô tả) → suy theo giờ ghi (giờ máy).
   MealType get mealGroup =>
-      mealType ?? mealTypeByHour(loggedAt.toLocal().hour);
+      mealTypeFromSlotKey(mealSlotKey) ??
+      mealType ??
+      mealTypeByHour(loggedAt.toLocal().hour);
 
   MealConfidenceBadge get confidenceBadge {
     if (caloriesKcal == null) return MealConfidenceBadge.noEstimate;
@@ -95,6 +106,9 @@ class MealLogEntry {
       loggedAt: loggedAt,
       confirmedAt: confirmedAt ?? this.confirmedAt,
       status: status ?? this.status,
+      mealSlotKey: mealSlotKey,
+      mealSlotLabel: mealSlotLabel,
+      mealSlotDate: mealSlotDate,
     );
   }
 }

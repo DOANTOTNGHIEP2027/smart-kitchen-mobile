@@ -36,6 +36,11 @@ class MealLogMapper {
           ? null
           : DateTime.parse(json['confirmedAt'] as String),
       status: status,
+      mealSlotKey: json['mealSlotKey'] as String?,
+      mealSlotLabel: json['mealSlotLabel'] as String?,
+      mealSlotDate: json['mealSlotDate'] == null
+          ? null
+          : DateTime.parse(json['mealSlotDate'] as String),
     );
   }
 }

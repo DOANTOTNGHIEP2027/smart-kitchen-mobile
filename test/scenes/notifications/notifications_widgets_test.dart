@@ -284,17 +284,20 @@ void main() {
 
   group('NotificationsScene — hộp thư server (#201)', () {
     late FakeNotificationApi api;
+    late FakeQuickActionApi quick;
 
     Future<void> useApi(List<AppNotification> items, {Object? listError}) async {
       store.dispose();
       Get.delete<NotificationStore>();
       api = FakeNotificationApi(items: items, size: 20)..listError = listError;
+      quick = FakeQuickActionApi();
       store = NotificationStore(
           gateway: gateway..current = NotificationPermissionStatus.granted,
           deviceApi: deviceApi,
           prefs: prefs,
           session: session,
-          api: api);
+          api: api,
+          quickActionApi: quick);
       Get.put<NotificationStore>(store);
       await signIn(session);
       await store.init();
@@ -363,6 +366,55 @@ void main() {
       await useApi(<AppNotification>[]);
       await pumpApp(tester, initial: NotificationsRoutes.list);
       expect(find.text('Chưa có thông báo nào.'), findsOneWidget);
+    });
+
+    group('quick action sắp hết hạn', () {
+      const data = <String, String>{'actionItemId': 'item-1', 'actionItemName': 'Sữa'};
+
+      testWidgets('hiện nút khi có actionItemId và chưa xử lý; ẩn khi đã xử lý / thiếu id / khác loại',
+          (tester) async {
+        await useApi(<AppNotification>[
+          serverNotification('s1', data: data),
+          serverNotification('s2', data: data, resolution: 'DISCARD'),
+          serverNotification('s3'),
+          serverNotification('s4', type: 'HOUSEHOLD_MEMBER_JOINED', data: data),
+        ]);
+        await pumpApp(tester, initial: NotificationsRoutes.list);
+        expect(find.byKey(const ValueKey('notification-mark-used-s1')), findsOneWidget);
+        expect(find.byKey(const ValueKey('notification-discard-s1')), findsOneWidget);
+        expect(find.text('Đã dùng'), findsOneWidget);
+        expect(find.text('Bỏ đi'), findsOneWidget);
+        for (final id in <String>['s2', 's3', 's4']) {
+          expect(find.byKey(ValueKey('notification-mark-used-$id')), findsNothing);
+          expect(find.byKey(ValueKey('notification-discard-$id')), findsNothing);
+        }
+        expect(find.byKey(const ValueKey('notification-resolved-s2')), findsOneWidget);
+      });
+
+      testWidgets('bấm "Đã dùng" → gọi API kèm notificationId, ẩn nút, hiện đã xử lý', (tester) async {
+        await useApi(<AppNotification>[serverNotification('s1', data: data)]);
+        await pumpApp(tester, initial: NotificationsRoutes.list);
+        await tester.tap(find.byKey(const ValueKey('notification-mark-used-s1')));
+        await tester.pumpAndSettle();
+        expect(quick.calls.single, ('item-1', 'MARK_USED', 's1'));
+        expect(find.byKey(const ValueKey('notification-mark-used-s1')), findsNothing);
+        expect(find.byKey(const ValueKey('notification-resolved-s1')), findsOneWidget);
+        expect(find.text('INVENTORY'), findsNothing, reason: 'không điều hướng');
+      });
+
+      testWidgets('lỗi → snackbar, nút vẫn còn', (tester) async {
+        await useApi(<AppNotification>[serverNotification('s1', data: data)]);
+        quick.error = ServerException('ERR_UNKNOWN', 'x');
+        await pumpApp(tester, initial: NotificationsRoutes.list);
+        await tester.tap(find.byKey(const ValueKey('notification-discard-s1')));
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(SnackBar), findsOneWidget);
+        expect(find.text('Không thực hiện được thao tác từ thông báo'), findsOneWidget);
+        final button = tester.widget<OutlinedButton>(
+            find.byKey(const ValueKey('notification-discard-s1')));
+        expect(button.onPressed, isNotNull);
+      });
     });
   });
 }

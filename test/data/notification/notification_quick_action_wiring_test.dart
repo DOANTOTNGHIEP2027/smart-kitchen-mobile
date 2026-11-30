@@ -11,7 +11,7 @@ import 'quick_action_test_support.dart';
 class _NoopQuickActionApi implements QuickActionApi {
   @override
   Future<InventoryQuickActionResult> apply(
-          {required String itemId, required String action}) =>
+          {required String itemId, required String action, String? notificationId}) =>
       throw UnimplementedError();
 }
 

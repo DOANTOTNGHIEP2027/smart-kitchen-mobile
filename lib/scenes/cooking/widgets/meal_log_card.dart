@@ -67,9 +67,11 @@ class MealLogCard extends StatelessWidget {
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  if (entry.mealType != null) ...<Widget>[
+                  if (entry.mealSlotLabel != null ||
+                      entry.mealType != null) ...<Widget>[
                     Text(
-                      mealTypeLabel(context.l10n, entry.mealType!),
+                      entry.mealSlotLabel ??
+                          mealTypeLabel(context.l10n, entry.mealType!),
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,

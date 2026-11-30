@@ -192,12 +192,20 @@ Future<void> bootstrap() async {
 
   // #48 — quyền + token + danh sách trong phiên do NotificationStore giữ
   // (fcm-notification-flow.md §6); service chỉ là adapter platform.
+  Future<void> syncInventory() async {
+    if (Get.isRegistered<InventoryStore>()) {
+      await Get.find<InventoryStore>().syncFromServer();
+    }
+  }
+
   final notificationStore = NotificationStore(
     gateway: FirebasePushGateway(firebaseAvailable: firebaseAvailable),
     deviceApi: Get.find<DeviceApi>(),
     prefs: SecureNotificationPrefs(),
     session: sessionStore,
     api: Get.find<NotificationApi>(),
+    quickActionApi: Get.find<QuickActionApi>(),
+    onInventoryChanged: syncInventory,
   );
   Get.put<NotificationStore>(notificationStore, permanent: true);
   final notificationService = NotificationService(
@@ -205,11 +213,7 @@ Future<void> bootstrap() async {
     firebaseAvailable: firebaseAvailable,
     onNavigate: notificationStore.navigateTo,
     onNavigationData: notificationStore.setPendingData,
-    onInventoryChanged: () async {
-      if (Get.isRegistered<InventoryStore>()) {
-        await Get.find<InventoryStore>().syncFromServer();
-      }
-    },
+    onInventoryChanged: syncInventory,
   )..attachSink(notificationStore.addNotification);
   Get.put<NotificationService>(notificationService, permanent: true);
 

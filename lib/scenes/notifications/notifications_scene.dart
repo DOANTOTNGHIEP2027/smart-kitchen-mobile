@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../constants/app_colors_extension.dart';
 import '../../constants/app_dimens.dart';
+import '../../data/network/api_exception.dart';
 import '../../data/notification/app_notification.dart';
 import '../../data/notification/notification_routing.dart';
 import '../../data/notification/push_gateway.dart';
@@ -57,6 +58,19 @@ class _NotificationsSceneState extends State<NotificationsScene> {
       openNotificationTarget(notification.target,
           data: notification.data, type: notification.type);
     }
+  }
+
+  /// "Đã dùng"/"Bỏ đi" ngay trong hộp thư; lỗi → snackbar, nút vẫn còn.
+  Future<void> _quickAction(AppNotification notification, String action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final error = await _store.applyQuickAction(notification.id, action);
+    if (error == null) return;
+    messenger.showSnackBar(SnackBar(
+      content: Text(error is NetworkException
+          ? l10n.notificationNoNetwork
+          : l10n.notificationActionFailed),
+    ));
   }
 
   @override
@@ -130,6 +144,9 @@ class _NotificationsSceneState extends State<NotificationsScene> {
                           : _NotificationTile(
                               notification: items[i],
                               onTap: () => _open(items[i]),
+                              store: store,
+                              onQuickAction: (action) =>
+                                  unawaited(_quickAction(items[i], action)),
                             ),
                   ),
                 ),
@@ -259,10 +276,17 @@ class NotificationPermissionBanner extends StatelessWidget {
 }
 
 class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({required this.notification, required this.onTap});
+  const _NotificationTile({
+    required this.notification,
+    required this.onTap,
+    required this.store,
+    required this.onQuickAction,
+  });
 
   final AppNotification notification;
   final VoidCallback onTap;
+  final NotificationStore store;
+  final ValueChanged<String> onQuickAction;
 
   IconData get _icon => switch (notification.target) {
         NotificationTarget.inventory => Icons.kitchen_outlined,
@@ -316,6 +340,30 @@ class _NotificationTile extends StatelessWidget {
                       style: textTheme.labelSmall?.copyWith(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600)),
+                // Sắp hết hạn: xử lý mặt hàng ngay tại hộp thư.
+                if (notification.canQuickAction)
+                  Observer(builder: (_) {
+                    final busy = store.isQuickActionBusy(notification.id);
+                    return Wrap(
+                      spacing: AppDimens.sm,
+                      children: <Widget>[
+                        OutlinedButton(
+                          key: ValueKey<String>(
+                              'notification-mark-used-${notification.id}'),
+                          onPressed:
+                              busy ? null : () => onQuickAction('MARK_USED'),
+                          child: Text(l10n.notificationActionMarkUsed),
+                        ),
+                        OutlinedButton(
+                          key: ValueKey<String>(
+                              'notification-discard-${notification.id}'),
+                          onPressed:
+                              busy ? null : () => onQuickAction('DISCARD'),
+                          child: Text(l10n.notificationActionDiscard),
+                        ),
+                      ],
+                    );
+                  }),
               ],
             ),
           ),
