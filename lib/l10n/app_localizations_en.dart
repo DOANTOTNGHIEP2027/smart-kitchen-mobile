@@ -3264,6 +3264,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nutrition or calorie targets are estimated, incomplete, or outside the target range.';
 
   @override
+  String get mealComposeFallbackSingleDish =>
+      'Couldn\'t build a full meal yet, so here is a single all-in-one dish for now.';
+
+  @override
+  String get mealComposeExtraNotFound =>
+      'No suitable dessert or drink found; the main meal is still complete.';
+
+  @override
   String mealComposeDishServings(String name, String servings) {
     return '$name · $servings recipe servings';
   }
@@ -4432,6 +4440,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mealDishRoleLightMeal => 'Light meal';
+
+  @override
+  String get mealDishRoleDessert => 'Dessert';
+
+  @override
+  String get mealDishRoleDrink => 'Drink';
 
   @override
   String mealComposeServingsShort(String servings) {

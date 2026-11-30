@@ -53,8 +53,9 @@ class ComposedMealDish {
   final String name;
   final double servings;
 
-  /// STAPLE | MAIN | VEGETABLE | SOUP | COMPLETE_MEAL | LIGHT_MEAL; `null` /
-  /// giá trị lạ → không hiện nhãn vai trò.
+  /// STAPLE | MAIN | VEGETABLE | SOUP | COMPLETE_MEAL | LIGHT_MEAL, và ở
+  /// family-meal-v2 thêm DESSERT | DRINK (luôn ở cuối bữa); `null` / giá trị lạ
+  /// → không hiện nhãn vai trò.
   final String? role;
   final List<CompositionIngredient> requirements;
   factory ComposedMealDish.fromJson(Map<String, dynamic> json) =>

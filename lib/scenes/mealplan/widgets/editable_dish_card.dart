@@ -171,6 +171,8 @@ String? dishRoleLabel(BuildContext context, String? role) {
     'SOUP' => l.mealDishRoleSoup,
     'COMPLETE_MEAL' => l.mealDishRoleCompleteMeal,
     'LIGHT_MEAL' => l.mealDishRoleLightMeal,
+    'DESSERT' => l.mealDishRoleDessert,
+    'DRINK' => l.mealDishRoleDrink,
     _ => null,
   };
 }

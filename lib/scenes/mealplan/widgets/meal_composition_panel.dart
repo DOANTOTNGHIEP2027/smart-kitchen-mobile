@@ -172,8 +172,22 @@ class _MealCompositionPanelState extends State<MealCompositionPanel> {
                           menu.totalCalories!.round(),
                         ),
                       ),
-                    if (menu.warnings.isNotEmpty)
-                      Text(context.l10n.mealComposeNutritionWarning),
+                    if (menu.warnings.contains('FALLBACK_SINGLE_DISH'))
+                      Text(
+                        context.l10n.mealComposeFallbackSingleDish,
+                        key: const ValueKey<String>('compose-fallback-single'),
+                      ),
+                    if (menu.warnings.contains('EXTRA_NOT_FOUND'))
+                      Text(
+                        context.l10n.mealComposeExtraNotFound,
+                        key: const ValueKey<String>('compose-extra-not-found'),
+                      ),
+                    if (menu.warnings.any(isNutritionWarning))
+                      Text(
+                        context.l10n.mealComposeNutritionWarning,
+                        key:
+                            const ValueKey<String>('compose-nutrition-warning'),
+                      ),
                     if (menu.missing.isNotEmpty)
                       ExpansionTile(
                         key: const ValueKey<String>('compose-missing'),
@@ -232,3 +246,8 @@ class _MealCompositionPanelState extends State<MealCompositionPanel> {
         },
       );
 }
+
+/// Cảnh báo dinh dưỡng/kcal của AI ghép bữa (`NUTRITION_ESTIMATED`,
+/// `CALORIE_*`); các mã khác có câu riêng hoặc không hiện.
+bool isNutritionWarning(String code) =>
+    code == 'NUTRITION_ESTIMATED' || code.startsWith('CALORIE_');

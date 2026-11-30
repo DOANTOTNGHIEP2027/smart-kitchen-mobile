@@ -1136,6 +1136,8 @@
   "mealComposeConfirm": "Confirm dishes",
   "mealComposeShopping": "Ingredients to buy",
   "mealComposeNutritionWarning": "Nutrition or calorie targets are estimated, incomplete, or outside the target range.",
+  "mealComposeFallbackSingleDish": "Couldn't build a full meal yet, so here is a single all-in-one dish for now.",
+  "mealComposeExtraNotFound": "No suitable dessert or drink found; the main meal is still complete.",
   "mealComposeDishServings": "{name} · {servings} recipe servings",
   "@mealComposeDishServings": {
     "placeholders": {
@@ -1530,6 +1532,8 @@
   "mealDishRoleSoup": "Soup",
   "mealDishRoleCompleteMeal": "One-dish meal",
   "mealDishRoleLightMeal": "Light meal",
+  "mealDishRoleDessert": "Dessert",
+  "mealDishRoleDrink": "Drink",
   "mealComposeServingsShort": "{servings} servings",
   "@mealComposeServingsShort": {"placeholders": {"servings": {"type": "String"}}},
   "nutritionProteinShort": "Protein",

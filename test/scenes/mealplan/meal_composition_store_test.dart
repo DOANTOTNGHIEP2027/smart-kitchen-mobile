@@ -93,7 +93,8 @@ void main() {
     expect(api.chosen, ['dependent']);
     expect(store.messages['slot'], 'INCOMPLETE');
   });
-  test('bỏ chọn được lưu lên server ngay; server đã loại ai thì mở màn bỏ chọn sẵn',
+  test(
+      'bỏ chọn được lưu lên server ngay; server đã loại ai thì mở màn bỏ chọn sẵn',
       () async {
     await store.load('slot');
     store.toggle('slot', 'guest', false);
@@ -352,7 +353,11 @@ void main() {
     final menu = ComposedMeal.fromJson(<String, dynamic>{
       'warnings': <String>[],
       'missingIngredients': <dynamic>[
-        <String, dynamic>{'name': 'Thịt ba chỉ', 'quantity': 300, 'unit': 'GRAM'},
+        <String, dynamic>{
+          'name': 'Thịt ba chỉ',
+          'quantity': 300,
+          'unit': 'GRAM'
+        },
       ],
       'totalCalories': 650,
       'dishes': <dynamic>[
@@ -421,8 +426,7 @@ void main() {
 
     testWidgets('món đã chốt hết ⇒ không còn nút xác nhận', (tester) async {
       api.currentContext = CompositionContext(0, const [], menu);
-      await pumpPanel(tester,
-          status: DishUiStatus.confirmed, onConfirm: () {});
+      await pumpPanel(tester, status: DishUiStatus.confirmed, onConfirm: () {});
       expect(find.text('Confirm dishes'), findsNothing);
       expect(find.text('Re-suggest the whole meal'), findsOneWidget);
     });
@@ -448,7 +452,8 @@ void main() {
     await store.load('slot');
     await store.generate('slot', replaceExisting: false);
     expect(store.messages['slot'], 'INCOMPLETE');
-    await tester.pump(kTransientWarningDuration - const Duration(milliseconds: 100));
+    await tester
+        .pump(kTransientWarningDuration - const Duration(milliseconds: 100));
     expect(store.messages['slot'], 'INCOMPLETE', reason: 'chưa hết 3 giây');
     await tester.pump(const Duration(milliseconds: 200));
     expect(store.messages['slot'], isNull);
@@ -463,7 +468,8 @@ void main() {
     await store.load('slot');
     await store.generate('slot', replaceExisting: false);
     expect(store.messages['slot'], 'ERR_MEAL_COMPOSITION_STALE');
-    await tester.pump(kTransientWarningDuration + const Duration(milliseconds: 100));
+    await tester
+        .pump(kTransientWarningDuration + const Duration(milliseconds: 100));
     expect(store.messages['slot'], isNull);
   });
 
@@ -482,12 +488,146 @@ void main() {
     await store.generate('slot', replaceExisting: false);
     expect(store.messages['slot'], 'INCOMPLETE');
     await store.load('slot');
-    expect(store.messages['slot'], isNull, reason: 'tải lại không giữ kết quả cũ');
+    expect(store.messages['slot'], isNull,
+        reason: 'tải lại không giữ kết quả cũ');
 
     await store.generate('slot', replaceExisting: false);
     expect(store.messages['slot'], 'INCOMPLETE');
     store.clearTransientWarnings();
     expect(store.messages['slot'], isNull);
     store.dispose();
+  });
+
+  group('family-meal-v2: nhãn món thêm và cảnh báo', () {
+    const names = <String>[
+      'Cơm trắng',
+      'Cá kho',
+      'Canh rau ngót',
+      'Chè đậu',
+      'Trà chanh'
+    ];
+    const roles = <String>['STAPLE', 'MAIN', 'SOUP', 'DESSERT', 'DRINK'];
+    final dishes = <MealPlanDish>[
+      for (var i = 0; i < names.length; i++)
+        MealPlanDish(
+          id: 'v$i',
+          slotId: 'slot',
+          sortOrder: i + 1,
+          status: DishUiStatus.selected,
+          recipe: AssignedRecipeSummary(
+              recipeId: 'r$i', recipeName: names[i], source: 'AI'),
+        ),
+    ];
+    ComposedMeal menu(List<String> warnings,
+            {List<String> dishRoles = roles}) =>
+        ComposedMeal.fromJson(<String, dynamic>{
+          'warnings': warnings,
+          'missingIngredients': <dynamic>[],
+          'dishes': <dynamic>[
+            for (var i = 0; i < dishRoles.length; i++)
+              <String, dynamic>{
+                'role': dishRoles[i],
+                'recipe': <String, dynamic>{'mealName': names[i]},
+                'plannedServings': 2,
+                'requirements': <dynamic>[],
+              },
+          ],
+        });
+
+    Future<void> pumpPanel(WidgetTester tester, ComposedMeal meal,
+        {Locale locale = const Locale('vi')}) async {
+      api.currentContext = CompositionContext(0, const [], meal);
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+              body: SingleChildScrollView(
+                  child: MealCompositionPanel(
+                      store: store,
+                      slotId: 'slot',
+                      hasDishes: true,
+                      readOnly: false,
+                      dishes: dishes)))));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    const fallback = ValueKey<String>('compose-fallback-single');
+    const extraMissing = ValueKey<String>('compose-extra-not-found');
+    const nutrition = ValueKey<String>('compose-nutrition-warning');
+
+    testWidgets('món tráng miệng, đồ uống có nhãn riêng', (tester) async {
+      await pumpPanel(tester, menu(const []));
+      expect(find.textContaining('Tráng miệng'), findsOneWidget);
+      expect(find.textContaining('Đồ uống'), findsOneWidget);
+      expect(find.textContaining('Món canh'), findsOneWidget);
+    });
+
+    testWidgets('nhãn tiếng Anh cho DESSERT, DRINK', (tester) async {
+      await pumpPanel(tester, menu(const []), locale: const Locale('en'));
+      expect(find.textContaining('Dessert'), findsOneWidget);
+      expect(find.textContaining('Drink'), findsOneWidget);
+    });
+
+    testWidgets('vai trò lạ không crash và không hiện nhãn', (tester) async {
+      await pumpPanel(
+          tester,
+          menu(const [],
+              dishRoles: const ['STAPLE', 'MAIN', 'SOUP', 'FRUIT', 'X']));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey<String>('compose-dish-v3')),
+          findsOneWidget);
+      expect(find.textContaining('Tráng miệng'), findsNothing);
+    });
+
+    testWidgets('FALLBACK_SINGLE_DISH có câu riêng, không kèm câu dinh dưỡng',
+        (tester) async {
+      await pumpPanel(tester, menu(const ['FALLBACK_SINGLE_DISH']));
+      expect(find.byKey(fallback), findsOneWidget);
+      expect(
+          find.text(
+              'Chưa ghép đủ món cho bữa này, tạm gợi ý một món ăn trọn bữa.'),
+          findsOneWidget);
+      expect(find.byKey(extraMissing), findsNothing);
+      expect(find.byKey(nutrition), findsNothing);
+    });
+
+    testWidgets('EXTRA_NOT_FOUND có câu riêng', (tester) async {
+      await pumpPanel(tester, menu(const ['EXTRA_NOT_FOUND']));
+      expect(find.byKey(extraMissing), findsOneWidget);
+      expect(
+          find.text(
+              'Chưa tìm được món tráng miệng/đồ uống hợp, bữa chính vẫn đủ món.'),
+          findsOneWidget);
+      expect(find.byKey(fallback), findsNothing);
+      expect(find.byKey(nutrition), findsNothing);
+    });
+
+    testWidgets('mã khác không hiện câu dinh dưỡng', (tester) async {
+      await pumpPanel(tester, menu(const ['SOME_OTHER_NOTE']));
+      expect(find.byKey(nutrition), findsNothing);
+      expect(find.byKey(fallback), findsNothing);
+      expect(find.byKey(extraMissing), findsNothing);
+    });
+
+    testWidgets('CALORIE_* hiện câu dinh dưỡng cùng câu riêng', (tester) async {
+      await pumpPanel(
+          tester, menu(const ['CALORIE_UNASSESSED', 'EXTRA_NOT_FOUND']));
+      expect(find.byKey(nutrition), findsOneWidget);
+      expect(find.byKey(extraMissing), findsOneWidget);
+    });
+
+    test('isNutritionWarning', () {
+      expect(isNutritionWarning('NUTRITION_ESTIMATED'), isTrue);
+      expect(isNutritionWarning('CALORIE_OUT_OF_RANGE'), isTrue);
+      expect(isNutritionWarning('CALORIE_TARGET_ESTIMATED'), isTrue);
+      expect(isNutritionWarning('FALLBACK_SINGLE_DISH'), isFalse);
+      expect(isNutritionWarning('EXTRA_NOT_FOUND'), isFalse);
+      expect(isNutritionWarning('NO_COMPLETE_MENU'), isFalse);
+    });
   });
 }
