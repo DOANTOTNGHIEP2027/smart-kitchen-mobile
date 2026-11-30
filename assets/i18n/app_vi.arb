@@ -986,6 +986,8 @@
   "mealComposeConfirm": "Xác nhận chọn món",
   "mealComposeShopping": "Nguyên liệu cần mua",
   "mealComposeNutritionWarning": "Dinh dưỡng hoặc mục tiêu calo đang được ước tính, chưa đủ dữ liệu hoặc ngoài khoảng mục tiêu.",
+  "mealComposeFallbackSingleDish": "Chưa ghép đủ món cho bữa này, tạm gợi ý một món ăn trọn bữa.",
+  "mealComposeExtraNotFound": "Chưa tìm được món tráng miệng/đồ uống hợp, bữa chính vẫn đủ món.",
   "mealComposeDishServings": "{name} · {servings} khẩu phần công thức",
   "@mealComposeDishServings": {
     "placeholders": {
@@ -1354,6 +1356,8 @@
   "mealDishRoleSoup": "Món canh",
   "mealDishRoleCompleteMeal": "Món một đĩa",
   "mealDishRoleLightMeal": "Bữa nhẹ",
+  "mealDishRoleDessert": "Tráng miệng",
+  "mealDishRoleDrink": "Đồ uống",
   "mealComposeServingsShort": "{servings} khẩu phần",
   "@mealComposeServingsShort": {"placeholders": {"servings": {"type": "String"}}},
   "nutritionProteinShort": "Đạm",

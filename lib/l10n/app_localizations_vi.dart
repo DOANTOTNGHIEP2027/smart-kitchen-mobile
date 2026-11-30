@@ -3228,6 +3228,14 @@ class AppLocalizationsVi extends AppLocalizations {
       'Dinh dưỡng hoặc mục tiêu calo đang được ước tính, chưa đủ dữ liệu hoặc ngoài khoảng mục tiêu.';
 
   @override
+  String get mealComposeFallbackSingleDish =>
+      'Chưa ghép đủ món cho bữa này, tạm gợi ý một món ăn trọn bữa.';
+
+  @override
+  String get mealComposeExtraNotFound =>
+      'Chưa tìm được món tráng miệng/đồ uống hợp, bữa chính vẫn đủ món.';
+
+  @override
   String mealComposeDishServings(String name, String servings) {
     return '$name · $servings khẩu phần công thức';
   }
@@ -4358,6 +4366,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get mealDishRoleLightMeal => 'Bữa nhẹ';
+
+  @override
+  String get mealDishRoleDessert => 'Tráng miệng';
+
+  @override
+  String get mealDishRoleDrink => 'Đồ uống';
 
   @override
   String mealComposeServingsShort(String servings) {

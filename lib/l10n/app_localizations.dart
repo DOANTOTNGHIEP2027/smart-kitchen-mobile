@@ -5776,6 +5776,18 @@ abstract class AppLocalizations {
   /// **'Nutrition or calorie targets are estimated, incomplete, or outside the target range.'**
   String get mealComposeNutritionWarning;
 
+  /// No description provided for @mealComposeFallbackSingleDish.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t build a full meal yet, so here is a single all-in-one dish for now.'**
+  String get mealComposeFallbackSingleDish;
+
+  /// No description provided for @mealComposeExtraNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No suitable dessert or drink found; the main meal is still complete.'**
+  String get mealComposeExtraNotFound;
+
   /// No description provided for @mealComposeDishServings.
   ///
   /// In en, this message translates to:
@@ -7719,6 +7731,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Light meal'**
   String get mealDishRoleLightMeal;
+
+  /// No description provided for @mealDishRoleDessert.
+  ///
+  /// In en, this message translates to:
+  /// **'Dessert'**
+  String get mealDishRoleDessert;
+
+  /// No description provided for @mealDishRoleDrink.
+  ///
+  /// In en, this message translates to:
+  /// **'Drink'**
+  String get mealDishRoleDrink;
 
   /// No description provided for @mealComposeServingsShort.
   ///
