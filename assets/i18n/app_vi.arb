@@ -750,6 +750,8 @@
   "shoppingProgressDetail": "{completed} / {total} món đã hoàn thành ({percent}%)",
   "shoppingPendingBadge": "{count} cần mua",
   "shoppingWeeklyMenuBadge": "Thực đơn tuần",
+  "shoppingGroupOther": "Khác",
+  "shoppingGroupUnnamedDish": "Món chưa đặt tên",
   "shoppingItemActions": "Tuỳ chọn món",
   "shoppingEditItem": "Sửa món",
   "shoppingDeleteItem": "Xoá món",
