@@ -20,7 +20,9 @@ import '../../../widgets/states/app_error_view.dart';
 import '../../../widgets/states/view_state.dart';
 import '../../inventory/domain/unit_option.dart';
 import '../../profile/domain/household_roster.dart';
+import '../../mealplan/stores/meal_plan_store.dart';
 import '../domain/shopping_item.dart';
+import '../domain/shopping_meal_groups.dart';
 import '../stores/shopping_store.dart';
 import '../widgets/assignee_widgets.dart';
 import '../widgets/price_capture_sheet.dart';
@@ -44,7 +46,6 @@ class ShoppingListScene extends StatefulWidget {
 
 class _ShoppingListSceneState extends State<ShoppingListScene> {
   ShoppingFilter _filter = ShoppingFilter.all;
-  bool _completedExpanded = true;
 
   /// Filter "Của tôi" (#134) — giao với filter trạng thái bằng AND, lọc CỤC BỘ.
   bool _mineOnly = false;
@@ -262,15 +263,8 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
             ShoppingFilter.pending => pendingItems,
             ShoppingFilter.completed => completedItems,
           };
-          // "Chọn tất cả" chỉ gồm món đang hiện trên màn (theo filter, nhóm
-          // Đã mua đang thu gọn thì không tính).
-          final shownItems = _filter == ShoppingFilter.all
-              ? <ShoppingItem>[
-                  ...pendingItems,
-                  if (_completedExpanded) ...completedItems,
-                ]
-              : filteredItems;
-          final selectable = shownItems.where(_deletable).toList();
+          // "Chọn tất cả" chỉ gồm món đang hiện trên màn (theo filter).
+          final selectable = filteredItems.where(_deletable).toList();
           final selected = selectable
               .where((item) => _selectedIds.contains(item.id))
               .toList();
@@ -324,53 +318,8 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
 
               // Section views
               if (_filter == ShoppingFilter.all) ...<Widget>[
-                if (pendingItems.isNotEmpty) ...<Widget>[
-                  _buildSectionHeader(
-                    context,
-                    context.l10n.shoppingPendingCount(pendingItems.length),
-                    Icons.radio_button_unchecked_rounded,
-                  ),
-                  const SizedBox(height: AppDimens.xs),
-                  ...pendingItems.map((item) =>
-                      _buildItemTile(context, item, false, store)),
-                ],
-                if (completedItems.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: AppDimens.md),
-                  InkWell(
-                    onTap: () => setState(
-                        () => _completedExpanded = !_completedExpanded),
-                    borderRadius: BorderRadius.circular(AppDimens.radiusSm),
-                    child: Padding(
-                      padding:
-                          const EdgeInsets.symmetric(vertical: AppDimens.xs),
-                      child: Row(
-                        children: <Widget>[
-                          Icon(
-                            _completedExpanded
-                                ? Icons.keyboard_arrow_down_rounded
-                                : Icons.keyboard_arrow_right_rounded,
-                            color: AppColors.textSecondary,
-                            size: 20,
-                          ),
-                          const SizedBox(width: AppDimens.xs),
-                          Text(
-                            context.l10n.shoppingCompletedCount(
-                                completedItems.length),
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: AppColors.textSecondary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (_completedExpanded) ...<Widget>[
-                    const SizedBox(height: AppDimens.xs),
-                    ...completedItems.map((item) =>
-                        _buildItemTile(context, item, true, store)),
-                  ],
-                ],
+                // Khung bữa → món (từ thực đơn); đã mua gạch ngang tại chỗ.
+                ..._buildMealGroups(context, filteredItems, store),
                 if (_mineOnly &&
                     pendingItems.isEmpty &&
                     completedItems.isEmpty)
@@ -466,14 +415,7 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                     ),
                   )
                 else
-                  ...filteredItems.map(
-                    (item) => _buildItemTile(
-                      context,
-                      item,
-                      item.status == ShoppingItemStatus.completed,
-                      store,
-                    ),
-                  ),
+                  ..._buildMealGroups(context, filteredItems, store),
               ],
             ],
           ),
@@ -767,6 +709,108 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Khung bữa ăn (từ thực đơn) → khung món ăn → các dòng đi chợ; dòng không
+  /// thuộc món nào vào khung "Khác" cuối danh sách.
+  List<Widget> _buildMealGroups(
+    BuildContext context,
+    List<ShoppingItem> items,
+    ShoppingStore store,
+  ) {
+    // Đọc trong Observer → thực đơn đổi thì khung tự vẽ lại.
+    final planDishes = <String, ShoppingPlanDish>{};
+    if (Get.isRegistered<MealPlanStore>()) {
+      for (final slot in Get.find<MealPlanStore>().slots.values) {
+        for (final dish in slot.dishes) {
+          planDishes[dish.id] = (slot: slot, dish: dish);
+        }
+      }
+    }
+    final grouping = groupShoppingByMeal(items, lookup: (id) => planDishes[id]);
+    Widget tile(ShoppingItem item) => _buildItemTile(
+          context,
+          item,
+          item.status == ShoppingItemStatus.completed,
+          store,
+        );
+    return <Widget>[
+      for (final meal in grouping.meals) ...<Widget>[
+        _buildSectionHeader(
+          context,
+          _mealGroupTitle(context, meal),
+          Icons.restaurant_rounded,
+        ),
+        const SizedBox(height: AppDimens.xs),
+        for (final dish in meal.dishes)
+          _buildDishFrame(
+            context,
+            dish.recipeName ?? context.l10n.shoppingGroupUnnamedDish,
+            dish.items.map(tile).toList(),
+          ),
+        const SizedBox(height: AppDimens.sm),
+      ],
+      if (grouping.other.isNotEmpty) ...<Widget>[
+        _buildSectionHeader(
+          context,
+          context.l10n.shoppingGroupOther,
+          Icons.shopping_basket_outlined,
+        ),
+        const SizedBox(height: AppDimens.xs),
+        ...grouping.other.map(tile),
+      ],
+    ];
+  }
+
+  String _mealGroupTitle(BuildContext context, ShoppingMealGroup meal) {
+    final l10n = context.l10n;
+    final name = meal.slot?.label ??
+        switch (meal.mealTime) {
+          'BREAKFAST' => l10n.mealPlanBreakfast,
+          'LUNCH' => l10n.mealPlanLunch,
+          'DINNER' => l10n.mealPlanDinner,
+          'SNACK' => l10n.nutritionMealSnack,
+          final other => other ?? '',
+        };
+    final date = DateTime.tryParse(meal.slotDate ?? '');
+    if (date == null) return name;
+    return '$name · ${l10n.mealPlanDateShort(date.day, date.month)}';
+  }
+
+  Widget _buildDishFrame(
+    BuildContext context,
+    String title,
+    List<Widget> tiles,
+  ) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppDimens.sm),
+      padding: const EdgeInsets.fromLTRB(
+        AppDimens.sm,
+        AppDimens.sm,
+        AppDimens.sm,
+        AppDimens.xs,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(AppDimens.radiusCard),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: AppDimens.xs),
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+            ),
+          ),
+          ...tiles,
+        ],
+      ),
+    );
   }
 
   Widget _buildSectionHeader(

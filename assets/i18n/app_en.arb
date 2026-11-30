@@ -874,6 +874,8 @@
   "shoppingPendingBadge": "{count} to buy",
   "@shoppingPendingBadge": {"placeholders": {"count": {"type": "int"}}},
   "shoppingWeeklyMenuBadge": "Weekly menu",
+  "shoppingGroupOther": "Other",
+  "shoppingGroupUnnamedDish": "Unnamed dish",
   "shoppingItemActions": "Item options",
   "shoppingEditItem": "Edit item",
   "shoppingDeleteItem": "Delete item",
