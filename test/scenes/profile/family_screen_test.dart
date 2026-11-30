@@ -15,6 +15,7 @@ import 'package:smart_kitchen_mobile/domain/auth/auth_refresh_usecase.dart';
 import 'package:smart_kitchen_mobile/domain/auth/user_summary.dart';
 import 'package:smart_kitchen_mobile/l10n/app_localizations.dart';
 import 'package:smart_kitchen_mobile/routing/app_routes.dart';
+import 'package:smart_kitchen_mobile/scenes/profile/domain/household_meal_settings.dart';
 import 'package:smart_kitchen_mobile/scenes/profile/domain/household_member.dart';
 import 'package:smart_kitchen_mobile/scenes/profile/domain/household_roster.dart';
 import 'package:smart_kitchen_mobile/scenes/profile/family_screen.dart';
@@ -388,6 +389,85 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await settle(tester);
       expect(depApi.count('list'), greaterThan(before));
+    });
+  });
+
+  group('Thẻ món thêm bữa trưa/tối', () {
+    SwitchListTile tile(WidgetTester tester, String k) =>
+        tester.widget<SwitchListTile>(key(k));
+
+    Future<void> tapSwitch(WidgetTester tester, String k) async {
+      await tester.ensureVisible(key(k));
+      await tester.tap(key(k));
+      await settle(tester);
+    }
+
+    testWidgets('OWNER bật tráng miệng → gửi đủ hai giá trị, công tắc bật', (
+      tester,
+    ) async {
+      final (_, api) = await pumpFamily(tester);
+      expect(key('meal-extras-card'), findsOneWidget);
+      expect(tile(tester, 'meal-extras-dessert').onChanged, isNotNull);
+      expect(
+        find.text('Áp dụng từ lần tạo thực đơn tiếp theo.'),
+        findsOneWidget,
+      );
+
+      await tapSwitch(tester, 'meal-extras-dessert');
+
+      expect(api.mealSettingsUpdates, <(bool, bool)>[(true, false)]);
+      expect(tile(tester, 'meal-extras-dessert').value, isTrue);
+      expect(tile(tester, 'meal-extras-drink').value, isFalse);
+    });
+
+    testWidgets('MEMBER thấy công tắc khoá và dòng chỉ chủ hộ', (tester) async {
+      await pumpFamily(
+        tester,
+        r: roster(callerRole: 'MEMBER', members: mixed),
+        arrange: (api) => api.mealSettings = const HouseholdMealSettings(
+          suggestDessert: true,
+          suggestDrink: false,
+        ),
+      );
+
+      expect(tile(tester, 'meal-extras-dessert').onChanged, isNull);
+      expect(tile(tester, 'meal-extras-drink').onChanged, isNull);
+      expect(tile(tester, 'meal-extras-dessert').value, isTrue);
+      expect(find.text('Chỉ chủ hộ thay đổi được.'), findsOneWidget);
+    });
+
+    testWidgets('Lưu lỗi → công tắc giữ giá trị cũ, hiện snackbar', (
+      tester,
+    ) async {
+      final (_, api) = await pumpFamily(
+        tester,
+        arrange: (api) =>
+            api.updateMealSettingsError = ServerException('ERR_X', 'x'),
+      );
+
+      await tapSwitch(tester, 'meal-extras-drink');
+
+      expect(api.mealSettingsUpdates, <(bool, bool)>[(false, true)]);
+      expect(tile(tester, 'meal-extras-drink').value, isFalse);
+      expect(
+        find.text('Chưa lưu được cài đặt, vui lòng thử lại.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Tải lỗi → báo lỗi + Thử lại tải lại được', (tester) async {
+      final (_, api) = await pumpFamily(
+        tester,
+        arrange: (api) => api.mealSettingsError = ServerException('ERR_X', 'x'),
+      );
+      expect(find.text('Không tải được cài đặt.'), findsOneWidget);
+
+      api.mealSettingsError = null;
+      await tester.ensureVisible(key('meal-extras-retry'));
+      await tester.tap(key('meal-extras-retry'));
+      await settle(tester);
+
+      expect(key('meal-extras-dessert'), findsOneWidget);
     });
   });
 }

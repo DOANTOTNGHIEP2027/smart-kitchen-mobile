@@ -1600,5 +1600,12 @@
   "monthlyRecapSpendTrend": "Weekly trend",
   "monthlyRecapSpendCategoryEmpty": "No priced spending this month yet",
   "monthlyRecapSpendUpsell": "See spending by category and the weekly trend with Premium",
-  "monthlyRecapSpendDetailNeutral": "No detailed data for this month yet."
+  "monthlyRecapSpendDetailNeutral": "No detailed data for this month yet.",
+  "mealExtrasTitle": "Lunch and dinner",
+  "mealExtrasDessert": "Also suggest a dessert",
+  "mealExtrasDrink": "Also suggest a drink",
+  "mealExtrasHint": "Applies from the next menu you create.",
+  "mealExtrasOwnerOnly": "Only the household owner can change this.",
+  "mealExtrasLoadFailed": "Couldn't load the settings.",
+  "mealExtrasSaveFailed": "Couldn't save the settings, please try again."
 }

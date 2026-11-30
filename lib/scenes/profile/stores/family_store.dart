@@ -10,6 +10,7 @@ import '../api/family_api.dart';
 import '../api/health_api.dart';
 import '../../../domain/shared/budget_period.dart';
 import '../domain/household_budget.dart';
+import '../domain/household_meal_settings.dart';
 import '../domain/household_member.dart';
 import '../domain/household_roster.dart';
 import '../domain/household_tier.dart';
@@ -67,6 +68,13 @@ class FamilyStore {
       Observable<ApiException?>(null);
   int _budgetLoadSeq = 0;
 
+  /// `null` = chưa tải xong lần nào.
+  final Observable<HouseholdMealSettings?> _mealSettings =
+      Observable<HouseholdMealSettings?>(null);
+  final Observable<FormStatus> _mealSettingsLoadStatus =
+      Observable<FormStatus>(FormStatus.idle);
+  final Observable<bool> _savingMealSettings = Observable<bool>(false);
+
   ViewState<HouseholdRoster> get rosterState => _rosterState.value;
   bool get rosterIsFromCache => _rosterIsFromCache.value;
   FormStatus get inviteStatus => _inviteStatus.value;
@@ -101,6 +109,14 @@ class FamilyStore {
       _budgetLoadStatus.value == FormStatus.success &&
       _budgetMutationStatus.value != FormStatus.submitting;
   FormStatus get budgetMutationStatus => _budgetMutationStatus.value;
+
+  HouseholdMealSettings? get mealSettings => _mealSettings.value;
+  FormStatus get mealSettingsLoadStatus => _mealSettingsLoadStatus.value;
+  bool get isSavingMealSettings => _savingMealSettings.value;
+
+  /// Chỉ OWNER đổi được, sau khi đã tải xong và không đang lưu.
+  bool get canEditMealSettings =>
+      isOwner && _mealSettings.value != null && !_savingMealSettings.value;
   ApiException? get budgetMutationError => _budgetMutationError.value;
   bool get isSubmittingBudget =>
       _budgetMutationStatus.value == FormStatus.submitting;
@@ -398,6 +414,37 @@ class FamilyStore {
         _budgetMutationStatus.value = FormStatus.failure;
       });
       return false;
+    }
+  }
+
+  /// Pipeline độc lập với roster, giống [loadBudget].
+  Future<void> loadMealSettings() async {
+    runInAction(() => _mealSettingsLoadStatus.value = FormStatus.submitting);
+    try {
+      final s = await _familyApi.getMealSettings();
+      runInAction(() {
+        _mealSettings.value = s;
+        _mealSettingsLoadStatus.value = FormStatus.success;
+      });
+    } catch (_) {
+      runInAction(() => _mealSettingsLoadStatus.value = FormStatus.failure);
+    }
+  }
+
+  /// Lỗi thì giữ giá trị cũ (công tắc tự trả về) và trả `false`.
+  Future<bool> updateMealSettings(
+      {required bool suggestDessert, required bool suggestDrink}) async {
+    if (_savingMealSettings.value) return false;
+    runInAction(() => _savingMealSettings.value = true);
+    try {
+      final s = await _familyApi.updateMealSettings(
+          suggestDessert: suggestDessert, suggestDrink: suggestDrink);
+      runInAction(() => _mealSettings.value = s);
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      runInAction(() => _savingMealSettings.value = false);
     }
   }
 

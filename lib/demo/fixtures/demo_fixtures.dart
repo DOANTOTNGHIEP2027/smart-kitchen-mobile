@@ -167,6 +167,13 @@ abstract final class DemoFixtures {
         },
       ];
 
+  static Map<String, dynamic> mealSettings() => <String, dynamic>{
+        'householdId': householdId,
+        'suggestDessert': false,
+        'suggestDrink': false,
+        'updatedAt': '2026-10-01T00:00:00.000Z',
+      };
+
   static Map<String, dynamic> budget() => <String, dynamic>{
         'householdId': householdId,
         'period': 'MONTHLY',

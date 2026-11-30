@@ -22,6 +22,7 @@ import 'stores/form_status.dart';
 import 'widgets/change_role_sheet.dart';
 import 'widgets/dependents_family_card.dart';
 import 'widgets/household_budget_sheet.dart';
+import 'widgets/household_meal_extras_card.dart';
 import 'widgets/household_plan_strip.dart';
 import 'widgets/invite_result_sheet.dart';
 import 'widgets/member_row.dart';
@@ -57,6 +58,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
     store.loadRoster();
     // Pipeline độc lập với roster (§19.3).
     store.loadBudget();
+    store.loadMealSettings();
     dependentStore.loadDependents();
   }
 
@@ -181,6 +183,7 @@ class _FamilyScreenState extends State<FamilyScreen> {
                 onRefresh: () => Future.wait(<Future<void>>[
                   store.loadRoster(),
                   store.loadBudget(),
+                  store.loadMealSettings(),
                   dependentStore.loadDependents(keepCurrent: true),
                 ]),
                 child: AppStateView<HouseholdRoster>(
@@ -222,6 +225,12 @@ class _FamilyScreenState extends State<FamilyScreen> {
             onChangePlan: _openTierUpgrade,
             onEditBudget: _openBudgetSheet,
           ),
+        ),
+        // household-meal-extras.md §6 — dưới thẻ gói/ngân sách.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              AppDimens.md, AppDimens.md, AppDimens.md, 0),
+          child: HouseholdMealExtrasCard(store: store),
         ),
         // #125 §16.7 — NGAY dưới plan strip, TRƯỚC khối mời (Guard 12).
         Padding(

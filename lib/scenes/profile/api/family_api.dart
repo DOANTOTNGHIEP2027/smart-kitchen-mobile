@@ -5,6 +5,7 @@ import '../../../data/network/api_response.dart';
 import '../../../data/network/dio_client.dart';
 import '../../../domain/shared/budget_period.dart';
 import '../domain/household_budget.dart';
+import '../domain/household_meal_settings.dart';
 import '../domain/household_roster.dart';
 import '../domain/household_tier.dart';
 import '../domain/invite_result.dart';
@@ -30,6 +31,13 @@ abstract interface class FamilyApi {
   /// Guard #13). KHÔNG gửi `currency` — BE mặc định VND (Guard #15).
   Future<HouseholdBudget> upsertBudget(
       {required BudgetPeriod period, required double amount});
+
+  /// `GET /households/me/meal-settings` — mọi thành viên.
+  Future<HouseholdMealSettings> getMealSettings();
+
+  /// `PATCH /households/me/meal-settings` — OWNER only, gửi đủ hai giá trị.
+  Future<HouseholdMealSettings> updateMealSettings(
+      {required bool suggestDessert, required bool suggestDrink});
 }
 
 /// Mọi phương thức convert [DioException] → [ApiException] BÊN TRONG qua
@@ -96,6 +104,27 @@ class FamilyApiImpl implements FamilyApi {
           data: <String, dynamic>{'period': period.toWire(), 'amount': amount},
         );
         return HouseholdBudget.fromJson(_data(response));
+      });
+
+  @override
+  Future<HouseholdMealSettings> getMealSettings() => _unwrap(() async {
+        final response = await _client.dio
+            .get<Map<String, dynamic>>('/api/v1/households/me/meal-settings');
+        return HouseholdMealSettings.fromJson(_data(response));
+      });
+
+  @override
+  Future<HouseholdMealSettings> updateMealSettings(
+          {required bool suggestDessert, required bool suggestDrink}) =>
+      _unwrap(() async {
+        final response = await _client.dio.patch<Map<String, dynamic>>(
+          '/api/v1/households/me/meal-settings',
+          data: <String, dynamic>{
+            'suggestDessert': suggestDessert,
+            'suggestDrink': suggestDrink,
+          },
+        );
+        return HouseholdMealSettings.fromJson(_data(response));
       });
 }
 

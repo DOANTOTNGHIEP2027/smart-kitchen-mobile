@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -177,7 +178,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String mealPlanWeekRange(
-      int startDay, int startMonth, int endDay, int endMonth) {
+    int startDay,
+    int startMonth,
+    int endDay,
+    int endMonth,
+  ) {
     return 'Tuần $startDay/$startMonth – $endDay/$endMonth';
   }
 
@@ -678,7 +683,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String cookingShortfallLine(
-      String required, String available, String shortfall, String unit) {
+    String required,
+    String available,
+    String shortfall,
+    String unit,
+  ) {
     return 'Cần $required · Có $available · Thiếu $shortfall $unit';
   }
 
@@ -4401,7 +4410,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String insightsMacroTooltip(
-      int day, int month, String p, String c, String f, String total) {
+    int day,
+    int month,
+    String p,
+    String c,
+    String f,
+    String total,
+  ) {
     return 'Ngày $day/$month\n• Đạm: $p g\n• Tinh bột: $c g\n• Béo: $f g\nTổng: $total g';
   }
 
@@ -4577,4 +4592,25 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get monthlyRecapSpendDetailNeutral =>
       'Chưa có dữ liệu chi tiết cho tháng này.';
+
+  @override
+  String get mealExtrasTitle => 'Bữa trưa, bữa tối';
+
+  @override
+  String get mealExtrasDessert => 'Gợi ý thêm món tráng miệng';
+
+  @override
+  String get mealExtrasDrink => 'Gợi ý thêm đồ uống';
+
+  @override
+  String get mealExtrasHint => 'Áp dụng từ lần tạo thực đơn tiếp theo.';
+
+  @override
+  String get mealExtrasOwnerOnly => 'Chỉ chủ hộ thay đổi được.';
+
+  @override
+  String get mealExtrasLoadFailed => 'Không tải được cài đặt.';
+
+  @override
+  String get mealExtrasSaveFailed => 'Chưa lưu được cài đặt, vui lòng thử lại.';
 }

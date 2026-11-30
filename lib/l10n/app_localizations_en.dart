@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -179,7 +180,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mealPlanWeekRange(
-      int startDay, int startMonth, int endDay, int endMonth) {
+    int startDay,
+    int startMonth,
+    int endDay,
+    int endMonth,
+  ) {
     return 'Week $startDay/$startMonth – $endDay/$endMonth';
   }
 
@@ -684,7 +689,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cookingShortfallLine(
-      String required, String available, String shortfall, String unit) {
+    String required,
+    String available,
+    String shortfall,
+    String unit,
+  ) {
     return 'Need $required · Have $available · Short $shortfall $unit';
   }
 
@@ -4475,7 +4484,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightsMacroTooltip(
-      int day, int month, String p, String c, String f, String total) {
+    int day,
+    int month,
+    String p,
+    String c,
+    String f,
+    String total,
+  ) {
     return 'Day $day/$month\n• Protein: $p g\n• Carbs: $c g\n• Fat: $f g\nTotal: $total g';
   }
 
@@ -4650,4 +4665,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get monthlyRecapSpendDetailNeutral =>
       'No detailed data for this month yet.';
+
+  @override
+  String get mealExtrasTitle => 'Lunch and dinner';
+
+  @override
+  String get mealExtrasDessert => 'Also suggest a dessert';
+
+  @override
+  String get mealExtrasDrink => 'Also suggest a drink';
+
+  @override
+  String get mealExtrasHint => 'Applies from the next menu you create.';
+
+  @override
+  String get mealExtrasOwnerOnly => 'Only the household owner can change this.';
+
+  @override
+  String get mealExtrasLoadFailed => 'Couldn\'t load the settings.';
+
+  @override
+  String get mealExtrasSaveFailed =>
+      'Couldn\'t save the settings, please try again.';
 }

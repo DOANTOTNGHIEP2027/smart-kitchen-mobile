@@ -119,6 +119,7 @@ class DemoBackendAdapter implements HttpClientAdapter {
   final Map<String, Map<String, dynamic>> _receiptScansByKey =
       <String, Map<String, dynamic>>{};
   late Map<String, dynamic> _budget = DemoFixtures.budget();
+  late Map<String, dynamic> _mealSettings = DemoFixtures.mealSettings();
 
   final List<Map<String, dynamic>> _dependents = DemoFixtures.dependents()
       .map((d) => Map<String, dynamic>.from(d))
@@ -720,6 +721,19 @@ class DemoBackendAdapter implements HttpClientAdapter {
           'updatedAt': DateTime.now().toUtc().toIso8601String(),
         };
         return _ok(200, _budget);
+      }
+    }
+
+    // ── Cài đặt món thêm (Demo Mode) ─────────────────────────────────
+    if (path == '/api/v1/households/me/meal-settings') {
+      if (method == 'GET') return _ok(200, _mealSettings);
+      if (method == 'PATCH') {
+        _mealSettings = <String, dynamic>{
+          ..._mealSettings,
+          ...body,
+          'updatedAt': DateTime.now().toUtc().toIso8601String(),
+        };
+        return _ok(200, _mealSettings);
       }
     }
 

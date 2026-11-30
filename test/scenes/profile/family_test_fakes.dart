@@ -6,6 +6,7 @@ import 'package:smart_kitchen_mobile/scenes/profile/api/health_api.dart';
 import 'package:smart_kitchen_mobile/scenes/profile/domain/allergen.dart';
 import 'package:smart_kitchen_mobile/scenes/profile/domain/health_profile.dart';
 import 'package:smart_kitchen_mobile/scenes/profile/domain/household_budget.dart';
+import 'package:smart_kitchen_mobile/scenes/profile/domain/household_meal_settings.dart';
 import 'package:smart_kitchen_mobile/scenes/profile/domain/household_member.dart';
 import 'package:smart_kitchen_mobile/scenes/profile/domain/household_roster.dart';
 import 'package:smart_kitchen_mobile/scenes/profile/domain/household_tier.dart';
@@ -94,6 +95,28 @@ class FakeFamilyApi implements FamilyApi {
     if (upsertError != null) throw upsertError!;
     budget = HouseholdBudget(period: period, amount: amount, currency: 'VND');
     return budget;
+  }
+
+  HouseholdMealSettings mealSettings =
+      const HouseholdMealSettings(suggestDessert: false, suggestDrink: false);
+  Object? mealSettingsError;
+  Object? updateMealSettingsError;
+  final List<(bool, bool)> mealSettingsUpdates = <(bool, bool)>[];
+
+  @override
+  Future<HouseholdMealSettings> getMealSettings() async {
+    if (mealSettingsError != null) throw mealSettingsError!;
+    return mealSettings;
+  }
+
+  @override
+  Future<HouseholdMealSettings> updateMealSettings(
+      {required bool suggestDessert, required bool suggestDrink}) async {
+    mealSettingsUpdates.add((suggestDessert, suggestDrink));
+    if (updateMealSettingsError != null) throw updateMealSettingsError!;
+    mealSettings = HouseholdMealSettings(
+        suggestDessert: suggestDessert, suggestDrink: suggestDrink);
+    return mealSettings;
   }
 
   InviteResult invite = InviteResult(
