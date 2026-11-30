@@ -138,7 +138,11 @@ void main() {
       final req = adapter.requests.single;
       expect(req.method, 'POST');
       expect(req.path, '/api/v1/devices/register');
-      expect(req.data, <String, dynamic>{'deviceToken': 'tok', 'platform': 'ANDROID'});
+      expect(req.data, <String, dynamic>{
+        'deviceToken': 'tok',
+        'platform': 'ANDROID',
+        'supportsQuickActions': true,
+      });
     });
 
     test('401 / 500 → ApiException (đã _unwrap)', () async {
