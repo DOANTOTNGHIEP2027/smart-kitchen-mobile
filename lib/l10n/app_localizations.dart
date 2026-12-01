@@ -2299,7 +2299,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealplanAllergenUnverified.
   ///
   /// In en, this message translates to:
-  /// **'Allergens for this dish have not been verified'**
+  /// **'If someone has allergies, please double-check the ingredients'**
   String get mealplanAllergenUnverified;
 
   /// No description provided for @mealplanSuggestionsTitle.

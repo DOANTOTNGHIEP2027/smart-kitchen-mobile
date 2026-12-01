@@ -380,12 +380,6 @@ class AssistantReplyView extends StatelessWidget {
               ),
             if (data.scaledIngredients.isNotEmpty)
               ScaledTable(items: data.scaledIngredients),
-            if (data.isStepAnswer)
-              Padding(
-                padding: const EdgeInsets.only(top: AppDimens.xs),
-                child: Text(l10n.cookingAssistFoodSafety,
-                    style: small?.copyWith(color: AppColors.textSecondary)),
-              ),
           ],
         ],
       ),

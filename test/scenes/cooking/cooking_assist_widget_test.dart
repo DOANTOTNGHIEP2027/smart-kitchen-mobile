@@ -173,7 +173,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('câu hỏi bước → lưu ý an toàn; chip stepRef=4 nhảy tới vị trí 3',
+  testWidgets('câu hỏi bước → không lưu ý chung; chip stepRef=4 nhảy tới vị trí 3',
       (tester) async {
     replyWith(assistantReply(
       answer: 'Nêm vừa',
@@ -189,8 +189,9 @@ void main() {
 
     await ask(tester, 'Nêm thế nào?');
 
+    // Lưu ý chung "tự kiểm tra độ chín" đã bỏ: câu hỏi an toàn thực phẩm có quy tắc riêng (chip nguồn).
     expect(find.text('Hãy tự kiểm tra độ chín và an toàn thực phẩm.'),
-        findsOneWidget);
+        findsNothing);
     await tester.tap(find.text('Bước 4'));
     await tester.pumpAndSettle();
 

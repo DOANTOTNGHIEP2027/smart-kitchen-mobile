@@ -1183,7 +1183,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get mealplanAllergenUnverified => 'Chưa kiểm chứng dị ứng cho món này';
+  String get mealplanAllergenUnverified => 'Nhà có người dị ứng thì xem lại thành phần món này nhé';
 
   @override
   String get mealplanSuggestionsTitle => 'Gợi ý món ăn';
