@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../domain/inventory_item.dart';
 import '../stores/inventory_form_store.dart';
 import '../../../utils/unit_label.dart';
@@ -81,7 +82,7 @@ class _Column extends StatelessWidget {
             style: TextStyle(
                 color: color, fontWeight: FontWeight.bold, fontSize: 13)),
         const SizedBox(height: AppDimens.xs),
-        _Pair(label: context.l10n.inventoryName, value: item.name),
+        _Pair(label: context.l10n.inventoryName, value: capitalizeFirst(item.name)),
         _Pair(
             label: context.l10n.inventoryQuantityLabel,
             value: '${item.displayQuantity ?? item.quantity} ${unitLabel(context, item.displayUnit ?? item.unit)}'),

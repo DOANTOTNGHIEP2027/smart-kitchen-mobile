@@ -6,6 +6,7 @@ import '../../../data/network/api_exception.dart';
 import '../../../domain/shared/food_category.dart';
 import '../../../utils/api_error_l10n.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../utils/quantity_format.dart';
 import '../../../widgets/dialogs/confirm_dialog.dart';
 import '../../../widgets/inputs/chip_choice_group.dart';
@@ -75,7 +76,7 @@ Future<void> _delete(
   final ok = await showConfirmDialog(
     context,
     title: context.l10n.shoppingDeleteConfirmTitle,
-    message: context.l10n.shoppingDeleteConfirmMessage(item.name),
+    message: context.l10n.shoppingDeleteConfirmMessage(capitalizeFirst(item.name)),
     confirmLabel: context.l10n.delete,
     isDestructive: true,
   );
@@ -92,7 +93,7 @@ Future<void> _delete(
   _report(
     context,
     error,
-    success: context.l10n.shoppingItemDeleted(item.name),
+    success: context.l10n.shoppingItemDeleted(capitalizeFirst(item.name)),
   );
 }
 

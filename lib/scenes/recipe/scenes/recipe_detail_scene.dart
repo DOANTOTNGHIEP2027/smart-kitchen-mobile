@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../utils/recipe_images.dart';
 import '../../../utils/api_error_l10n.dart';
 import '../../../widgets/app_cached_image.dart';
@@ -435,7 +436,7 @@ class _Ingredients extends StatelessWidget {
                   size: 20,
                 ),
                 title: Text(
-                  ingredient.name,
+                  capitalizeFirst(ingredient.name),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 subtitle:

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../utils/quantity_format.dart';
 import '../../../widgets/buttons/app_button.dart';
 import '../domain/missing_ingredient.dart';
@@ -121,7 +122,7 @@ class _MissingRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(ingredient.ingredientName,
+            Text(capitalizeFirst(ingredient.ingredientName),
                 style: theme.textTheme.titleMedium),
             Text(
               context.l10n.cookingShortfallLine(

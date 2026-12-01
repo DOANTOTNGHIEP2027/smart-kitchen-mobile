@@ -7,6 +7,7 @@ import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/api_error_l10n.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../utils/quantity_format.dart';
 import '../../../widgets/app_scaffold.dart';
 import '../../../widgets/inputs/expiry_date_chip.dart';
@@ -160,7 +161,7 @@ class _CheckoutRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     const SizedBox(height: AppDimens.xs),
-                    Text(item.name,
+                    Text(capitalizeFirst(item.name),
                         style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
                     Wrap(
@@ -212,7 +213,7 @@ class _CheckoutRow extends StatelessWidget {
         var unit = selectedUnit;
         return StatefulBuilder(builder: (context, setState) {
           return AlertDialog(
-            title: Text(item.name),
+            title: Text(capitalizeFirst(item.name)),
             content: Row(
               children: <Widget>[
                 Expanded(

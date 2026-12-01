@@ -68,6 +68,21 @@ void main() {
     expect(find.byKey(const ValueKey('purchase-conflict-not-bought')), findsNothing);
   });
 
+  testWidgets('popup viết hoa tên trong thông báo, không đổi từ chứa chuỗi con', (tester) async {
+    await tester.pumpAppWidget(PurchaseConflictSheet(
+      data: const {
+        'conflictId': 'c1',
+        'reason': 'REMOVED',
+        'name': 'cá',
+        'quantity': '1',
+        'unit': 'PIECE',
+      },
+      body: 'Mặt hàng cá đã bị xoá, các món còn lại vẫn giữ.',
+      api: _FakeConflictApi(),
+    ));
+    expect(find.text('Mặt hàng Cá đã bị xoá, các món còn lại vẫn giữ.'), findsOneWidget);
+  });
+
   testWidgets('món đã bị xoá: "đã lỡ mua" KHÔNG hỏi giá lại, dùng giá lúc offline, hiện popup đã thêm',
       (tester) async {
     Get.put<SessionStore>(

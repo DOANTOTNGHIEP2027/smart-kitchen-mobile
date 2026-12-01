@@ -27,6 +27,7 @@ class IngredientItem {
     required this.quantity,
     required this.unit,
     this.role,
+    this.category,
   });
 
   final String name;
@@ -37,6 +38,9 @@ class IngredientItem {
   /// ở `ingredients` thường. Để FE không hiển thị "thiếu thịt" và "thiếu hành
   /// lá" cùng một mức khẩn.
   final String? role;
+
+  /// Danh mục nguồn nếu có; không suy từ vai trò MAIN/SECONDARY/SEASONING.
+  final String? category;
 }
 
 /// 1 suggestion món ăn từ AI (FE-7 §5.3, **[SỬA 2026-09-15 B1]**).
@@ -138,6 +142,7 @@ class MealSuggestion {
                     quantity: (((e)['quantity']) as num).toDouble(),
                     unit: (e)['unit'] as String,
                     role: (e)['role'] as String?,
+                    category: (e)['category'] as String?,
                   ))
               .toList(growable: false),
       allergenTags:

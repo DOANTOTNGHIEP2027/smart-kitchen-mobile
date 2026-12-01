@@ -7,6 +7,7 @@ import '../../../constants/app_dimens.dart';
 import '../../../stores/session_store.dart';
 import '../../../utils/api_error_l10n.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../widgets/states/view_state.dart';
 import '../../profile/domain/household_member.dart';
 import '../../profile/domain/household_roster.dart';
@@ -231,7 +232,7 @@ class AssigneePickerSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           ListTile(
-            title: Text(item.name, style: Theme.of(context).textTheme.titleMedium),
+            title: Text(capitalizeFirst(item.name), style: Theme.of(context).textTheme.titleMedium),
           ),
           if (currentUserId != null &&
               item.assignedTo != currentUserId &&

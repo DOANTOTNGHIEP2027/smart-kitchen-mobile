@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../data/db/app_database.dart';
 import '../../../data/db/read_cache_dao.dart';
 import '../../../data/network/dio_client.dart';
+import '../../../domain/shared/ingredient_category_resolver.dart';
 import '../../../services/connectivity_service.dart';
 import '../../../stores/session_store.dart';
 import '../../../stores/realtime_store.dart';
@@ -11,6 +12,7 @@ import '../../mealplan/domain/shopping_list_sink.dart';
 import '../../profile/api/family_api.dart';
 import '../../profile/api/health_api.dart';
 import '../../profile/stores/family_store.dart';
+import '../../inventory/data/inventory_dao.dart';
 import '../domain/shopping_list_sink_impl.dart';
 import '../data/shopping_api.dart';
 import '../data/shopping_conflict_api.dart';
@@ -45,13 +47,15 @@ class ShoppingListBinding extends Bindings {
     }
     if (!Get.isRegistered<ShoppingListSink>()) {
       Get.put<ShoppingListSink>(
-        ShoppingListSinkImpl(Get.find<ShoppingStore>()),
+        ShoppingListSinkImpl(Get.find<ShoppingStore>(),
+            readCategoryHints: _readCategoryHints),
         permanent: true,
       );
     }
     if (!Get.isRegistered<MealShoppingSync>()) {
       Get.put<MealShoppingSync>(
-        MealShoppingSyncImpl(Get.find<ShoppingStore>()),
+        MealShoppingSyncImpl(Get.find<ShoppingStore>(),
+            readCategoryHints: _readCategoryHints),
         permanent: true,
       );
     }
@@ -69,6 +73,19 @@ class ShoppingListBinding extends Bindings {
       realtime.resync.listen((_) => Get.find<ShoppingStore>().sync());
     }
   }
+}
+
+/// Đọc danh mục đã lưu trên máy theo nhà hiện tại, không cần mở tab Kho.
+Future<Iterable<IngredientCategoryHint>> _readCategoryHints() async {
+  final householdId = Get.find<SessionStore>().householdId;
+  if (householdId == null) return const [];
+  final items = await InventoryDao(Get.find<AppDatabase>())
+      .watchAllItems(householdId).first;
+  final shopping = await ShoppingDao(Get.find<AppDatabase>()).getAll(householdId);
+  return [
+    for (final item in items) (name: item.name, category: item.category),
+    for (final item in shopping) (name: item.name, category: item.category),
+  ];
 }
 
 class _ShoppingWsWire { const _ShoppingWsWire(); }

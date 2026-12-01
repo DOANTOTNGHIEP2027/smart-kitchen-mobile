@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../widgets/dialogs/confirm_dialog.dart';
 import '../../inventory/stores/inventory_store.dart';
 import '../../recipe/data/recipe_catalog_api.dart';
@@ -52,7 +53,7 @@ Future<bool> finishSlotShopping(
   }
   if (!context.mounted) return false;
   String line(String name, double qty, String unit) =>
-      '• $name — ${formatQuantityWithUnitLabel(l10n, qty, unit)}';
+      '• ${capitalizeFirst(name)} — ${formatQuantityWithUnitLabel(l10n, qty, unit)}';
   final message = <String>[
     if (toAdd.isNotEmpty) ...<String>[
       l10n.mealPlanFinishAddHeader,

@@ -9,6 +9,7 @@ import '../../../data/network/dio_client.dart';
 import '../../../routing/app_routes.dart';
 import '../../../stores/session_store.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../utils/unit_label.dart';
 import '../../../widgets/feedback/app_toast.dart';
 import '../../inventory/stores/inventory_store.dart';
@@ -247,7 +248,7 @@ class PendingShoppingDialog extends StatelessWidget {
                 child: Row(
                   children: <Widget>[
                     const Text('• '),
-                    Expanded(child: Text(item.name)),
+                    Expanded(child: Text(capitalizeFirst(item.name))),
                     if (item.assignedTo == null)
                       Text(
                         l10n.cookingPendingShoppingUnassigned,
@@ -265,7 +266,7 @@ class PendingShoppingDialog extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 2),
                   child: Text(
-                    '• ${item.name} — '
+                    '• ${capitalizeFirst(item.name)} — '
                     '${formatQuantityWithUnitLabel(l10n, item.quantity, item.unit)}',
                   ),
                 ),

@@ -4,6 +4,7 @@ import '../../../constants/app_colors.dart';
 import '../../../constants/app_colors_extension.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../utils/unit_label.dart';
 import '../domain/meal_suggestion.dart';
 import 'allergen_banner.dart';
@@ -269,7 +270,7 @@ class _IngredientRow extends StatelessWidget {
           Expanded(
             child: Text.rich(
               TextSpan(
-                text: item.name,
+                text: capitalizeFirst(item.name),
                 style: textTheme.bodyMedium?.copyWith(color: nameColor),
                 children: <InlineSpan>[
                   if (isMain)

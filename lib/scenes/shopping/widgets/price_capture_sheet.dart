@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../utils/money_format.dart';
 import '../../../widgets/buttons/app_button.dart';
 import '../domain/shopping_item.dart';
@@ -84,7 +85,7 @@ class _PriceCaptureSheetState extends State<PriceCaptureSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(widget.itemName, style: Theme.of(context).textTheme.titleMedium),
+          Text(capitalizeFirst(widget.itemName), style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: AppDimens.xs),
           Text(l10n.shoppingPriceQuestion,
               style: Theme.of(context).textTheme.bodyMedium),
