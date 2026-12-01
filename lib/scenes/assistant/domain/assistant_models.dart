@@ -94,9 +94,6 @@ class CookingAnswer {
 
   /// Dựa trên quy tắc an toàn thực phẩm đã duyệt.
   bool get isSafetyRule => basis.contains('SAFETY_RULE');
-
-  /// Câu hỏi về bước (không thay, không tính khẩu phần) ⇒ hiện lưu ý an toàn.
-  bool get isStepAnswer => substitutes.isEmpty && scaledIngredients.isEmpty;
 }
 
 /// Món agent đã tạm loại vì nghi có chất gây dị ứng (chưa có bằng chứng).

@@ -1191,7 +1191,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mealplanAllergenUnverified =>
-      'Allergens for this dish have not been verified';
+      'If someone has allergies, please double-check the ingredients';
 
   @override
   String get mealplanSuggestionsTitle => 'Meal suggestions';

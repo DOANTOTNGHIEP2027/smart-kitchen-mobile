@@ -59,7 +59,7 @@ void main() {
 
       await tester.pumpAppWidget(const AllergenBanner(suggestion: suggestion));
 
-      expect(find.textContaining('Chưa kiểm chứng'), findsOneWidget,
+      expect(find.textContaining('xem lại thành phần'), findsOneWidget,
           reason:
               'UNVERIFIED có nghĩa là CHƯA KIỂM, không phải an toàn. '
               'AllergenBanner không bao giờ được im lặng ở nhánh này — '
@@ -77,7 +77,7 @@ void main() {
 
       await tester.pumpAppWidget(const AllergenBanner(suggestion: suggestion));
 
-      expect(find.textContaining('Chưa kiểm chứng'), findsOneWidget);
+      expect(find.textContaining('xem lại thành phần'), findsOneWidget);
     });
 
     testWidgets('nhánh SOURCE + tags rỗng → cảnh báo vàng', (tester) async {
@@ -90,7 +90,7 @@ void main() {
 
       await tester.pumpAppWidget(const AllergenBanner(suggestion: suggestion));
 
-      expect(find.textContaining('Chưa kiểm chứng'), findsOneWidget);
+      expect(find.textContaining('xem lại thành phần'), findsOneWidget);
     });
   });
 

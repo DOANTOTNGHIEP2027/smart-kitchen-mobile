@@ -62,7 +62,6 @@ void main() {
     expect(reply.cooking!.substitutes.single.isAllergenUnverified, isTrue);
     expect(reply.cooking!.blockedSubstitutes.single.substitute, 'mắm tôm');
     expect(reply.cooking!.scaledIngredients.single.scaledQuantity, 2.5);
-    expect(reply.cooking!.isStepAnswer, isFalse);
     expect(reply.suspectedDishes.single.allergen, 'Peanuts');
   });
 
