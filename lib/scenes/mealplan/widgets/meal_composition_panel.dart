@@ -3,6 +3,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../../utils/l10n_x.dart';
 import '../../../utils/text_format.dart';
+import '../domain/meal_composition.dart';
 import '../domain/meal_plan_slot.dart';
 import '../stores/meal_composition_store.dart';
 import '../../../utils/unit_label.dart';
@@ -38,6 +39,64 @@ class MealCompositionPanel extends StatefulWidget {
 }
 
 class _MealCompositionPanelState extends State<MealCompositionPanel> {
+  /// §15.2 — người được áp chế độ ăn khi ghép lại; null = chưa đổi (cả nhà).
+  Set<String>? _dietChoice;
+
+  Widget _dietRelaxBox(
+    BuildContext context,
+    DietRelax relax,
+    CompositionContext data,
+    bool loading,
+  ) {
+    final choice = _dietChoice ??= data.diners.map((d) => d.id).toSet();
+    return Container(
+      key: const ValueKey<String>('compose-diet-relax'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.l10n.mealComposeDietRelax(relax.completeMenus)),
+          for (final d in data.diners)
+            CheckboxListTile(
+              key: ValueKey<String>('compose-diet-${d.id}'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(d.name),
+              value: choice.contains(d.id),
+              onChanged: loading
+                  ? null
+                  : (v) => setState(() {
+                        if (v ?? false) {
+                          choice.add(d.id);
+                        } else {
+                          choice.remove(d.id);
+                        }
+                      }),
+            ),
+          FilledButton(
+            key: const ValueKey<String>('compose-diet-regenerate'),
+            onPressed: loading
+                ? null
+                : () => widget.store.regenerateForDiets(
+                      widget.slotId,
+                      data.diners
+                          .map((d) => d.id)
+                          .where(choice.contains)
+                          .toList(),
+                      replaceExisting: widget.hasDishes,
+                    ),
+            child: Text(context.l10n.mealComposeDietRegenerate),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -79,6 +138,7 @@ class _MealCompositionPanelState extends State<MealCompositionPanel> {
           final loading = store.busy[widget.slotId] == true;
           final message = store.messages[widget.slotId];
           final menu = data?.menu;
+          final relax = store.dietRelax[widget.slotId];
           final composed = composeInfoByDish(widget.dishes, menu);
           final cards = widget.dishes.where((d) => d.recipe != null).toList();
           final hasSelected =
@@ -147,6 +207,8 @@ class _MealCompositionPanelState extends State<MealCompositionPanel> {
                         context.l10n.mealComposeDisabled,
                       _ => context.l10n.mealComposeFailed,
                     }),
+                  if (relax != null && data != null && !widget.readOnly)
+                    _dietRelaxBox(context, relax, data, loading),
                   // Món của bữa hiện bằng thẻ như màn sửa bữa: bấm vào xem chi
                   // tiết, không xoá ở đây.
                   if (cards.isNotEmpty) ...[

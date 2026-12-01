@@ -967,6 +967,10 @@
   },
   "mealPlanChooseRecipe": "Chọn từ công thức",
   "mealComposeTitle": "Thực đơn tự động",
+  "mealComposeDietRelax": "Chỉ tìm được {count} thực đơn hợp chế độ ăn của cả nhà. Chọn thực đơn theo hồ sơ của:",
+  "mealComposeDietRegenerate": "Ghép lại theo lựa chọn",
+  "mealDietNotFit": "Không hợp chế độ ăn của {names}",
+  "mealSuggestFor": "Gợi ý theo hồ sơ của:",
   "mealComposePeoplePolicy": "Thành viên chưa phản hồi được tính là có ăn. Có thể mua toàn bộ nguyên liệu.",
   "mealComposePeopleCount": "{count} người ăn",
   "@mealComposePeopleCount": {

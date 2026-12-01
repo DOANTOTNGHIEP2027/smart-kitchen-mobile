@@ -78,7 +78,12 @@ class MealSuggestion {
     this.tradeoffNote,
     this.allergenTags = const <String>[],
     this.allergenDerivation = AllergenDerivation.unknown,
+    this.dietFitDinerIds = const <String>[],
   });
+
+  /// meal-recommendation-engine.md §15.3 — người ăn mà món thoả chế độ ăn.
+  /// Rỗng = BE/AI cũ không trả ⇒ không hiện gì.
+  final List<String> dietFitDinerIds;
 
   final String? id;
   final bool isBlocked;
@@ -151,6 +156,10 @@ class MealSuggestion {
               .toList(growable: false),
       allergenDerivation:
           parseAllergenDerivation(json['allergenDerivation'] as String?),
+      dietFitDinerIds:
+          ((json['dietFitDinerIds'] as List<dynamic>?) ?? const <dynamic>[])
+              .map((Object? e) => '$e')
+              .toList(growable: false),
     );
   }
 

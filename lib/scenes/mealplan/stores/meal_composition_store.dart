@@ -20,6 +20,13 @@ class MealCompositionStore {
   final ObservableMap<String, CompositionContext> contexts = ObservableMap();
   final ObservableMap<String, bool> busy = ObservableMap();
   final ObservableMap<String, String> messages = ObservableMap();
+
+  /// §15.2 — lần ghép gần nhất báo quá ít thực đơn vì chế độ ăn.
+  final ObservableMap<String, DietRelax> dietRelax = ObservableMap();
+
+  /// Người được áp chế độ ăn cho lần ghép sau; vắng = cả nhà.
+  final Map<String, List<String>> _dietTargets = {};
+
   /// Đồng hồ tự ẩn kết quả/lỗi của từng bữa (RUNNING thì giữ nguyên).
   final Map<String, TransientWarningTimer> _messageTimers = {};
   final Map<String, Set<String>> _selected = {};
@@ -105,6 +112,16 @@ class MealCompositionStore {
     }
   }
 
+  /// Ghép lại chỉ áp chế độ ăn của [dinerIds] (dị ứng vẫn tính mọi người).
+  Future<void> regenerateForDiets(
+    String sid,
+    List<String> dinerIds, {
+    required bool replaceExisting,
+  }) {
+    _dietTargets[sid] = dinerIds;
+    return generate(sid, replaceExisting: replaceExisting);
+  }
+
   Future<void> generate(String sid, {required bool replaceExisting}) async {
     final pid = _plans.currentPlanId;
     final context = contexts[sid];
@@ -144,6 +161,7 @@ class MealCompositionStore {
             .where((d) => d.kind == 'GUEST' && chosen.contains(d.id))
             .map((d) => d.id)
             .toList(),
+        dietTargets: _dietTargets[sid],
       );
       await _accept(pid, sid, receipt);
     } on ApiException catch (e) {
@@ -183,6 +201,14 @@ class MealCompositionStore {
   ) async {
     if (_disposed || pid != _plans.currentPlanId) return;
     _message(sid, receipt.status);
+    final relax = receipt.menu?.dietRelax;
+    runInAction(() {
+      if (relax != null) {
+        dietRelax[sid] = relax;
+      } else {
+        dietRelax.remove(sid);
+      }
+    });
     try {
       if (receipt.status == 'APPLIED' && !await _plans.refreshPlan()) {
         _message(sid, 'APPLIED_SYNC_PENDING');

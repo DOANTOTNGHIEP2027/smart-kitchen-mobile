@@ -17,6 +17,7 @@ class MealCompositionApi {
           res.data!['data'] as Map<String, dynamic>,
         );
       });
+
   /// Id người phụ thuộc + khách đã bỏ khỏi bữa (lưu ở server, dùng chung cho
   /// recipe-check, gợi ý món và bộ lọc dị ứng).
   Future<Set<String>> dinerExclusions(String pid, String sid) =>
@@ -26,7 +27,8 @@ class MealCompositionApi {
         );
         final data = res.data!['data'] as Map<String, dynamic>;
         return {
-          ...(data['excludedDependentIds'] as List? ?? const []).map((e) => '$e'),
+          ...(data['excludedDependentIds'] as List? ?? const [])
+              .map((e) => '$e'),
           ...(data['excludedGuestIds'] as List? ?? const []).map((e) => '$e'),
         };
       });
@@ -62,6 +64,7 @@ class MealCompositionApi {
     required bool replaceExisting,
     required List<String> dependents,
     required List<String> guests,
+    List<String>? dietTargets,
   }) =>
       _unwrap(() async {
         final res = await _client.dio.post<Map<String, dynamic>>(
@@ -73,6 +76,7 @@ class MealCompositionApi {
             'replaceExisting': replaceExisting,
             'dependentIds': dependents,
             'guestIds': guests,
+            if (dietTargets != null) 'dietTargetDinerIds': dietTargets,
           },
         );
         return CompositionReceipt.fromJson(

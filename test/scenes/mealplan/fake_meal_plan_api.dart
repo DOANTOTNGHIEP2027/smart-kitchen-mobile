@@ -112,8 +112,13 @@ class FakeMealSuggestionApi implements MealSuggestionApi {
   Future<List<MealSuggestion>> list(String p, String s, String d) async =>
       onList == null ? <MealSuggestion>[] : onList!();
   @override
-  Future<List<MealSuggestion>> generate(String p, String s, String d) async =>
-      onGenerate == null ? <MealSuggestion>[] : onGenerate!();
+  Future<List<MealSuggestion>> generate(String p, String s, String d,
+      {List<String>? dietTargets}) async {
+    lastDietTargets = dietTargets;
+    return onGenerate == null ? <MealSuggestion>[] : onGenerate!();
+  }
+
+  List<String>? lastDietTargets;
   @override
   Future<MealPlanDish> select(String p, String s, String d, String id) async =>
       onSelect!(id);

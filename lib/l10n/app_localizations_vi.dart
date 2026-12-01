@@ -3182,6 +3182,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get mealComposeTitle => 'Thực đơn tự động';
 
   @override
+  String mealComposeDietRelax(int count) {
+    return 'Chỉ tìm được $count thực đơn hợp chế độ ăn của cả nhà. Chọn thực đơn theo hồ sơ của:';
+  }
+
+  @override
+  String get mealComposeDietRegenerate => 'Ghép lại theo lựa chọn';
+
+  @override
+  String mealDietNotFit(String names) {
+    return 'Không hợp chế độ ăn của $names';
+  }
+
+  @override
+  String get mealSuggestFor => 'Gợi ý theo hồ sơ của:';
+
+  @override
   String get mealComposePeoplePolicy =>
       'Thành viên chưa phản hồi được tính là có ăn. Có thể mua toàn bộ nguyên liệu.';
 
