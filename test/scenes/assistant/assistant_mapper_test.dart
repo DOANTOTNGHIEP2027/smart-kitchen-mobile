@@ -33,6 +33,7 @@ void main() {
             <String, dynamic>{'name': 'gạo', 'originalQuantity': 1, 'scaledQuantity': 2.5},
           ],
           'stepRef': 4,
+          'basis': <Object>['RECIPE', 'GENERAL'],
         },
         'suspectedDishes': <Object>[
           <String, dynamic>{
@@ -54,6 +55,9 @@ void main() {
     expect(reply.allergenNote, 'Đã loại món có cá.');
     expect(reply.fallback, isTrue);
     expect(reply.cooking!.stepRef, 4);
+    expect(reply.cooking!.basis, <String>['RECIPE', 'GENERAL']);
+    expect(reply.cooking!.isGeneralTip, isTrue);
+    expect(reply.cooking!.isSafetyRule, isFalse);
     // Nguồn lạ coi như LLM ⇒ luôn hiện nhãn chưa kiểm chứng.
     expect(reply.cooking!.substitutes.single.isAllergenUnverified, isTrue);
     expect(reply.cooking!.blockedSubstitutes.single.substitute, 'mắm tôm');

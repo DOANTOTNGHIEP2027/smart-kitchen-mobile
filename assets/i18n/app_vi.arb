@@ -288,6 +288,8 @@
   "cookingAssistBlocked": "Không gợi ý vì dị ứng",
   "cookingAssistFoodSafety": "Hãy tự kiểm tra độ chín và an toàn thực phẩm.",
   "cookingAssistDegraded": "Trả lời rút gọn — trợ lý đang hạn chế",
+  "cookingAssistBasisGeneral": "Mẹo chung, chưa kiểm chứng",
+  "cookingAssistBasisSafetyRule": "Theo quy tắc an toàn thực phẩm",
   "cookingAssistStepChip": "Bước {step}",
   "cookingAssistProgressAllergen": "đang kiểm dị ứng…",
   "cookingAssistProgressSubstitute": "đang tìm nguyên liệu thay thế…",

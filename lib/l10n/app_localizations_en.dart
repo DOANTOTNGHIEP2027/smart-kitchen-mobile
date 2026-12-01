@@ -787,6 +787,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookingAssistDegraded => 'Short answer — the assistant is limited';
 
   @override
+  String get cookingAssistBasisGeneral => 'General tip, not verified';
+
+  @override
+  String get cookingAssistBasisSafetyRule => 'Per food safety rules';
+
+  @override
   String cookingAssistStepChip(int step) {
     return 'Step $step';
   }

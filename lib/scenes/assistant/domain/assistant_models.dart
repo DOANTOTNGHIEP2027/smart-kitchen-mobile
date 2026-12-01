@@ -75,6 +75,7 @@ class CookingAnswer {
     required this.blockedSubstitutes,
     required this.scaledIngredients,
     this.stepRef,
+    this.basis = const <String>[],
   });
 
   final List<SubstituteOption> substitutes;
@@ -83,6 +84,16 @@ class CookingAnswer {
 
   /// `stepNumber` (KHÔNG phải vị trí) — đổi sang vị trí bằng `indexWhere`.
   final int? stepRef;
+
+  /// Nguồn câu trả lời do AI suy từ kết quả tool (agent-assistant.md §4.2.5):
+  /// RECIPE, KB_TIP, KB_SUBSTITUTE, SAFETY_RULE, GENERAL.
+  final List<String> basis;
+
+  /// Mẹo chung của LLM, KB không có — hiện chip "chưa kiểm chứng".
+  bool get isGeneralTip => basis.contains('GENERAL');
+
+  /// Dựa trên quy tắc an toàn thực phẩm đã duyệt.
+  bool get isSafetyRule => basis.contains('SAFETY_RULE');
 
   /// Câu hỏi về bước (không thay, không tính khẩu phần) ⇒ hiện lưu ý an toàn.
   bool get isStepAnswer => substitutes.isEmpty && scaledIngredients.isEmpty;

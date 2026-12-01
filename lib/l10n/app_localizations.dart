@@ -1540,6 +1540,18 @@ abstract class AppLocalizations {
   /// **'Short answer — the assistant is limited'**
   String get cookingAssistDegraded;
 
+  /// No description provided for @cookingAssistBasisGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General tip, not verified'**
+  String get cookingAssistBasisGeneral;
+
+  /// No description provided for @cookingAssistBasisSafetyRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Per food safety rules'**
+  String get cookingAssistBasisSafetyRule;
+
   /// No description provided for @cookingAssistStepChip.
   ///
   /// In en, this message translates to:

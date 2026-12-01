@@ -248,6 +248,8 @@ class AssistantReplyView extends StatelessWidget {
     final small = theme.textTheme.bodySmall;
     final stepRef = data?.stepRef;
     final showStepChip = stepRef != null && (hasStep?.call(stepRef) ?? false);
+    final generalTip = data?.isGeneralTip ?? false;
+    final safetyRule = data?.isSafetyRule ?? false;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppDimens.sm),
       child: Column(
@@ -255,7 +257,7 @@ class AssistantReplyView extends StatelessWidget {
         children: <Widget>[
           AssistantBubble(text: message.text, mine: false),
           if (reply != null) ...<Widget>[
-            if (showStepChip || reply.fallback)
+            if (showStepChip || reply.fallback || generalTip || safetyRule)
               Wrap(
                 spacing: AppDimens.sm,
                 children: <Widget>[
@@ -264,6 +266,21 @@ class AssistantReplyView extends StatelessWidget {
                       label: Text(l10n.cookingAssistStepChip(stepRef)),
                       onPressed:
                           onStepTap == null ? null : () => onStepTap!(stepRef),
+                    ),
+                  // Nhãn nguồn §4.2.5: mẹo chung chưa kiểm chứng / quy tắc an toàn.
+                  if (generalTip)
+                    Chip(
+                      label: Text(l10n.cookingAssistBasisGeneral),
+                      backgroundColor: AppColors.surfaceSubtle,
+                      labelStyle:
+                          small?.copyWith(color: AppColors.textSecondary),
+                    ),
+                  if (safetyRule)
+                    Chip(
+                      label: Text(l10n.cookingAssistBasisSafetyRule),
+                      backgroundColor: AppColors.surfaceSubtle,
+                      labelStyle:
+                          small?.copyWith(color: AppColors.textSecondary),
                     ),
                   if (reply.fallback)
                     Chip(

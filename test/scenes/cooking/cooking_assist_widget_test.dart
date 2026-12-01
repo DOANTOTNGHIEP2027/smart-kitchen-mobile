@@ -199,6 +199,47 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('basis GENERAL / SAFETY_RULE → chip nhãn nguồn (§4.2.5)',
+      (tester) async {
+    replyWith(assistantReply(
+      answer: 'Thêm nước dùng cho bớt mặn',
+      cooking: const CookingAnswer(
+        substitutes: <SubstituteOption>[],
+        blockedSubstitutes: <BlockedSubstitute>[],
+        scaledIngredients: <ScaledIngredient>[],
+        basis: <String>['GENERAL', 'SAFETY_RULE'],
+      ),
+    ));
+    await pumpActive(tester);
+    await openSheet(tester);
+
+    await ask(tester, 'Mặn quá thì sao?');
+
+    expect(find.text('Mẹo chung, chưa kiểm chứng'), findsOneWidget);
+    expect(find.text('Theo quy tắc an toàn thực phẩm'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('basis KB_TIP → không chip nhãn nguồn', (tester) async {
+    replyWith(assistantReply(
+      answer: 'Theo mẹo của công thức này',
+      cooking: const CookingAnswer(
+        substitutes: <SubstituteOption>[],
+        blockedSubstitutes: <BlockedSubstitute>[],
+        scaledIngredients: <ScaledIngredient>[],
+        basis: <String>['KB_TIP'],
+      ),
+    ));
+    await pumpActive(tester);
+    await openSheet(tester);
+
+    await ask(tester, 'Khử tanh sao?');
+
+    expect(find.text('Mẹo chung, chưa kiểm chứng'), findsNothing);
+    expect(find.text('Theo quy tắc an toàn thực phẩm'), findsNothing);
+    await unmount(tester);
+  });
+
   testWidgets('NEEDS_INPUT → nút trả lời nhanh gửi đúng chữ của lựa chọn',
       (tester) async {
     replyWith(assistantReply(
