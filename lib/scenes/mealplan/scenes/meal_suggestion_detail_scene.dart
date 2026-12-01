@@ -13,6 +13,8 @@ import '../../../widgets/app_scaffold.dart';
 import '../../../widgets/buttons/app_button.dart';
 import '../../../widgets/feedback/app_toast.dart';
 import '../../../widgets/states/app_empty_view.dart';
+import '../data/meal_composition_api.dart';
+import '../domain/meal_composition.dart';
 import '../domain/meal_suggestion.dart';
 import '../domain/shopping_list_sink.dart';
 import '../../shopping/scenes/shopping_list_binding.dart';
@@ -47,6 +49,71 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
       shoppingSink: _shoppingSink(),
     );
     _store.load();
+    _loadDiners(slotId);
+  }
+
+  /// §15.3 — người ăn của bữa (tên + id) cho dòng "Không hợp chế độ ăn của…"
+  /// và ô "Gợi ý theo hồ sơ của". Không tải được ⇒ ẩn hai phần đó.
+  List<CompositionDiner> _diners = const [];
+  Set<String>? _dietTargets;
+
+  Future<void> _loadDiners(String slotId) async {
+    final pid = Get.find<MealPlanStore>().currentPlanId;
+    if (pid == null || !Get.isRegistered<MealCompositionApi>()) return;
+    try {
+      final context = await Get.find<MealCompositionApi>().context(pid, slotId);
+      if (mounted) setState(() => _diners = context.diners);
+    } catch (_) {/* Không có thông tin người ăn: bỏ qua. */}
+  }
+
+  Widget _dietSection(BuildContext context, MealSuggestion suggestion) {
+    if (_diners.isEmpty) return const SizedBox.shrink();
+    final fit = suggestion.dietFitDinerIds.toSet();
+    final notFit = fit.isEmpty
+        ? const <String>[]
+        : _diners.where((d) => !fit.contains(d.id)).map((d) => d.name).toList();
+    final targets = _dietTargets ??= _diners.map((d) => d.id).toSet();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppDimens.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (notFit.isNotEmpty)
+            Text(
+              context.l10n.mealDietNotFit(notFit.join(', ')),
+              key: const ValueKey<String>('suggestion-diet-not-fit'),
+              style: TextStyle(color: context.appColors.textSecondary),
+            ),
+          const SizedBox(height: AppDimens.xs),
+          Text(context.l10n.mealSuggestFor),
+          Wrap(
+            spacing: AppDimens.xs,
+            children: [
+              for (final d in _diners)
+                FilterChip(
+                  key: ValueKey<String>('suggest-for-${d.id}'),
+                  label: Text(d.name),
+                  selected: targets.contains(d.id),
+                  onSelected: (v) => setState(() {
+                    if (v) {
+                      targets.add(d.id);
+                    } else {
+                      targets.remove(d.id);
+                    }
+                  }),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Ô "Gợi ý theo hồ sơ của" đang khác cả nhà ⇒ gợi ý lại theo lựa chọn.
+  List<String>? get _chosenTargets {
+    final t = _dietTargets;
+    if (t == null || _diners.every((d) => t.contains(d.id))) return null;
+    return _diners.map((d) => d.id).where(t.contains).toList();
   }
 
   @override
@@ -70,10 +137,10 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
     final key = suggestion.id ?? suggestion.recipeId;
     if (key != _notifiedBlockedKey) {
       _notifiedBlockedKey = key;
-      AppToast.show(context.l10n.planningCandidateBlocked(
-          displayBlockedReason(suggestion.blockedReason,
-                  allergenName: (n) => allergenLabel(context.l10n, n)) ??
-              context.l10n.planningCandidateBlockedUnknown));
+      AppToast.show(context.l10n.planningCandidateBlocked(displayBlockedReason(
+              suggestion.blockedReason,
+              allergenName: (n) => allergenLabel(context.l10n, n)) ??
+          context.l10n.planningCandidateBlockedUnknown));
     }
     return const SizedBox.shrink();
   }
@@ -137,8 +204,10 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
                     icon: Icons.auto_awesome,
                     isLoading:
                         _store.actionStatus == SuggestionActionStatus.rerolling,
-                    onPressed:
-                        _store.canWrite ? _store.refreshSuggestions : null,
+                    onPressed: _store.canWrite
+                        ? () => _store.refreshSuggestions(
+                            dietTargets: _chosenTargets)
+                        : null,
                   ),
                 ],
                 if (suggestion != null) ...[
@@ -157,6 +226,7 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
                     },
                     child: SuggestionCard(suggestion: suggestion),
                   ),
+                  _dietSection(context, suggestion),
                 ],
               ],
             ),
@@ -237,7 +307,7 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
           case _DetailAction.reload:
             _store.load();
           case _DetailAction.regenerate:
-            _store.refreshSuggestions();
+            _store.refreshSuggestions(dietTargets: _chosenTargets);
         }
       },
       itemBuilder: (_) => <PopupMenuEntry<_DetailAction>>[

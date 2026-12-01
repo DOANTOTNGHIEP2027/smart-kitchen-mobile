@@ -3218,6 +3218,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealComposeTitle => 'Automatic meal menu';
 
   @override
+  String mealComposeDietRelax(int count) {
+    return 'Only $count menus fit everyone\'s diet. Plan the menu for:';
+  }
+
+  @override
+  String get mealComposeDietRegenerate => 'Recompose for the selected people';
+
+  @override
+  String mealDietNotFit(String names) {
+    return 'Doesn\'t fit the diet of $names';
+  }
+
+  @override
+  String get mealSuggestFor => 'Suggest for:';
+
+  @override
   String get mealComposePeoplePolicy =>
       'Members who have not replied are included. Ingredients can all be purchased.';
 

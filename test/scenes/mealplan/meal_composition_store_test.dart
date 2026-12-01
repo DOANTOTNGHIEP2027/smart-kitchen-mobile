@@ -20,6 +20,7 @@ class FakeCompositionApi extends MealCompositionApi {
   int calls = 0, reads = 0;
   String? lastRequest;
   List<String> chosen = [];
+  List<String>? lastDietTargets;
   Future<CompositionReceipt> Function(String)? onGenerate, onRead;
   Future<CompositionContext> Function()? onContext;
   CompositionContext currentContext = const CompositionContext(
@@ -39,10 +40,12 @@ class FakeCompositionApi extends MealCompositionApi {
       required int version,
       required bool replaceExisting,
       required List<String> dependents,
-      required List<String> guests}) async {
+      required List<String> guests,
+      List<String>? dietTargets}) async {
     calls++;
     lastRequest = requestId;
     chosen = [...dependents, ...guests];
+    lastDietTargets = dietTargets;
     return onGenerate == null
         ? CompositionReceipt(requestId, 'INCOMPLETE', null)
         : await onGenerate!(requestId);
@@ -106,6 +109,34 @@ void main() {
     await other.load('slot');
     expect(other.selected('slot', 'dependent'), false);
     expect(other.selected('slot', 'guest'), true);
+  });
+  test('§15: dietRelax hiện khi AI báo; ghép lại gửi đúng người được áp chế độ ăn',
+      () async {
+    api.onGenerate = (id) async => CompositionReceipt(
+        id,
+        'INCOMPLETE',
+        ComposedMeal.fromJson(<String, dynamic>{
+          'dishes': <Object>[],
+          'dietRelax': <String, dynamic>{
+            'completeMenus': 1,
+            'dietGroups': <Object>[
+              <String, dynamic>{'dietType': 'NONE', 'dinerIds': <String>['member']},
+              <String, dynamic>{'dietType': 'VEGETARIAN', 'dinerIds': <String>['dependent']},
+            ],
+          },
+        }));
+    await store.load('slot');
+    await store.generate('slot', replaceExisting: false);
+    expect(api.lastDietTargets, isNull);
+    final relax = store.dietRelax['slot']!;
+    expect(relax.completeMenus, 1);
+    expect(relax.groups.last.$1, 'VEGETARIAN');
+    expect(relax.groups.last.$2, <String>['dependent']);
+
+    api.onGenerate = (id) async => CompositionReceipt(id, 'INCOMPLETE', null);
+    await store.regenerateForDiets('slot', ['member'], replaceExisting: false);
+    expect(api.lastDietTargets, ['member']);
+    expect(store.dietRelax.containsKey('slot'), false);
   });
   test('double tap creates only one request', () async {
     final pending = Completer<CompositionReceipt>();

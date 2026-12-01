@@ -1117,6 +1117,12 @@
   },
   "mealPlanChooseRecipe": "Choose a recipe",
   "mealComposeTitle": "Automatic meal menu",
+  "mealComposeDietRelax": "Only {count} menus fit everyone's diet. Plan the menu for:",
+  "mealComposeDietRegenerate": "Recompose for the selected people",
+  "mealDietNotFit": "Doesn't fit the diet of {names}",
+  "mealSuggestFor": "Suggest for:",
+  "@mealComposeDietRelax": {"placeholders": {"count": {"type": "int"}}},
+  "@mealDietNotFit": {"placeholders": {"names": {"type": "String"}}},
   "mealComposePeoplePolicy": "Members who have not replied are included. Ingredients can all be purchased.",
   "mealComposePeopleCount": "{count} diners",
   "@mealComposePeopleCount": {

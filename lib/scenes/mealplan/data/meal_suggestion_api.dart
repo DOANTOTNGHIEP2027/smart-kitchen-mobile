@@ -12,14 +12,21 @@ class MealSuggestionApi {
       '/api/v1/meal-plans/$pid/slots/$sid/dishes/$did';
   Future<List<MealSuggestion>> list(String pid, String sid, String did) =>
       _read(pid, sid, did, false);
-  Future<List<MealSuggestion>> generate(String pid, String sid, String did) =>
-      _read(pid, sid, did, true);
+
+  /// [dietTargets]: §15.3 — chế độ ăn của những ai là luật cứng; null = cả nhà.
+  Future<List<MealSuggestion>> generate(String pid, String sid, String did,
+          {List<String>? dietTargets}) =>
+      _read(pid, sid, did, true, dietTargets: dietTargets);
   Future<List<MealSuggestion>> _read(
-      String pid, String sid, String did, bool generate) async {
+      String pid, String sid, String did, bool generate,
+      {List<String>? dietTargets}) async {
     try {
       final path = '${_path(pid, sid, did)}/suggestions';
       final response = generate
-          ? await _client.dio.post<Map<String, dynamic>>(path)
+          ? await _client.dio.post<Map<String, dynamic>>(path,
+              data: dietTargets == null
+                  ? null
+                  : <String, dynamic>{'dietTargetDinerIds': dietTargets})
           : await _client.dio.get<Map<String, dynamic>>(path);
       return (response.data!['data'] as List<dynamic>)
           .map((v) => MealSuggestion.fromJson(v as Map<String, dynamic>))

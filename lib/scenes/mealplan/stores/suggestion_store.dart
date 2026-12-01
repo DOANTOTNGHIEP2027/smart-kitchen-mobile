@@ -71,10 +71,11 @@ class SuggestionStore {
     if (canContinue) _mealPlanStore.acknowledgeSuggestion(dishId);
   }
 
-  Future<void> refreshSuggestions() async {
+  /// [dietTargets]: §15.3 — chỉ áp chế độ ăn của những người này.
+  Future<void> refreshSuggestions({List<String>? dietTargets}) async {
     if (!canWrite) return;
-    final result =
-        await _mealPlanStore.loadSuggestions(slotId, dishId, regenerate: true);
+    final result = await _mealPlanStore.loadSuggestions(slotId, dishId,
+        regenerate: true, dietTargets: dietTargets);
     if (!_disposed && result == DishRequestResult.applied) {
       runInAction(() => _index.value = 0);
     }

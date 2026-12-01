@@ -348,9 +348,10 @@ class MealPlanStore extends GetLifeCycle {
   }
 
   Future<DishRequestResult> loadSuggestions(String sid, String did,
-          {bool regenerate = false}) =>
+          {bool regenerate = false, List<String>? dietTargets}) =>
       regenerate
-          ? _mutateDish(sid, did, DishMutation.generate)
+          ? _mutateDish(sid, did, DishMutation.generate,
+              dietTargets: dietTargets)
           : _readDish(sid, did, plan: false);
 
   Future<DishRequestResult> selectSuggestion(
@@ -478,7 +479,8 @@ class MealPlanStore extends GetLifeCycle {
   Future<DishRequestResult> _mutateDish(
       String sid, String did, DishMutation kind,
       {String? suggestionId,
-      Future<MealPlanDish> Function()? manualSelection}) {
+      Future<MealPlanDish> Function()? manualSelection,
+      List<String>? dietTargets}) {
     final r = _requestsFor(did);
     if (currentPlanId == null || !_current(r)) {
       return Future.value(DishRequestResult.ignored);
@@ -511,7 +513,8 @@ class MealPlanStore extends GetLifeCycle {
       var result = DishRequestResult.ignored;
       try {
         if (kind == DishMutation.generate) {
-          final rows = await _suggestionApi.generate(pid, sid, did);
+          final rows = await _suggestionApi.generate(pid, sid, did,
+              dietTargets: dietTargets);
           if (_current(r)) runInAction(() => suggestions[did] = rows);
         } else {
           final dish = manualSelection != null

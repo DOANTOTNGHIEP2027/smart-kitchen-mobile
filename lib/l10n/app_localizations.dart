@@ -5704,6 +5704,30 @@ abstract class AppLocalizations {
   /// **'Automatic meal menu'**
   String get mealComposeTitle;
 
+  /// No description provided for @mealComposeDietRelax.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {count} menus fit everyone's diet. Plan the menu for:'**
+  String mealComposeDietRelax(int count);
+
+  /// No description provided for @mealComposeDietRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Recompose for the selected people'**
+  String get mealComposeDietRegenerate;
+
+  /// No description provided for @mealDietNotFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn't fit the diet of {names}'**
+  String mealDietNotFit(String names);
+
+  /// No description provided for @mealSuggestFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest for:'**
+  String get mealSuggestFor;
+
   /// No description provided for @mealComposePeoplePolicy.
   ///
   /// In en, this message translates to:

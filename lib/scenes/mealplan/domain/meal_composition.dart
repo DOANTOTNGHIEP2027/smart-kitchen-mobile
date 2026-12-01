@@ -9,6 +9,26 @@ class CompositionDiner {
       );
 }
 
+/// meal-recommendation-engine.md §15.2 — nhà nhiều chế độ ăn mà chỉ ghép được
+/// ≤ 2 thực đơn: hỏi người dùng chọn thực đơn theo hồ sơ của những ai.
+class DietRelax {
+  const DietRelax(this.completeMenus, this.groups);
+  final int completeMenus;
+
+  /// (chế độ ăn, id người ăn) — id trùng `CompositionDiner.id`.
+  final List<(String, List<String>)> groups;
+  factory DietRelax.fromJson(Map<String, dynamic> json) => DietRelax(
+        (json['completeMenus'] as num? ?? 0).toInt(),
+        (json['dietGroups'] as List<dynamic>? ?? [])
+            .map((g) => g as Map<String, dynamic>)
+            .map((g) => (
+                  g['dietType'] as String? ?? 'NONE',
+                  (g['dinerIds'] as List<dynamic>? ?? []).cast<String>(),
+                ))
+            .toList(),
+      );
+}
+
 class ComposedMeal {
   const ComposedMeal({
     required this.warnings,
@@ -16,7 +36,9 @@ class ComposedMeal {
     required this.dishes,
     this.totalCalories,
     this.targetCalories,
+    this.dietRelax,
   });
+  final DietRelax? dietRelax;
   final List<String> warnings;
   final List<CompositionIngredient> missing;
   final List<ComposedMealDish> dishes;
@@ -32,6 +54,9 @@ class ComposedMeal {
             .toList(),
         totalCalories: (json['totalCalories'] as num?)?.toDouble(),
         targetCalories: (json['targetCalories'] as num?)?.toDouble(),
+        dietRelax: json['dietRelax'] == null
+            ? null
+            : DietRelax.fromJson(json['dietRelax'] as Map<String, dynamic>),
       );
 }
 
