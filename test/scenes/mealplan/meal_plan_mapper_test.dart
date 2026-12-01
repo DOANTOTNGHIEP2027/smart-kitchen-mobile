@@ -20,6 +20,7 @@ void main() {
           'availableQuantity': 1,
           'shortfallQuantity': 2,
           'unit': 'PIECE',
+          'category': 'Trứng & sữa',
         },
         <String, dynamic>{
           'ingredientName': 'Đậu phộng',
@@ -34,6 +35,7 @@ void main() {
       ('Trứng gà', 2.0, 'quả'),
       ('Đậu phộng', 100.0, 'g'),
     ]);
+    expect(dish.missingIngredients!.map((i) => i.category), ['Trứng & sữa', null]);
   });
 
   test('response không có field ⇒ null, không suy ra "đủ"', () {

@@ -40,6 +40,7 @@ class DishCookingPreview {
                 name: r['name'] as String? ?? '',
                 quantity: (r['quantity'] as num?)?.toDouble() ?? 0,
                 unit: MealPlanMapper.unitLabel(r['unit'] as String?),
+                category: r['category'] as String?,
               ))
           .toList(growable: false),
       missing: rows(json['missingIngredients'])

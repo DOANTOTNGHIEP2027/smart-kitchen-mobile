@@ -9,6 +9,7 @@ import '../../../routing/app_routes.dart';
 import '../../../stores/notification_store.dart';
 import '../../../stores/session_store.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../widgets/buttons/app_button.dart';
 import '../../notifications/notification_navigation.dart';
 import '../data/shopping_conflict_api.dart';
@@ -74,6 +75,20 @@ class _PurchaseConflictSheetState extends State<PurchaseConflictSheet> {
   String? _resolution;
 
   String get _name => widget.data['name'] ?? '';
+  String get _displayBody {
+    final body = widget.body;
+    if (body == null) return capitalizeFirst(_name);
+    if (_name.isEmpty) return body;
+    // Chỉ định dạng tên hàng, không đổi các từ khác trong thông báo.
+    final name = RegExp(
+      r'(?<![\p{L}\p{M}\p{N}])' +
+          RegExp.escape(_name) +
+          r'(?![\p{L}\p{M}\p{N}])',
+      caseSensitive: false,
+      unicode: true,
+    );
+    return body.replaceAllMapped(name, (match) => capitalizeFirst(match[0]!));
+  }
   String? get _conflictId => widget.data['conflictId'];
 
   /// Món không còn trong danh sách (bị xoá / tuần đã đóng) → sau khi lưu chỉ
@@ -185,7 +200,7 @@ class _PurchaseConflictSheetState extends State<PurchaseConflictSheet> {
       builder: (dialogContext) => AlertDialog(
         key: const ValueKey('purchase-conflict-added'),
         title: Text(l10n.shoppingConflictAddedTitle),
-        content: Text(l10n.shoppingConflictAddedBody(_name)),
+        content: Text(l10n.shoppingConflictAddedBody(capitalizeFirst(_name))),
         actions: [
           TextButton(
             key: const ValueKey('purchase-conflict-added-ok'),
@@ -252,7 +267,7 @@ class _PurchaseConflictSheetState extends State<PurchaseConflictSheet> {
           children: [
             Text(l10n.shoppingConflictTitle, style: theme.textTheme.titleMedium),
             const SizedBox(height: AppDimens.sm),
-            Text(widget.body ?? _name, style: theme.textTheme.bodyMedium),
+            Text(_displayBody, style: theme.textTheme.bodyMedium),
             if (_error != null) ...[
               const SizedBox(height: AppDimens.sm),
               Text(

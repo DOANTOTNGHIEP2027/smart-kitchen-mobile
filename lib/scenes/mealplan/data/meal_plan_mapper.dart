@@ -122,6 +122,7 @@ class MealPlanMapper {
         name: json['ingredientName'] as String? ?? '',
         quantity: (json['shortfallQuantity'] as num?)?.toDouble() ?? 0,
         unit: unitLabel(json['unit'] as String?),
+        category: json['category'] as String?,
       );
 
   /// Như [_shortageFromJson] — cho response khác cùng shape `DishIngredientShortage`.

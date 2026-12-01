@@ -4,6 +4,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../utils/unit_label.dart';
 import '../../../widgets/inputs/servings_stepper.dart';
 import '../stores/cooking_session_store.dart';
@@ -98,7 +99,7 @@ class CookingIngredientsSheet extends StatelessWidget {
                           ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            title: Text(ingredient.name),
+                            title: Text(capitalizeFirst(ingredient.name)),
                             subtitle: ingredient.note == null
                                 ? null
                                 : Text(ingredient.note!),

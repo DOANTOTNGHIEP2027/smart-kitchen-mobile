@@ -57,7 +57,7 @@ void main() {
 
     expect(api.sends.single.text, 'Tối nay nấu gì?');
     expect(find.text('Canh chua cá lóc'), findsOneWidget);
-    expect(find.text('Còn thiếu: me chua'), findsOneWidget);
+    expect(find.text('Còn thiếu: Me chua'), findsOneWidget);
     s.dispose();
   });
 

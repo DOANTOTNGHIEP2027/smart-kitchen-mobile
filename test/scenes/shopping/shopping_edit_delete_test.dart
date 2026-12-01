@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +53,9 @@ class _FakeApi implements ShoppingApi {
     final dishId = payload['sourceDishId'] as String?;
     final created = item('srv-${creates.length}').copyWith(
       name: payload['name'] as String,
+      category: payload['category'] as String?,
+      quantity: (payload['quantity'] as num).toDouble(),
+      unit: payload['unit'] as String,
       sourceRefs: dishId == null
           ? null
           : <ShoppingSourceRef>[ShoppingSourceRef(dishId: dishId, slotDate: '2026-11-28', mealTime: 'LUNCH')],
@@ -251,6 +256,84 @@ void main() {
   });
 
   group('MealShoppingSyncImpl', () {
+    test('chuyển đồ thiếu: gán danh mục, giữ lượng/đơn vị/tên gốc/sourceDishId', () async {
+      final sync = MealShoppingSyncImpl(store);
+      expect(await sync.addForDish('d1', const [
+        IngredientItem(name: 'nấm đùi gà', quantity: 100, unit: 'g'),
+        IngredientItem(name: 'Nấm đùi gà', quantity: 50, unit: 'g'),
+        IngredientItem(name: 'đùi gà', quantity: 2, unit: 'quả'),
+        IngredientItem(name: 'món chưa biết', quantity: 1, unit: 'cái'),
+      ]), 3);
+      expect(api.creates.map((e) => e['category']), ['Rau củ', 'Thịt', 'Khác']);
+      expect(api.creates.first['name'], 'nấm đùi gà');
+      expect(api.creates.first['quantity'], 150);
+      expect(api.creates.first['unit'], 'g');
+      expect(api.creates[1]['quantity'], 2);
+      expect(api.creates[1]['unit'], 'quả');
+      expect(api.creates.every((e) => e['sourceDishId'] == 'd1'), isTrue);
+    });
+
+    test('gộp dòng không làm mất danh mục hợp lệ, giữ cả lựa chọn Khác', () async {
+      await MealShoppingSyncImpl(store).addForDish('d1', const [
+        IngredientItem(name: 'đậu', quantity: 1, unit: 'kg', category: 'nhãn lạ'),
+        IngredientItem(name: 'đậu', quantity: 2, unit: 'kg', category: 'Đồ khô & ngũ cốc'),
+        IngredientItem(name: 'trứng', quantity: 1, unit: 'quả', category: 'Khác'),
+        IngredientItem(name: 'trứng', quantity: 2, unit: 'quả'),
+      ]);
+      expect(api.creates.map((e) => e['category']), ['Đồ khô & ngũ cốc', 'Khác']);
+      expect(api.creates.map((e) => e['quantity']), [3, 3]);
+    });
+
+    test('cả hai cầu nối kế thừa danh mục đã lưu; không sửa dòng có sẵn', () async {
+      final existing = item('old').copyWith(name: 'đậu đỏ', category: 'Đồ khô & ngũ cốc');
+      await dao.upsert(existing);
+      final sink = ShoppingListSinkImpl(store, readCategoryHints: () async => [
+        (name: existing.name, category: existing.category),
+      ]);
+      await sink.addItems(const [IngredientItem(name: 'Đậu đỏ', quantity: 1, unit: 'kg')]);
+      expect(api.creates.single['category'], 'Đồ khô & ngũ cốc');
+      expect(api.creates.single.containsKey('sourceDishId'), isFalse);
+      final sync = MealShoppingSyncImpl(store, readCategoryHints: () async => [
+        (name: existing.name, category: existing.category),
+      ]);
+      await sync.addForDish('d1', const [IngredientItem(name: 'Đậu đỏ', quantity: 1, unit: 'kg')]);
+      expect(api.creates.last['category'], 'Đồ khô & ngũ cốc');
+      expect((await dao.getById('old'))!.category, existing.category);
+      expect(api.updates, isEmpty);
+      expect(api.deletes, isEmpty);
+    });
+
+    test('offline lưu danh mục cùng nguồn món trong hàng đợi, online gửi lại đúng', () async {
+      conn.online = false;
+      await MealShoppingSyncImpl(store).addForDish('d1', const [
+        IngredientItem(name: 'cà chua', quantity: 500, unit: 'g'),
+      ]);
+      final row = (await store.snapshot()).single;
+      expect(row.category, 'Rau củ');
+      final payload = jsonDecode((await dao.queue('h1')).single.payload) as Map<String, dynamic>;
+      expect(payload['category'], 'Rau củ');
+      expect(payload['sourceDishId'], 'd1');
+      expect(api.creates, isEmpty);
+      conn.online = true;
+      await store.sync();
+      expect(api.creates.single['category'], 'Rau củ');
+      expect(api.creates.single['sourceDishId'], 'd1');
+      expect(await dao.queue('h1'), isEmpty);
+      expect((await store.snapshot()).single.category, 'Rau củ');
+    });
+
+    test('store bị huỷ khi đang đọc danh mục → không thêm nguyên liệu vào nhà khác', () async {
+      final sync = MealShoppingSyncImpl(store, readCategoryHints: () async {
+        await store.dispose();
+        return [(name: 'đậu', category: 'Rau củ')];
+      });
+      expect(await sync.addForDish('d1', const [
+        IngredientItem(name: 'đậu', quantity: 1, unit: 'kg'),
+      ]), 0);
+      expect(api.creates, isEmpty);
+      expect(await store.snapshot(), isEmpty);
+    });
+
     test('addForDish gắn dishId; linesOfSlot lọc đúng buổi, bỏ dòng AUTO', () async {
       final sync = MealShoppingSyncImpl(store);
       expect(

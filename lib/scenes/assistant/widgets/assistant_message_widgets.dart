@@ -6,6 +6,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../profile/widgets/allergen_label.dart';
 import '../domain/assistant_models.dart';
 import '../../../utils/unit_label.dart';
@@ -355,7 +356,7 @@ class AssistantReplyView extends StatelessWidget {
                     ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
-                      title: Text(b.substitute),
+                      title: Text(capitalizeFirst(b.substitute)),
                       subtitle: Text(b.reason),
                     ),
                 ],
@@ -395,7 +396,7 @@ class SubstituteCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('${option.substitute} · ${option.ratio}',
+          Text('${capitalizeFirst(option.substitute)} · ${option.ratio}',
               style: theme.textTheme.bodyMedium
                   ?.copyWith(fontWeight: FontWeight.w600)),
           if (option.contextNote != null)
@@ -475,8 +476,8 @@ class ScaledTable extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: AppDimens.xs),
               child: Text(
                 i.originalQuantity == null && i.scaledQuantity == null
-                    ? '${i.name}${i.note == null ? '' : ': ${i.note}'}'
-                    : '${i.name}: ${_qty(i.originalQuantity)} → '
+                    ? '${capitalizeFirst(i.name)}${i.note == null ? '' : ': ${i.note}'}'
+                    : '${capitalizeFirst(i.name)}: ${_qty(i.originalQuantity)} → '
                         '${_qty(i.scaledQuantity)} ${i.unit == null ? '' : unitLabel(context, i.unit!)}'
                         '${i.note == null ? '' : ' (${i.note})'}',
                 style: small,
@@ -516,7 +517,7 @@ class RecipeCardTile extends StatelessWidget {
               if (card.missingIngredients.isNotEmpty)
                 Text(
                     l10n.assistantMissingIngredients(
-                        card.missingIngredients.join(', ')),
+                        card.missingIngredients.map(capitalizeFirst).join(', ')),
                     style: small?.copyWith(color: AppColors.textSecondary)),
               if (card.allergenTags.isNotEmpty)
                 Wrap(

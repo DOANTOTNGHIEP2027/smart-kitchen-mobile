@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../utils/quantity_format.dart';
 import '../domain/ingredient_deduction.dart';
 import '../../../utils/unit_label.dart';
@@ -61,7 +62,7 @@ class _DeductionRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(deduction.ingredientName,
+                  Text(capitalizeFirst(deduction.ingredientName),
                       style: theme.textTheme.titleMedium),
                   const SizedBox(height: AppDimens.xs),
                   Text(

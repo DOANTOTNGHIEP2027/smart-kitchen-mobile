@@ -5,6 +5,7 @@ import '../../../constants/app_dimens.dart';
 import '../../../domain/shared/food_category.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../../../utils/quantity_format.dart';
 import '../../../widgets/buttons/app_button.dart';
 import '../../../widgets/inputs/expiry_date_chip.dart';
@@ -160,7 +161,7 @@ class _ReceiptUnmatchedItemCardState extends State<ReceiptUnmatchedItemCard> {
     final price = item.totalPrice;
     final rawQuantity = item.rawQuantity;
     final raw = <String>[
-      context.l10n.receiptOnReceipt(item.rawName),
+      context.l10n.receiptOnReceipt(capitalizeFirst(item.rawName)),
       // AI không đọc được số lượng → bỏ phần số lượng/đơn vị.
       if (rawQuantity != null)
         formatQuantityWithUnitLabel(context.l10n, rawQuantity, item.rawUnit),

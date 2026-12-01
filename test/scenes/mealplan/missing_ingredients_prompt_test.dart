@@ -57,7 +57,7 @@ SlotShoppingLine _line(String id, String dishId,
 void main() {
   final l10n = AppLocalizationsVi();
   final date = DateTime.utc(2026, 11, 28);
-  const pho = <IngredientItem>[IngredientItem(name: 'Bánh phở', quantity: 500, unit: 'g')];
+  const pho = <IngredientItem>[IngredientItem(name: 'bánh phở', quantity: 500, unit: 'g')];
 
   bool? result;
   setUp(() => result = null);
@@ -98,14 +98,14 @@ void main() {
     expect(find.textContaining('Bánh phở — 500 g'), findsOneWidget);
     await confirm(tester);
     expect(sync.added.single.$1, 'd1');
-    expect(sync.added.single.$2.single.name, 'Bánh phở');
+    expect(sync.added.single.$2.single.name, 'bánh phở');
     expect(sync.removed, isEmpty);
     expect(find.text(l10n.mealPlanFinishDone(1, 0)), findsOneWidget);
   });
 
   testWidgets('món đã xoá: xoá dòng CHƯA MUA, giữ dòng đã mua', (tester) async {
     final sync = _FakeSync(<SlotShoppingLine>[
-      _line('i1', 'gone', name: 'Thịt bò'),
+      _line('i1', 'gone', name: 'thịt bò'),
       _line('i2', 'gone', bought: true, name: 'Gừng'),
     ]);
     await pumpFinish(tester, sync, const <MealPlanDish>[]);

@@ -140,7 +140,7 @@ class _ShoppingListSceneState extends State<ShoppingListScene> {
                           horizontal: AppDimens.md,
                           vertical: AppDimens.sm,
                         ),
-                        child: Text(context.l10n.shoppingAddRejected(name)),
+                        child: Text(context.l10n.shoppingAddRejected(capitalizeFirst(name))),
                       ),
                     )
                   : const SizedBox.shrink();

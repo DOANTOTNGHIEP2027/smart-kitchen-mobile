@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../domain/meal_plan_slot.dart';
 import '../stores/meal_composition_store.dart';
 import '../../../utils/unit_label.dart';
@@ -198,7 +199,7 @@ class _MealCompositionPanelState extends State<MealCompositionPanel> {
                             ListTile(
                               dense: true,
                               contentPadding: EdgeInsets.zero,
-                              title: Text(item.name),
+                              title: Text(capitalizeFirst(item.name)),
                               trailing: Text(
                                 '${item.quantity.toStringAsFixed(1)} ${unitLabel(context, item.unit)}',
                               ),

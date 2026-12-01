@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../constants/app_colors.dart';
 import '../../../constants/app_dimens.dart';
 import '../../../utils/l10n_x.dart';
+import '../../../utils/text_format.dart';
 import '../domain/receipt_matched_item.dart';
 import 'receipt_summary_header.dart';
 import '../../../utils/unit_label.dart';
@@ -57,13 +58,13 @@ class ReceiptMatchedLineTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(line.shoppingItemName, style: textTheme.titleSmall),
+                Text(capitalizeFirst(line.shoppingItemName), style: textTheme.titleSmall),
                 const SizedBox(height: 2),
                 Text(
                   // AI không đọc được số lượng → chỉ hiện tên trên hoá đơn.
                   quantity == null
-                      ? context.l10n.receiptOnReceipt(line.rawName)
-                      : '${context.l10n.receiptOnReceipt(line.rawName)} · '
+                      ? context.l10n.receiptOnReceipt(capitalizeFirst(line.rawName))
+                      : '${context.l10n.receiptOnReceipt(capitalizeFirst(line.rawName))} · '
                           '${formatQuantityWithUnitLabel(context.l10n, quantity, line.unit)}',
                   style: textTheme.bodySmall?.copyWith(
                     color: AppColors.textSecondary,
