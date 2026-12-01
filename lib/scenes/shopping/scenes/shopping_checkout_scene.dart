@@ -205,62 +205,95 @@ class _CheckoutRow extends StatelessWidget {
   }
 
   Future<void> _editQuantity(BuildContext context) async {
-    final selectedUnit = unitOptions.where((o) => o.value == item.unit).firstOrNull;
-    final controller = TextEditingController(text: formatQuantity(item.quantity));
     final result = await showDialog<(double, String)>(
       context: context,
-      builder: (dialogContext) {
-        var unit = selectedUnit;
-        return StatefulBuilder(builder: (context, setState) {
-          return AlertDialog(
-            title: Text(capitalizeFirst(item.name)),
-            content: Row(
-              children: <Widget>[
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey<String>('checkout-qty-input'),
-                    controller: controller,
-                    autofocus: true,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: <TextInputFormatter>[
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                    ],
-                    decoration: InputDecoration(labelText: context.l10n.inventoryQuantity),
-                  ),
-                ),
-                const SizedBox(width: AppDimens.sm),
-                TextButton(
-                  onPressed: () async {
-                    final picked = await showUnitPicker(context, selected: unit);
-                    if (picked != null) setState(() => unit = picked);
-                  },
-                  child: Text(unit == null
-                      ? context.l10n.inventoryChooseUnit
-                      : unitLabel(context, unit!.value)),
-                ),
-              ],
-            ),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final qty = double.tryParse(controller.text.replaceAll(',', '.'));
-                  if (qty == null || unit == null) return;
-                  Navigator.of(dialogContext).pop((qty, unit!.value));
-                },
-                child: Text(MaterialLocalizations.of(context).okButtonLabel),
-              ),
-            ],
-          );
-        });
-      },
+      builder: (_) => _CheckoutQuantityDialog(item: item),
     );
-    controller.dispose();
-    if (result == null) return;
+    if (result == null || !context.mounted) return;
     store.setQuantity(item.shoppingItemId, result.$1);
     store.setUnit(item.shoppingItemId, result.$2);
+  }
+}
+
+/// Route trả kết quả trước khi hết hiệu ứng đóng. Controller phải sống cùng
+/// popup để TextField vẫn dùng được cho đến khi popup được tháo khỏi cây.
+class _CheckoutQuantityDialog extends StatefulWidget {
+  const _CheckoutQuantityDialog({required this.item});
+
+  final CheckoutPreviewItem item;
+
+  @override
+  State<_CheckoutQuantityDialog> createState() => _CheckoutQuantityDialogState();
+}
+
+class _CheckoutQuantityDialogState extends State<_CheckoutQuantityDialog> {
+  late final TextEditingController _controller;
+  UnitOption? _unit;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: formatQuantity(widget.item.quantity));
+    _unit = unitOptions.where((o) => o.value == widget.item.unit).firstOrNull;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickUnit() async {
+    final picked = await showUnitPicker(context, selected: _unit);
+    if (!mounted || picked == null) return;
+    setState(() => _unit = picked);
+  }
+
+  void _confirm() {
+    final quantity = double.tryParse(_controller.text.replaceAll(',', '.'));
+    final unit = _unit;
+    if (quantity == null || unit == null) return;
+    Navigator.of(context).pop((quantity, unit.value));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unit = _unit;
+    return AlertDialog(
+      title: Text(capitalizeFirst(widget.item.name)),
+      content: Row(
+        children: <Widget>[
+          Expanded(
+            child: TextField(
+              key: const ValueKey<String>('checkout-qty-input'),
+              controller: _controller,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              ],
+              decoration: InputDecoration(labelText: context.l10n.inventoryQuantity),
+            ),
+          ),
+          const SizedBox(width: AppDimens.sm),
+          TextButton(
+            onPressed: _pickUnit,
+            child: Text(unit == null
+                ? context.l10n.inventoryChooseUnit
+                : unitLabel(context, unit.value)),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+        ),
+        FilledButton(
+          onPressed: _confirm,
+          child: Text(MaterialLocalizations.of(context).okButtonLabel),
+        ),
+      ],
+    );
   }
 }
