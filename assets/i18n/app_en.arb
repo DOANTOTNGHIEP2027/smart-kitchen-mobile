@@ -353,6 +353,8 @@
   "cookingAssistBlocked": "Not suggested because of allergies",
   "cookingAssistFoodSafety": "Check doneness and food safety yourself.",
   "cookingAssistDegraded": "Short answer — the assistant is limited",
+  "cookingAssistBasisGeneral": "General tip, not verified",
+  "cookingAssistBasisSafetyRule": "Per food safety rules",
   "cookingAssistStepChip": "Step {step}",
   "@cookingAssistStepChip": {"placeholders": {"step": {"type": "int"}}},
   "cookingAssistProgressAllergen": "checking allergens…",

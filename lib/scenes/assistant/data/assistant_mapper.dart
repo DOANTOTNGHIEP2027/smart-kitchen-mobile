@@ -126,6 +126,10 @@ CookingAnswer _cooking(Map<String, dynamic> json) => CookingAnswer(
       blockedSubstitutes: _list(json['blockedSubstitutes'], _blocked),
       scaledIngredients: _list(json['scaledIngredients'], _scaled),
       stepRef: json['stepRef'] as int?,
+      basis: (json['basis'] as List<dynamic>?)
+              ?.whereType<String>()
+              .toList(growable: false) ??
+          const <String>[],
     );
 
 List<T> _list<T>(Object? raw, T Function(Map<String, dynamic>) map) =>

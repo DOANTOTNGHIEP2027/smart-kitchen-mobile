@@ -780,6 +780,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cookingAssistDegraded => 'Trả lời rút gọn — trợ lý đang hạn chế';
 
   @override
+  String get cookingAssistBasisGeneral => 'Mẹo chung, chưa kiểm chứng';
+
+  @override
+  String get cookingAssistBasisSafetyRule => 'Theo quy tắc an toàn thực phẩm';
+
+  @override
   String cookingAssistStepChip(int step) {
     return 'Bước $step';
   }
