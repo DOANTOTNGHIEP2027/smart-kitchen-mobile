@@ -14,7 +14,6 @@ import 'meal_plan_mapper.dart';
 abstract interface class MealPlanApi {
   Future<MealPlanDto> getCurrent();
   Future<MealPlanDto> getWeek(DateTime weekStart);
-  Future<void> confirm(String planId);
   Future<MealPlanDto> getById(String id);
   Future<MealPlanDto> create(DateTime weekStart);
   Future<MealPlanDish> addDish(String planId, String slotId);
@@ -54,12 +53,6 @@ class MealPlanApiImpl implements MealPlanApi {
             });
         return MealPlanMapper.planFromJson(_data(res.data));
       });
-  @override
-  Future<void> confirm(String planId) => _unwrap(() async {
-        await _client.dio
-            .post<Map<String, dynamic>>('/api/v1/meal-plans/$planId/confirm');
-      });
-
   @override
   Future<MealPlanDto> getCurrent() {
     return _unwrap(() async {

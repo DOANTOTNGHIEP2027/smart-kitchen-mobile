@@ -37,7 +37,6 @@ MealPlanDto _plan(List<MealPlanSlot> slots) => MealPlanDto(
       id: 'p',
       householdId: 'h',
       weekStart: _monday,
-      status: 'DRAFT',
       slots: slots,
     );
 

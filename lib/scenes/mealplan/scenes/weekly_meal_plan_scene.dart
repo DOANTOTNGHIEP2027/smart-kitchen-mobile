@@ -260,12 +260,6 @@ class _WeekCalendar extends StatelessWidget {
               onNext: () => onNavigateWeek(1),
             ),
             const SizedBox(height: AppDimens.sm),
-            // Không còn nút chốt tuần; plan đã CONFIRMED từ backend vẫn báo rõ.
-            if (store.isConfirmed) ...<Widget>[
-              _ConfirmedBanner(label: context.l10n.mealPlanConfirmed),
-              const SizedBox(height: AppDimens.sm),
-            ],
-
             // 7 Days Calendar Strip
             Container(
               padding: const EdgeInsets.all(AppDimens.sm),
@@ -506,39 +500,6 @@ class _CalendarDay extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      );
-}
-
-class _ConfirmedBanner extends StatelessWidget {
-  const _ConfirmedBanner({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        key: const ValueKey<String>('meal-plan-confirmed'),
-        padding: const EdgeInsets.symmetric(
-            horizontal: AppDimens.md, vertical: AppDimens.sm),
-        decoration: BoxDecoration(
-          color: AppColors.primaryContainer,
-          borderRadius: BorderRadius.circular(AppDimens.radiusMd),
-        ),
-        child: Row(
-          children: <Widget>[
-            const Icon(Icons.task_alt_rounded,
-                size: 18, color: AppColors.primaryDark),
-            const SizedBox(width: AppDimens.sm),
-            Expanded(
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.onPrimaryContainer,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-            ),
-          ],
         ),
       );
 }

@@ -1101,9 +1101,6 @@
   "attendanceInviteSaved": "Your answers were saved",
   "attendanceInviteEmpty": "There are no meals to answer for this day.",
   "attendanceInviteClosed": "Headcount is locked for these meals, answers can't be changed.",
-  "mealPlanConfirm": "Confirm weekly menu",
-  "mealPlanConfirmed": "Weekly menu confirmed",
-  "mealPlanConfirmFailed": "Could not confirm. Choose at least one recipe and complete or remove empty dishes.",
   "mealPlanGenerateSuggestions": "Generate suggestions",
   "@attendanceSummary": {
     "placeholders": {

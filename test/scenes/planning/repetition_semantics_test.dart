@@ -117,7 +117,6 @@ void main() {
               id: 'p',
               householdId: 'h',
               weekStart: DateTime(2040, 1, 2),
-              status: 'DRAFT',
               slots: []));
     Get.put<MealPlanStore>(plans);
     final session = _Session();
@@ -212,7 +211,6 @@ void main() {
               id: 'p',
               householdId: 'h',
               weekStart: DateTime(2026, 11, 16),
-              status: 'DRAFT',
               slots: [
                 MealPlanSlot(
                     id: 's',

@@ -81,7 +81,6 @@ void main() {
             id: 'p',
             householdId: 'h',
             weekStart: DateTime(2026, 11, 16),
-            status: 'DRAFT',
             slots: <MealPlanSlot>[
               MealPlanSlot(
                 id: 's',

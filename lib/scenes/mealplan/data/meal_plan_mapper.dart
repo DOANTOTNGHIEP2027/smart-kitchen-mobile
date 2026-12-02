@@ -13,7 +13,6 @@ class MealPlanMapper {
   static MealPlanDto planFromJson(Map<String, dynamic> json) {
     final slotsJson = json['slots'] as List<dynamic>? ?? const <dynamic>[];
     return MealPlanDto(
-      status: json['status'] as String? ?? 'DRAFT',
       id: json['id'] as String,
       householdId: json['householdId'] as String,
       weekStart: DateTime.parse('${json['weekStart']}T00:00:00Z'),

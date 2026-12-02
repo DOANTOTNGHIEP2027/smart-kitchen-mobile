@@ -76,7 +76,6 @@ MealPlanDto _plan(List<MealPlanDish> dishes) => MealPlanDto(
       id: 'p',
       householdId: 'h',
       weekStart: _day,
-      status: 'DRAFT',
       slots: <MealPlanSlot>[
         MealPlanSlot(
             id: 's', slotDate: _day, mealTime: 'LUNCH', dishes: dishes),

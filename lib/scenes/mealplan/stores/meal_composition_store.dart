@@ -125,10 +125,7 @@ class MealCompositionStore {
   Future<void> generate(String sid, {required bool replaceExisting}) async {
     final pid = _plans.currentPlanId;
     final context = contexts[sid];
-    if (pid == null ||
-        context == null ||
-        busy[sid] == true ||
-        _plans.isConfirmed) {
+    if (pid == null || context == null || busy[sid] == true) {
       return;
     }
     _messageTimers.remove(sid)?.cancel();

@@ -1666,7 +1666,6 @@ abstract class AppLocalizations {
   /// **'Ask the kitchen assistant'**
   String get assistantFabTooltip;
 
-
   /// No description provided for @assistantPlanWithAssistant.
   ///
   /// In en, this message translates to:
@@ -5669,24 +5668,6 @@ abstract class AppLocalizations {
   /// **'Headcount is locked for these meals, answers can\'t be changed.'**
   String get attendanceInviteClosed;
 
-  /// No description provided for @mealPlanConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Confirm weekly menu'**
-  String get mealPlanConfirm;
-
-  /// No description provided for @mealPlanConfirmed.
-  ///
-  /// In en, this message translates to:
-  /// **'Weekly menu confirmed'**
-  String get mealPlanConfirmed;
-
-  /// No description provided for @mealPlanConfirmFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not confirm. Choose at least one recipe and complete or remove empty dishes.'**
-  String get mealPlanConfirmFailed;
-
   /// No description provided for @mealPlanGenerateSuggestions.
   ///
   /// In en, this message translates to:
@@ -5708,7 +5689,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealComposeDietRelax.
   ///
   /// In en, this message translates to:
-  /// **'Only {count} menus fit everyone's diet. Plan the menu for:'**
+  /// **'Only {count} menus fit everyone\'s diet. Plan the menu for:'**
   String mealComposeDietRelax(int count);
 
   /// No description provided for @mealComposeDietRegenerate.
@@ -5720,7 +5701,7 @@ abstract class AppLocalizations {
   /// No description provided for @mealDietNotFit.
   ///
   /// In en, this message translates to:
-  /// **'Doesn't fit the diet of {names}'**
+  /// **'Doesn\'t fit the diet of {names}'**
   String mealDietNotFit(String names);
 
   /// No description provided for @mealSuggestFor.
