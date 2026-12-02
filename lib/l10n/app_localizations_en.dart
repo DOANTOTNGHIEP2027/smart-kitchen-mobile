@@ -3199,16 +3199,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Headcount is locked for these meals, answers can\'t be changed.';
 
   @override
-  String get mealPlanConfirm => 'Confirm weekly menu';
-
-  @override
-  String get mealPlanConfirmed => 'Weekly menu confirmed';
-
-  @override
-  String get mealPlanConfirmFailed =>
-      'Could not confirm. Choose at least one recipe and complete or remove empty dishes.';
-
-  @override
   String get mealPlanGenerateSuggestions => 'Generate suggestions';
 
   @override
@@ -3234,7 +3224,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealSuggestFor => 'Suggest for:';
 
   @override
-  String get mealSuggestForRegenerate => 'Suggest again for the selected people';
+  String get mealSuggestForRegenerate =>
+      'Suggest again for the selected people';
 
   @override
   String get mealComposePeoplePolicy =>

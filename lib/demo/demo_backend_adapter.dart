@@ -393,9 +393,6 @@ class DemoBackendAdapter implements HttpClientAdapter {
       if (method == 'GET') {
         return _error(404, 'ERR_MEAL_COMPOSITION_NOT_FOUND', 'Missing request');
       }
-      if (plan!['status'] == 'CONFIRMED') {
-        return _error(409, 'ERR_PLAN_003', 'Confirmed');
-      }
       if (body['expectedMenuVersion'] != version) {
         return _error(409, 'ERR_MEAL_COMPOSITION_STALE', 'Meal changed');
       }
@@ -511,30 +508,6 @@ class DemoBackendAdapter implements HttpClientAdapter {
             .map((s) => _attendanceOf(s as Map<String, dynamic>))
             .toList(),
       );
-    }
-    final confirmMatch =
-        RegExp(r'^/api/v1/meal-plans/([^/]+)/confirm$').firstMatch(path);
-    if (confirmMatch != null && method == 'POST') {
-      final plan = _plans[confirmMatch.group(1)];
-      if (plan == null) {
-        return _error(404, 'ERR_PLAN_NOT_FOUND', 'Missing plan');
-      }
-      if (_role != 'OWNER') {
-        return _error(403, 'ERR_PLAN_OWNER_ONLY', 'Owner only');
-      }
-      final dishes = (plan['slots'] as List<dynamic>)
-          .expand((s) => (s as Map<String, dynamic>)['dishes'] as List<dynamic>)
-          .cast<Map<String, dynamic>>()
-          .toList();
-      if (dishes.isEmpty || dishes.any((d) => d['recipe'] == null)) {
-        return _error(409, 'ERR_PLAN_INCOMPLETE', 'Incomplete menu');
-      }
-      plan['status'] = 'CONFIRMED';
-      return _ok(200, <String, dynamic>{
-        'id': plan['id'],
-        'status': 'CONFIRMED',
-        'confirmedAt': DateTime.now().toUtc().toIso8601String(),
-      });
     }
     // "Hoàn thành thêm món": món đã có công thức của bữa thành đã chốt.
     final finishMatch =
@@ -1589,9 +1562,6 @@ class DemoBackendAdapter implements HttpClientAdapter {
         'Không tìm thấy kế hoạch bữa ăn.',
       );
     }
-    if (plan['status'] == 'CONFIRMED') {
-      return _error(409, 'ERR_PLAN_003', 'Menu confirmed');
-    }
     final slot = _slotOf(plan, slotId);
     if (slot == null) {
       return _error(404, 'ERR_SLOT_NOT_FOUND', 'Không tìm thấy khung bữa ăn.');
@@ -1685,9 +1655,6 @@ class DemoBackendAdapter implements HttpClientAdapter {
     final dish = slot == null ? null : _dishOf(slot, did);
     if (plan == null || dish == null) {
       return _error(404, 'ERR_PLAN_DISH_NOT_FOUND', 'Missing dish');
-    }
-    if (method != 'GET' && plan['status'] == 'CONFIRMED') {
-      return _error(409, 'ERR_PLAN_003', 'Menu confirmed');
     }
     if (action == 'suggestions') {
       if (method == 'POST') {

@@ -172,12 +172,10 @@ class MealPlanDto {
     required this.householdId,
     required this.weekStart,
     required this.slots,
-    this.status = 'DRAFT',
   });
 
   final String id;
   final String householdId;
   final DateTime weekStart;
   final List<MealPlanSlot> slots;
-  final String status;
 }

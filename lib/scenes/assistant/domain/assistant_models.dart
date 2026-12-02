@@ -168,7 +168,7 @@ class ActionResult {
 
   final ActionStatus status;
 
-  /// Mã lỗi khi `failed` (vd. `ERR_PLAN_003` — thực đơn đã chốt).
+  /// Mã lỗi khi `failed` (vd. `ERR_PLAN_SLOT_LOCKED` — bữa đã khoá).
   final String? code;
 }
 

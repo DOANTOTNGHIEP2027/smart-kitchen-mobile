@@ -951,9 +951,6 @@
   "attendanceInviteSaved": "Đã lưu lựa chọn",
   "attendanceInviteEmpty": "Ngày này không có bữa nào cần vote.",
   "attendanceInviteClosed": "Đã chốt số người cho các bữa này, không đổi được nữa.",
-  "mealPlanConfirm": "Chốt thực đơn tuần",
-  "mealPlanConfirmed": "Thực đơn tuần đã chốt",
-  "mealPlanConfirmFailed": "Chưa chốt được. Cần có món đã chọn và không còn món để trống.",
   "mealPlanGenerateSuggestions": "Tạo gợi ý món",
   "@attendanceSummary": {
     "placeholders": {

@@ -1183,7 +1183,8 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get mealplanAllergenUnverified => 'Nhà có người dị ứng thì xem lại thành phần món này nhé';
+  String get mealplanAllergenUnverified =>
+      'Nhà có người dị ứng thì xem lại thành phần món này nhé';
 
   @override
   String get mealplanSuggestionsTitle => 'Gợi ý món ăn';
@@ -3161,16 +3162,6 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get attendanceInviteClosed =>
       'Đã chốt số người cho các bữa này, không đổi được nữa.';
-
-  @override
-  String get mealPlanConfirm => 'Chốt thực đơn tuần';
-
-  @override
-  String get mealPlanConfirmed => 'Thực đơn tuần đã chốt';
-
-  @override
-  String get mealPlanConfirmFailed =>
-      'Chưa chốt được. Cần có món đã chọn và không còn món để trống.';
 
   @override
   String get mealPlanGenerateSuggestions => 'Tạo gợi ý món';

@@ -9,7 +9,6 @@ MealPlanDto _plan({DateTime? cookedAt, DateTime? weekStart}) => MealPlanDto(
       id: 'p',
       householdId: 'h',
       weekStart: weekStart ?? DateTime(2026, 11, 2),
-      status: 'DRAFT',
       slots: <MealPlanSlot>[
         MealPlanSlot(
           id: 'slot',

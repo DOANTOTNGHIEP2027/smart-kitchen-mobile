@@ -6,11 +6,10 @@ import 'package:smart_kitchen_mobile/scenes/mealplan/domain/meal_plan_slot.dart'
 import 'package:smart_kitchen_mobile/scenes/mealplan/stores/meal_plan_store.dart';
 import 'fake_meal_plan_api.dart';
 
-MealPlanDto plan(String id, {String status = 'DRAFT'}) => MealPlanDto(
+MealPlanDto plan(String id) => MealPlanDto(
         id: id,
         householdId: 'h',
         weekStart: DateTime(2026, 11, 2),
-        status: status,
         slots: [
           MealPlanSlot(
               id: 'slot',
@@ -63,20 +62,6 @@ void main() {
     first.complete(plan('old'));
     await pending;
     expect(store.currentPlanId, 'new');
-  });
-  test('confirm failure retains editable state; success freezes menu',
-      () async {
-    final api = FakeMealPlanApi()..onGetWeek = (_) async => plan('p');
-    final store =
-        MealPlanStore(api: api, suggestionApi: FakeMealSuggestionApi());
-    await store.loadWeekPlan();
-    api.onConfirm = (_) async =>
-        throw BusinessException('ERR_PLAN_INCOMPLETE', 'incomplete');
-    expect(await store.confirm(), false);
-    expect(store.isConfirmed, false);
-    api.onConfirm = (_) async {};
-    expect(await store.confirm(), true);
-    expect(store.isConfirmed, true);
   });
   test('manual recipe choice works without invoking AI', () async {
     final api = FakeMealPlanApi()
@@ -138,7 +123,6 @@ void main() {
               id: 'p',
               householdId: 'h',
               weekStart: DateTime(2026, 11, 2),
-              status: 'DRAFT',
               slots: [
                 MealPlanSlot(
                     id: 'past',
@@ -197,7 +181,6 @@ void main() {
               id: 'p',
               householdId: 'h',
               weekStart: DateTime(2026, 11, 2),
-              status: 'DRAFT',
               slots: [
                 MealPlanSlot(
                     id: 's',

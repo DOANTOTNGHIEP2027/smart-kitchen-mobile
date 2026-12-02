@@ -25,11 +25,10 @@ class _Sink implements ShoppingListSink {
 const _a = MealSuggestion(id: 'a', recipeId: 'raw-a', mealName: 'A');
 const _b = MealSuggestion(id: 'b', recipeId: 'raw-b', mealName: 'B');
 
-MealPlanDto _snapshot({String recipe = 'old', String status = 'DRAFT'}) =>
+MealPlanDto _snapshot({String recipe = 'old'}) =>
     MealPlanDto(
       id: 'p',
       householdId: 'h',
-      status: status,
       weekStart: DateTime(2026, 11, 2),
       slots: [
         MealPlanSlot(
@@ -230,19 +229,6 @@ void main() {
     expect(reads, 1);
   });
 
-  test('V7d confirmed rejection refetches plan and freezes menu', () async {
-    final h = _Harness();
-    h.api.onSelect =
-        (_) async => throw BusinessException('ERR_PLAN_003', 'confirmed');
-    h.plans.onGetById = (_) async => _snapshot(status: 'CONFIRMED');
-    final view = h.panel();
-    expect(await view.acceptSuggestion(), false);
-    await Future<void>.delayed(Duration.zero);
-    expect(h.store.isConfirmed, true);
-    expect(view.canWrite, false);
-    expect(view.canContinue, false);
-    expect(view.outcomeUnknown, false);
-  });
 
   test('V7e definitive AI timeout differs from raw proxy and selection errors',
       () async {
@@ -452,17 +438,6 @@ void main() {
     expect(h.store.slots.values.single.dishes.single.recipe?.recipeId, 'new');
   });
 
-  test('V7d known confirmed rejection stays read-only even when plan GET fails',
-      () async {
-    final h = _Harness();
-    h.api.onSelect =
-        (_) async => throw BusinessException('ERR_PLAN_003', 'confirmed');
-    h.plans.onGetById = (_) async => throw NetworkException();
-    expect(await h.panel().acceptSuggestion(), false);
-    await Future<void>.delayed(Duration.zero);
-    expect(h.store.isConfirmed, true);
-    expect(h.panel().canWrite, false);
-  });
 
   test('V8f manual selection shares dish ownership with suggestion actions',
       () async {

@@ -431,9 +431,8 @@ class _MealSlotEditorSceneState extends State<MealSlotEditorScene> {
           final key = store.slotKeyOf(widget.slotId);
           final slot = key == null ? null : store.slots[key];
           final dishes = slot?.dishes ?? const <MealPlanDish>[];
-          // Plan đã chốt hoặc bữa của ngày đã qua ⇒ chỉ xem.
-          final readOnly =
-              store.isConfirmed || store.isSlotLocked(widget.slotId);
+          // Bữa đã khoá ⇒ chỉ xem.
+          final readOnly = store.isSlotLocked(widget.slotId);
           // #201: món do AI ghép bữa đã được BE lưu thành dish thường của
           // slot → chỉ render `dishes` (không render lại menu), menu chỉ bổ
           // sung vai trò + khẩu phần cho thẻ.

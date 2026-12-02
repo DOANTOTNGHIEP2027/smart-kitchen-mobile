@@ -22,12 +22,11 @@ class Sink implements ShoppingListSink {
   Future<int> addItems(List<IngredientItem> items) async => 0;
 }
 
-MealPlanDto snapshot({String status = 'DRAFT', String recipe = 'old'}) =>
+MealPlanDto snapshot({String recipe = 'old'}) =>
     MealPlanDto(
         id: 'p',
         householdId: 'h',
         weekStart: DateTime(2026, 11, 2),
-        status: status,
         slots: [
           MealPlanSlot(
               id: 's',
@@ -77,7 +76,7 @@ void main() {
   setUp(() => MealPlanStore.clock = () => DateTime(2026, 11, 1));
   tearDown(() => MealPlanStore.clock = DateTime.now);
 
-  test('recovery plan read cannot roll back a newer weekly confirmed snapshot',
+  test('recovery plan read cannot roll back a newer plan snapshot',
       () async {
     final plans = FakeMealPlanApi();
     plans.onGetWeek = (_) async => snapshot();
@@ -92,12 +91,10 @@ void main() {
     final old = Completer<MealPlanDto>();
     plans.onGetById = (_) => old.future;
     final recovery = view.recheck();
-    plans.onGetWeek = (_) async => snapshot(status: 'CONFIRMED', recipe: 'new');
+    plans.onGetWeek = (_) async => snapshot(recipe: 'new');
     await store.loadWeekPlan();
-    expect(store.isConfirmed, true);
     old.complete(snapshot());
     await recovery;
-    expect(store.isConfirmed, true);
     expect(store.slots.values.single.dishes.single.recipe?.recipeId, 'new');
   });
   test('pager can advance after a manual GET shrinks the batch', () async {
@@ -143,12 +140,11 @@ void main() {
     var reads = 0;
     plans.onGetById = (_) => reads++ == 0
         ? old.future
-        : Future.value(snapshot(status: 'CONFIRMED', recipe: 'new'));
+        : Future.value(snapshot(recipe: 'new'));
     final recovery = panel.recheck();
     expect(await store.refreshPlan(), true);
     old.complete(snapshot());
     await recovery;
-    expect(store.isConfirmed, true);
     expect(store.slots.values.single.dishes.single.recipe?.recipeId, 'new');
   });
 
@@ -158,12 +154,11 @@ void main() {
     var reads = 0;
     plans.onGetById = (_) => reads++ == 0
         ? old.future
-        : Future.value(snapshot(status: 'CONFIRMED', recipe: 'new'));
+        : Future.value(snapshot(recipe: 'new'));
     final refresh = store.refreshPlan();
     await panel.recheck();
     old.complete(snapshot());
     expect(await refresh, false);
-    expect(store.isConfirmed, true);
     expect(store.slots.values.single.dishes.single.recipe?.recipeId, 'new');
   });
 
@@ -173,11 +168,10 @@ void main() {
     final old = Completer<MealPlanDto>();
     plans.onGetWeek = (_) => old.future;
     final week = store.loadWeekPlan();
-    plans.onGetById = (_) async => snapshot(status: 'CONFIRMED', recipe: 'new');
+    plans.onGetById = (_) async => snapshot(recipe: 'new');
     await panel.recheck();
     old.complete(snapshot());
     await week;
-    expect(store.isConfirmed, true);
     expect(store.status, MealPlanLoadStatus.ready);
     expect(store.slots.values.single.dishes.single.recipe?.recipeId, 'new');
   });
@@ -194,18 +188,6 @@ void main() {
     await week;
     expect(store.status, MealPlanLoadStatus.ready);
     expect(store.slots.values.single.dishes.single.recipe?.recipeId, 'new');
-  });
-
-  test('CFE146-01 successful confirm invalidates an older recovery read',
-      () async {
-    final (store, plans, panel) = await unknownSelection();
-    final old = Completer<MealPlanDto>();
-    plans.onGetById = (_) => old.future;
-    final recovery = panel.recheck();
-    expect(await store.confirm(), true);
-    old.complete(snapshot());
-    await recovery;
-    expect(store.isConfirmed, true);
   });
 
   test('CFE146-01 local dish removal invalidates earlier plan snapshots',

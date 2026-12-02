@@ -37,8 +37,7 @@ class SuggestionStore {
   ApiException? get readError => _state.readError;
   bool get outcomeUnknown => _state.outcomeUnknown;
   bool get isReading => _state.reading;
-  bool get canContinue =>
-      !_disposed && !_mealPlanStore.isConfirmed && _state.canContinue;
+  bool get canContinue => !_disposed && _state.canContinue;
   bool get canWrite =>
       !_disposed && _state.active && _mealPlanStore.canEditDish(dishId);
   bool get suggestionsUnavailable =>

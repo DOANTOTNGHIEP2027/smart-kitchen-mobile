@@ -83,7 +83,6 @@ class _MealCardState extends State<MealCard> {
                   if (currentSlot.id.isNotEmpty)
                     TextButton.icon(
                       onPressed: _adding ||
-                              store.isConfirmed ||
                               MealPlanStore.slotIsLocked(currentSlot)
                           ? null
                           : () => _confirmAddDish(currentSlot.id),

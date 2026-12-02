@@ -28,15 +28,9 @@ class FakeMealPlanApi implements MealPlanApi {
       onFinishSlot;
 
   Future<MealPlanDto> Function(DateTime week)? onGetWeek;
-  Future<void> Function(String id)? onConfirm;
   @override
   Future<MealPlanDto> getWeek(DateTime week) =>
       onGetWeek != null ? onGetWeek!(week) : getCurrent();
-  @override
-  Future<void> confirm(String id) async {
-    if (onConfirm != null) await onConfirm!(id);
-  }
-
   @override
   Future<MealPlanDto> getCurrent() async {
     if (onGetCurrentError != null) throw onGetCurrentError!;

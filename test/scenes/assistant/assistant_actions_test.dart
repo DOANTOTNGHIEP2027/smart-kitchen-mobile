@@ -59,12 +59,12 @@ void main() {
     final failed = mapActionResult(<String, dynamic>{
       'actionId': 'a-1',
       'status': 'FAILED',
-      'result': <String, dynamic>{'code': 'ERR_PLAN_003'},
+      'result': <String, dynamic>{'code': 'ERR_PLAN_SLOT_LOCKED'},
     });
 
     expect(reply.actions.single.status, ActionStatus.done);
     expect(failed.status, ActionStatus.failed);
-    expect(failed.code, 'ERR_PLAN_003');
+    expect(failed.code, 'ERR_PLAN_SLOT_LOCKED');
   });
 
   test('store: PENDING quá hạn theo giờ máy ⇒ expired; confirm ⇒ kết quả BE', () async {
@@ -74,11 +74,11 @@ void main() {
         ActionStatus.expired);
 
     api.onConfirm = (_) async =>
-        const ActionResult(status: ActionStatus.failed, code: 'ERR_PLAN_003');
+        const ActionResult(status: ActionStatus.failed, code: 'ERR_PLAN_SLOT_LOCKED');
     await store.confirmAction('a-1');
 
     expect(store.actionStatus(action()), ActionStatus.failed);
-    expect(store.actionCode('a-1'), 'ERR_PLAN_003');
+    expect(store.actionCode('a-1'), 'ERR_PLAN_SLOT_LOCKED');
   });
 
   test('store: ERR_ASSISTANT_ACTION_EXPIRED ⇒ expired', () async {

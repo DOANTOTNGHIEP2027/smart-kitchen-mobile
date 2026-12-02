@@ -47,8 +47,6 @@ class MealPlanStore extends GetLifeCycle {
     _mondayOf(DateTime.now()),
   );
   final Observable<String?> _currentPlanId = Observable(null);
-  final Observable<String> _planStatus = Observable('DRAFT');
-  final Observable<bool> _confirming = Observable(false);
   final ObservableMap<String, MealPlanSlot> _slots = ObservableMap();
   final ObservableMap<String, List<MealSuggestion>> suggestions =
       ObservableMap();
@@ -77,7 +75,6 @@ class MealPlanStore extends GetLifeCycle {
       for (final slot in plan.slots) {
         _slots[slot.id] = slot;
       }
-      _planStatus.value = plan.status;
     });
   }
 
@@ -89,7 +86,6 @@ class MealPlanStore extends GetLifeCycle {
   DishSuggestionState suggestionState(String dishId) => _requestsFor(dishId);
   bool canEditDish(String dishId) =>
       !_disposed &&
-      !isConfirmed &&
       !_isPastDish(dishId) &&
       _requestsFor(dishId).canWrite;
 
@@ -186,7 +182,6 @@ class MealPlanStore extends GetLifeCycle {
       suggestions.clear();
       attendances.clear();
       _cookedLocally.clear();
-      _planStatus.value = 'DRAFT';
     });
   }
 
@@ -194,8 +189,6 @@ class MealPlanStore extends GetLifeCycle {
   ApiException? get loadError => _loadError.value;
   DateTime get currentWeekStart => _currentWeekStart.value;
   String? get currentPlanId => _currentPlanId.value;
-  bool get isConfirmed => _planStatus.value == 'CONFIRMED';
-  bool get isConfirming => _confirming.value;
   ObservableMap<String, MealPlanSlot> get slots => _slots;
   @visibleForTesting
   set currentPlanIdForTesting(String? value) {
@@ -364,7 +357,7 @@ class MealPlanStore extends GetLifeCycle {
 
   bool acknowledgeSuggestion(String did) {
     final r = _requestsFor(did);
-    if (!_current(r) || isConfirmed || !r.canContinue) return false;
+    if (!_current(r) || !r.canContinue) return false;
     runInAction(() {
       r._unknown.value = false;
       r._mutationError.value = null;
@@ -532,13 +525,8 @@ class MealPlanStore extends GetLifeCycle {
             r._mutationError.value = apiError;
             r._unknown.value = _uncertain(kind, apiError);
             r._denied.value = _scopeDenied(apiError);
-            if (apiError.code == 'ERR_PLAN_003') {
-              _planStatus.value = 'CONFIRMED';
-            }
           });
-          if (apiError.code == 'ERR_PLAN_003') {
-            r.queuedPlan ??= Completer<DishRequestResult>();
-          } else if (const {
+          if (const {
             'ERR_PLAN_SUGGESTION_NOT_FOUND',
             'ERR_PLAN_SUGGESTION_STALE',
             'ERR_MEAL_OPTION_BLOCKED'
@@ -598,8 +586,7 @@ class MealPlanStore extends GetLifeCycle {
         'ERR_PLAN_NOT_FOUND',
         'ERR_PLAN_SLOT_NOT_FOUND',
         'ERR_PLAN_DISH_NOT_FOUND',
-        'ERR_MEAL_FORBIDDEN',
-        'ERR_PLAN_OWNER_ONLY'
+        'ERR_MEAL_FORBIDDEN'
       }.contains(error.code);
 
   /// [onAssigned] nhận dish BE trả về (kèm `missingIngredients` #201) khi
@@ -634,33 +621,6 @@ class MealPlanStore extends GetLifeCycle {
     return slot != null &&
         slot.dishes.any(
             (d) => d.id != exceptDishId && d.recipe?.recipeId == recipeId);
-  }
-
-  Future<bool> confirm() async {
-    final pid = currentPlanId;
-    if (pid == null || isConfirming || _disposed) return false;
-    final epoch = _planEpoch;
-    _invalidatePlanReads();
-    runInAction(() => _confirming.value = true);
-    try {
-      await _api.confirm(pid);
-      if (currentPlanId != pid || epoch != _planEpoch || _disposed) {
-        return false;
-      }
-      runInAction(() => _planStatus.value = 'CONFIRMED');
-      return true;
-    } on ApiException catch (e) {
-      if (currentPlanId != pid || epoch != _planEpoch || _disposed) {
-        return false;
-      }
-      runInAction(() => _loadError.value = e);
-      return false;
-    } finally {
-      if (currentPlanId == pid && epoch == _planEpoch && !_disposed) {
-        _invalidatePlanReads();
-      }
-      runInAction(() => _confirming.value = false);
-    }
   }
 
   void applyManualAssign(String key, MealPlanDish dish) =>
