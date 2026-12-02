@@ -66,25 +66,33 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
     } catch (_) {/* Không có thông tin người ăn: bỏ qua. */}
   }
 
-  Widget _dietSection(BuildContext context, MealSuggestion suggestion) {
-    if (_diners.isEmpty) return const SizedBox.shrink();
+  /// Dòng "Không hợp chế độ ăn của …" của món đang xem.
+  Widget _dietNotFit(BuildContext context, MealSuggestion suggestion) {
     final fit = suggestion.dietFitDinerIds.toSet();
-    final notFit = fit.isEmpty
-        ? const <String>[]
-        : _diners.where((d) => !fit.contains(d.id)).map((d) => d.name).toList();
+    if (_diners.isEmpty || fit.isEmpty) return const SizedBox.shrink();
+    final notFit =
+        _diners.where((d) => !fit.contains(d.id)).map((d) => d.name).toList();
+    if (notFit.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: AppDimens.sm),
+      child: Text(
+        context.l10n.mealDietNotFit(notFit.join(', ')),
+        key: const ValueKey<String>('suggestion-diet-not-fit'),
+        style: TextStyle(color: context.appColors.textSecondary),
+      ),
+    );
+  }
+
+  /// Ô "Gợi ý theo hồ sơ của" ở ĐẦU màn, có cả khi chưa có gợi ý, kèm nút gợi ý
+  /// lại theo lựa chọn (test trên app 12-02: ô nằm cuối trang, không có nút).
+  Widget _dietSection(BuildContext context) {
+    if (_diners.isEmpty) return const SizedBox.shrink();
     final targets = _dietTargets ??= _diners.map((d) => d.id).toSet();
     return Padding(
       padding: const EdgeInsets.only(top: AppDimens.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (notFit.isNotEmpty)
-            Text(
-              context.l10n.mealDietNotFit(notFit.join(', ')),
-              key: const ValueKey<String>('suggestion-diet-not-fit'),
-              style: TextStyle(color: context.appColors.textSecondary),
-            ),
-          const SizedBox(height: AppDimens.xs),
           Text(context.l10n.mealSuggestFor),
           Wrap(
             spacing: AppDimens.xs,
@@ -103,6 +111,18 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
                   }),
                 ),
             ],
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const ValueKey<String>('suggest-for-regenerate'),
+              icon: const Icon(Icons.auto_awesome, size: 18),
+              label: Text(context.l10n.mealSuggestForRegenerate),
+              onPressed: _store.canWrite &&
+                      _store.actionStatus == SuggestionActionStatus.idle
+                  ? () => _store.refreshSuggestions(dietTargets: _chosenTargets)
+                  : null,
+            ),
           ),
         ],
       ),
@@ -175,6 +195,7 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
               children: [
                 if (_store.outcomeUnknown) _recovery(context),
                 if (_store.isReading) const LinearProgressIndicator(),
+                _dietSection(context),
                 if (_store.actionError != null && !_store.outcomeUnknown)
                   Padding(
                     padding: const EdgeInsets.all(AppDimens.sm),
@@ -226,7 +247,7 @@ class _MealSuggestionDetailSceneState extends State<MealSuggestionDetailScene>
                     },
                     child: SuggestionCard(suggestion: suggestion),
                   ),
-                  _dietSection(context, suggestion),
+                  _dietNotFit(context, suggestion),
                 ],
               ],
             ),

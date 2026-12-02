@@ -854,7 +854,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get assistantFabTooltip => 'Hỏi trợ lý bếp';
 
   @override
-  String get assistantAskSlot => 'Hỏi trợ lý';
+  String get assistantPlanWithAssistant => 'Lên thực đơn với trợ lý';
 
   @override
   String get assistantHorizonTitle => 'Lên thực đơn cho mấy ngày?';
@@ -3196,6 +3196,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get mealSuggestFor => 'Gợi ý theo hồ sơ của:';
+
+  @override
+  String get mealSuggestForRegenerate => 'Gợi ý lại cho người đã chọn';
 
   @override
   String get mealComposePeoplePolicy =>

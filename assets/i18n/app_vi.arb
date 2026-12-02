@@ -312,7 +312,7 @@
   "assistantPlanDay": "Ngày {day}",
   "@assistantPlanDay": {"placeholders": {"day": {"type": "int"}}},
   "assistantFabTooltip": "Hỏi trợ lý bếp",
-  "assistantAskSlot": "Hỏi trợ lý",
+  "assistantPlanWithAssistant": "Lên thực đơn với trợ lý",
   "assistantHorizonTitle": "Lên thực đơn cho mấy ngày?",
   "assistantHorizonOption": "{days} ngày",
   "@assistantHorizonOption": {"placeholders": {"days": {"type": "int"}}},
@@ -971,6 +971,7 @@
   "mealComposeDietRegenerate": "Ghép lại theo lựa chọn",
   "mealDietNotFit": "Không hợp chế độ ăn của {names}",
   "mealSuggestFor": "Gợi ý theo hồ sơ của:",
+  "mealSuggestForRegenerate": "Gợi ý lại cho người đã chọn",
   "mealComposePeoplePolicy": "Thành viên chưa phản hồi được tính là có ăn. Có thể mua toàn bộ nguyên liệu.",
   "mealComposePeopleCount": "{count} người ăn",
   "@mealComposePeopleCount": {

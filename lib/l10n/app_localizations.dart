@@ -1666,11 +1666,12 @@ abstract class AppLocalizations {
   /// **'Ask the kitchen assistant'**
   String get assistantFabTooltip;
 
-  /// No description provided for @assistantAskSlot.
+
+  /// No description provided for @assistantPlanWithAssistant.
   ///
   /// In en, this message translates to:
-  /// **'Ask the assistant'**
-  String get assistantAskSlot;
+  /// **'Plan with assistant'**
+  String get assistantPlanWithAssistant;
 
   /// No description provided for @assistantHorizonTitle.
   ///
@@ -5727,6 +5728,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Suggest for:'**
   String get mealSuggestFor;
+
+  /// No description provided for @mealSuggestForRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest again for the selected people'**
+  String get mealSuggestForRegenerate;
 
   /// No description provided for @mealComposePeoplePolicy.
   ///

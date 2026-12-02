@@ -216,9 +216,14 @@ class AssistantReplyView extends StatelessWidget {
     this.isActionInFlight,
     this.onConfirmAction,
     this.onRejectAction,
+    this.showMealPlan = true,
   });
 
   final AssistMessage message;
+
+  /// Chỉ lượt trả lời MỚI NHẤT có thực đơn mới hiện bảng thực đơn — lượt sau thay
+  /// kế hoạch của lượt trước, hiện cả hai dễ nhầm (test trên app 12-02).
+  final bool showMealPlan;
 
   /// Bấm thẻ món (S4); `null` ⇒ thẻ không bấm được.
   final ValueChanged<RecipeCard>? onRecipeTap;
@@ -360,7 +365,7 @@ class AssistantReplyView extends StatelessWidget {
                       : () => onRejectAction!(action.actionId),
                 ),
               ),
-          if (reply != null && reply.mealPlan.isNotEmpty)
+          if (reply != null && showMealPlan && reply.mealPlan.isNotEmpty)
             MealPlanView(slots: reply.mealPlan),
           if (data != null) ...<Widget>[
             for (final s in data.substitutes) SubstituteCard(option: s),
