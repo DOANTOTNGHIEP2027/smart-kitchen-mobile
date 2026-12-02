@@ -147,12 +147,17 @@ class _AssistantChatViewState extends State<AssistantChatView> {
     if (_assist.isLoadingHistory) {
       items.add(const Center(child: CircularProgressIndicator()));
     }
+    AssistMessage? lastPlan;
+    for (final m in _assist.messages) {
+      if (m.reply?.mealPlan.isNotEmpty ?? false) lastPlan = m;
+    }
     for (final m in _assist.messages) {
       if (m.role == AssistRole.user) {
         items.add(AssistantBubble(text: m.text, mine: true));
       } else {
         items.add(AssistantReplyView(
           message: m,
+          showMealPlan: identical(m, lastPlan),
           hasStep: widget.hasStep,
           onStepTap: widget.onStepTap,
           onRecipeTap: widget.onRecipeTap,

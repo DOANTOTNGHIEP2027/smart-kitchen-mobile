@@ -861,7 +861,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantFabTooltip => 'Ask the kitchen assistant';
 
   @override
-  String get assistantAskSlot => 'Ask the assistant';
+  String get assistantPlanWithAssistant => 'Plan with assistant';
 
   @override
   String get assistantHorizonTitle => 'Plan for how many days?';
@@ -3232,6 +3232,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mealSuggestFor => 'Suggest for:';
+
+  @override
+  String get mealSuggestForRegenerate => 'Suggest again for the selected people';
 
   @override
   String get mealComposePeoplePolicy =>

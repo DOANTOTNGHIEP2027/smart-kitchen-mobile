@@ -695,11 +695,16 @@ class _MealScheduleCard extends StatelessWidget {
                     if (canEdit &&
                         store.status == MealPlanLoadStatus.ready &&
                         store.currentPlanId != null)
-                      IconButton(
+                      // Nhãn chữ thay cho icon trơn: người dùng không tìm ra lối
+                      // vào trợ lý PLANNING (test trên app 12-02).
+                      TextButton.icon(
                         key: ValueKey<String>('assistant-slot-$slotId'),
-                        icon: const Icon(Icons.assistant_outlined, size: 20),
-                        tooltip: context.l10n.assistantAskSlot,
-                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.assistant_outlined, size: 18),
+                        label: Text(context.l10n.assistantPlanWithAssistant),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                        ),
                         onPressed: () => _askAssistant(
                           context,
                           planId: store.currentPlanId!,
