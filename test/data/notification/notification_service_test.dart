@@ -84,6 +84,21 @@ void main() {
     expect(targets, <NotificationTarget>[NotificationTarget.shopping]);
   });
 
+  test('#139: mở / tap cảnh báo hết hạn → hộp thư (nơi có nút xử lý + xác nhận)', () async {
+    service.attachSink(received.add);
+    service.handleOpenedMessage(const RemoteMessage(
+      data: <String, dynamic>{'type': 'INVENTORY_EXPIRY_ALERT'},
+    ));
+    await service.handleNotificationResponse(tap(<String, dynamic>{
+      'notificationId': 8,
+      'data': <String, dynamic>{'type': 'INVENTORY_EXPIRY_ALERT'},
+    }));
+    expect(targets, <NotificationTarget>[
+      NotificationTarget.notifications,
+      NotificationTarget.notifications,
+    ]);
+  });
+
   test('tap local payload hỏng → inventory (giữ hành vi cũ)', () async {
     await service.handleNotificationResponse(tap(null));
     expect(targets, <NotificationTarget>[NotificationTarget.inventory]);

@@ -11,6 +11,7 @@ import '../../data/network/api_exception.dart';
 import '../../data/notification/app_notification.dart';
 import '../../data/notification/notification_routing.dart';
 import '../../data/notification/push_gateway.dart';
+import '../../l10n/app_localizations.dart';
 import '../../stores/notification_store.dart';
 import '../../utils/l10n_x.dart';
 import '../../widgets/app_scaffold.dart';
@@ -21,6 +22,7 @@ import '../../widgets/states/view_state.dart';
 import '../mealplan/widgets/daily_attendance_sheet.dart';
 import '../shopping/widgets/purchase_conflict_sheet.dart';
 import 'notification_navigation.dart';
+import 'widgets/expired_items_confirm_sheet.dart';
 
 /// Hộp thư thông báo (fcm-notification-flow.md §8, N4; #201 đọc từ server).
 class NotificationsScene extends StatefulWidget {
@@ -71,6 +73,41 @@ class _NotificationsSceneState extends State<NotificationsScene> {
           ? l10n.notificationNoNetwork
           : l10n.notificationActionFailed),
     ));
+  }
+
+  /// "Đã dùng hết / Bỏ hết" món đã hết hạn (#139): xác nhận danh sách trước,
+  /// thành công → snackbar tóm tắt đúng các món server đã xử lý.
+  Future<void> _expiredQuickAction(
+      AppNotification notification, String action, List<String> names) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final confirmed = await showExpiredItemsConfirmSheet(context,
+        action: action, names: names);
+    if (!confirmed) return;
+    final outcome =
+        await _store.applyExpiredQuickAction(notification.id, action);
+    final error = outcome.error;
+    final result = outcome.result;
+    final String message;
+    if (error != null) {
+      message = error is NetworkException
+          ? l10n.notificationNoNetwork
+          : l10n.notificationActionFailed;
+    } else if (result == null) {
+      return;
+    } else if (result.appliedNames.isEmpty) {
+      message = l10n.notificationExpiredNothing;
+    } else {
+      final count = result.appliedNames.length;
+      final listed = result.appliedNames.join(', ');
+      final done = action == 'MARK_USED'
+          ? l10n.notificationExpiredDoneMarkUsed(count, listed)
+          : l10n.notificationExpiredDoneDiscard(count, listed);
+      message = result.skippedCount == 0
+          ? done
+          : '$done. ${l10n.notificationExpiredSkipped(result.skippedCount)}';
+    }
+    messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -147,6 +184,9 @@ class _NotificationsSceneState extends State<NotificationsScene> {
                               store: store,
                               onQuickAction: (action) =>
                                   unawaited(_quickAction(items[i], action)),
+                              onExpiredAction: (action, names) => unawaited(
+                                  _expiredQuickAction(
+                                      items[i], action, names)),
                             ),
                   ),
                 ),
@@ -281,12 +321,95 @@ class _NotificationTile extends StatelessWidget {
     required this.onTap,
     required this.store,
     required this.onQuickAction,
+    required this.onExpiredAction,
   });
 
   final AppNotification notification;
   final VoidCallback onTap;
   final NotificationStore store;
   final ValueChanged<String> onQuickAction;
+
+  /// (action, tên các món đã hết hạn sẽ xử lý) — nút hàng loạt (#139).
+  final void Function(String action, List<String> names) onExpiredAction;
+
+  /// Nhãn "đã xử lý": nói rõ đã xử lý món nào, không chung chung (#139).
+  String _resolvedLabel(AppLocalizations l10n) {
+    final name = notification.actionItemName;
+    return switch (notification.resolution) {
+      kResolutionMarkUsedAll => l10n.notificationResolvedMarkUsedAll,
+      kResolutionDiscardAll => l10n.notificationResolvedDiscardAll,
+      'MARK_USED' when name != null =>
+        l10n.notificationResolvedMarkUsedItem(name),
+      'DISCARD' when name != null => l10n.notificationResolvedDiscardItem(name),
+      _ => l10n.notificationResolvedLabel,
+    };
+  }
+
+  /// Cảnh báo còn món khác ngoài món vừa xử lý → mở Kho lọc sắp hết hạn.
+  bool get _hasOtherItems =>
+      notification.isBulkResolved ||
+      (int.tryParse(notification.data['itemCount'] ?? '') ?? 0) > 1;
+
+  Widget _quickActions(BuildContext context, AppLocalizations l10n) =>
+      Observer(builder: (_) {
+        final busy = store.isQuickActionBusy(notification.id);
+        final expired = store.expiredItemNamesOf(notification);
+        if (expired.isNotEmpty) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Wrap(
+                spacing: AppDimens.sm,
+                children: <Widget>[
+                  OutlinedButton(
+                    key: ValueKey<String>(
+                        'notification-mark-used-all-${notification.id}'),
+                    onPressed: busy
+                        ? null
+                        : () => onExpiredAction('MARK_USED', expired),
+                    child: Text(
+                        l10n.notificationActionMarkUsedAll(expired.length)),
+                  ),
+                  OutlinedButton(
+                    key: ValueKey<String>(
+                        'notification-discard-all-${notification.id}'),
+                    onPressed:
+                        busy ? null : () => onExpiredAction('DISCARD', expired),
+                    child:
+                        Text(l10n.notificationActionDiscardAll(expired.length)),
+                  ),
+                ],
+              ),
+              Text(l10n.notificationExpiredScopeHint(expired.length),
+                  key: ValueKey<String>(
+                      'notification-expired-hint-${notification.id}'),
+                  style: Theme.of(context).textTheme.labelSmall),
+            ],
+          );
+        }
+        if (!notification.canQuickAction) return const SizedBox.shrink();
+        final name = notification.actionItemName;
+        return Wrap(
+          spacing: AppDimens.sm,
+          children: <Widget>[
+            OutlinedButton(
+              key: ValueKey<String>(
+                  'notification-mark-used-${notification.id}'),
+              onPressed: busy ? null : () => onQuickAction('MARK_USED'),
+              child: Text(name == null
+                  ? l10n.notificationActionMarkUsed
+                  : l10n.notificationActionMarkUsedItem(name)),
+            ),
+            OutlinedButton(
+              key: ValueKey<String>('notification-discard-${notification.id}'),
+              onPressed: busy ? null : () => onQuickAction('DISCARD'),
+              child: Text(name == null
+                  ? l10n.notificationActionDiscard
+                  : l10n.notificationActionDiscardItem(name)),
+            ),
+          ],
+        );
+      });
 
   IconData get _icon => switch (notification.target) {
         NotificationTarget.inventory => Icons.kitchen_outlined,
@@ -334,36 +457,34 @@ class _NotificationTile extends StatelessWidget {
                     style: textTheme.labelSmall),
                 // Thông báo chọn một lần (xung đột mua) đã xử lý.
                 if (notification.isResolved)
-                  Text(l10n.notificationResolvedLabel,
+                  Text(_resolvedLabel(l10n),
                       key: ValueKey<String>(
                           'notification-resolved-${notification.id}'),
                       style: textTheme.labelSmall?.copyWith(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600)),
+                // Hàng loạt chỉ đụng món đã hết hạn: nói rõ phần còn lại.
+                if (notification.isBulkResolved)
+                  Text(l10n.notificationBulkUntouchedNote,
+                      key: ValueKey<String>(
+                          'notification-untouched-${notification.id}'),
+                      style: textTheme.labelSmall),
+                if (notification.type == 'INVENTORY_EXPIRY_ALERT' &&
+                    notification.isResolved &&
+                    _hasOtherItems)
+                  TextButton(
+                    key: ValueKey<String>(
+                        'notification-open-inventory-${notification.id}'),
+                    onPressed: () => openNotificationTarget(
+                        NotificationTarget.inventory,
+                        data: notification.data,
+                        type: notification.type),
+                    child: Text(l10n.notificationOpenInventory),
+                  ),
                 // Sắp hết hạn: xử lý mặt hàng ngay tại hộp thư.
-                if (notification.canQuickAction)
-                  Observer(builder: (_) {
-                    final busy = store.isQuickActionBusy(notification.id);
-                    return Wrap(
-                      spacing: AppDimens.sm,
-                      children: <Widget>[
-                        OutlinedButton(
-                          key: ValueKey<String>(
-                              'notification-mark-used-${notification.id}'),
-                          onPressed:
-                              busy ? null : () => onQuickAction('MARK_USED'),
-                          child: Text(l10n.notificationActionMarkUsed),
-                        ),
-                        OutlinedButton(
-                          key: ValueKey<String>(
-                              'notification-discard-${notification.id}'),
-                          onPressed:
-                              busy ? null : () => onQuickAction('DISCARD'),
-                          child: Text(l10n.notificationActionDiscard),
-                        ),
-                      ],
-                    );
-                  }),
+                if (notification.type == 'INVENTORY_EXPIRY_ALERT' &&
+                    !notification.isResolved)
+                  _quickActions(context, l10n),
               ],
             ),
           ),

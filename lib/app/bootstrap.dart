@@ -28,6 +28,7 @@ import '../scenes/profile/api/health_api.dart';
 import '../scenes/profile/api/profile_api.dart';
 import '../scenes/inventory/data/inventory_api.dart';
 import '../scenes/inventory/data/inventory_dao.dart';
+import '../scenes/inventory/domain/expiry_status.dart';
 import '../scenes/inventory/inventory_catch_up.dart';
 import '../scenes/inventory/stores/inventory_store.dart';
 import '../scenes/assistant/data/assistant_api.dart';
@@ -187,7 +188,8 @@ Future<void> bootstrap() async {
   Get.put<RealtimeService>(realtimeService, permanent: true);
 
   Get.put<DeviceApi>(DeviceApiImpl(dioClient), permanent: true);
-  Get.put<QuickActionApi>(QuickActionApiImpl(dioClient), permanent: true);
+  final quickActionApi = QuickActionApiImpl(dioClient);
+  Get.put<QuickActionApi>(quickActionApi, permanent: true);
   Get.put<NotificationApi>(NotificationApiImpl(dioClient), permanent: true);
 
   // #48 — quyền + token + danh sách trong phiên do NotificationStore giữ
@@ -198,6 +200,20 @@ Future<void> bootstrap() async {
     }
   }
 
+  // #139: món ĐÃ hết hạn (theo kho local) trong danh sách id của cảnh báo.
+  List<String> expiredInventoryNames(List<String> itemIds) {
+    if (!Get.isRegistered<InventoryStore>()) return const <String>[];
+    final ids = itemIds.toSet();
+    final now = DateTime.now();
+    return Get.find<InventoryStore>()
+        .items
+        .where((item) =>
+            ids.contains(item.id) &&
+            expiryStatusOf(item.expiryDate, now) == ExpiryStatus.expired)
+        .map((item) => item.name)
+        .toList(growable: false);
+  }
+
   final notificationStore = NotificationStore(
     gateway: FirebasePushGateway(firebaseAvailable: firebaseAvailable),
     deviceApi: Get.find<DeviceApi>(),
@@ -205,6 +221,8 @@ Future<void> bootstrap() async {
     session: sessionStore,
     api: Get.find<NotificationApi>(),
     quickActionApi: Get.find<QuickActionApi>(),
+    expiredQuickActionApi: quickActionApi,
+    expiredItemNamesOf: expiredInventoryNames,
     onInventoryChanged: syncInventory,
   );
   Get.put<NotificationStore>(notificationStore, permanent: true);

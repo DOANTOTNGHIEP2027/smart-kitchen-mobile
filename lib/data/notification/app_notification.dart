@@ -2,6 +2,10 @@ import 'dart:convert';
 
 import 'notification_routing.dart';
 
+/// `resolution` của nút hàng loạt món đã hết hạn (#139) — khớp BE.
+const String kResolutionMarkUsedAll = 'MARK_USED_ALL';
+const String kResolutionDiscardAll = 'DISCARD_ALL';
+
 /// 1 thông báo trong hộp thư (fcm-notification-flow.md §4, §14.2).
 ///
 /// Hai nguồn: push vừa nhận (`fromServer == false`, hiện lạc quan) và bản ghi
@@ -72,6 +76,21 @@ class AppNotification {
       type == 'INVENTORY_EXPIRY_ALERT' &&
       (data['actionItemId'] ?? '').isNotEmpty &&
       !isResolved;
+
+  /// Tên món mà nút 1 món nhắm tới (bản ghi cũ có thể thiếu).
+  String? get actionItemName => _nonEmpty(data['actionItemName']);
+
+  /// Đủ danh sách món của cảnh báo hết hạn (#139); bản ghi cũ → rỗng.
+  List<String> get alertItemIds => (data['itemIds'] ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .where((id) => id.isNotEmpty)
+      .toList(growable: false);
+
+  /// Đã xử lý bằng nút hàng loạt "Đã dùng hết / Bỏ hết" (#139).
+  bool get isBulkResolved =>
+      resolution == kResolutionMarkUsedAll ||
+      resolution == kResolutionDiscardAll;
 
   AppNotification copyWith({
     bool? read,

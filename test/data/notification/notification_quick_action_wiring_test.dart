@@ -69,19 +69,15 @@ void main() {
   }
 
   test(
-      'foreground render=LOCAL: MARK_USED/DISCARD showsUserInterface:false, '
-      'COOK_TODAY true; KHÔNG initialize lần 2 (Guard 26)', () async {
+      'foreground render=LOCAL: #139 không còn nút action trên push; '
+      'KHÔNG initialize lần 2 (Guard 26)', () async {
     await service.init();
     expect(named('initialize'), hasLength(1));
 
     await service.handleForegroundMessage(alertMessage());
 
     expect(named('initialize'), hasLength(1));
-    expect(showsUserInterfaceOf(named('show').single), <String, bool>{
-      'COOK_TODAY': true,
-      'MARK_USED': false,
-      'DISCARD': false,
-    });
+    expect(showsUserInterfaceOf(named('show').single), isEmpty);
   });
 
   test(
@@ -97,7 +93,7 @@ void main() {
       expect(args['callback_handle'], isA<int>());
       expect(args['dispatcher_handle'], isA<int>());
     }
-    expect(showsUserInterfaceOf(named('show').single)['MARK_USED'], isFalse);
+    expect(showsUserInterfaceOf(named('show').single), isEmpty);
   });
 
   test('partition DEFAULT (không render) ⇒ không dựng local notification',
@@ -108,7 +104,7 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  test('iOS (hoãn theo E1): category vẫn giữ .foreground cho MARK_USED/DISCARD',
+  test('iOS: #139 không đăng ký category có nút action',
       () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     IOSFlutterLocalNotificationsPlugin.registerWith();
@@ -121,14 +117,7 @@ void main() {
     await ios.init();
 
     final args = named('initialize').single.arguments as Map;
-    final categories =
-        (args['notificationCategories'] as List).cast<Map<dynamic, dynamic>>();
-    final actions =
-        (categories.single['actions'] as List).cast<Map<dynamic, dynamic>>();
-    final foreground = DarwinNotificationActionOption.foreground.value;
-    for (final id in <String>['MARK_USED', 'DISCARD', 'COOK_TODAY']) {
-      final action = actions.singleWhere((a) => a['identifier'] == id);
-      expect(action['options'] as List, contains(foreground), reason: id);
-    }
+    final categories = args['notificationCategories'] as List? ?? <dynamic>[];
+    expect(categories, isEmpty);
   });
 }

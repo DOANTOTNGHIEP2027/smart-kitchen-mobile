@@ -13,7 +13,6 @@ import 'fcm_action_payload.dart';
 import 'notification_routing.dart';
 import 'quick_action_api.dart';
 import 'quick_action_background.dart';
-import '../../l10n/app_localizations.dart';
 
 const String inventoryExpiryCategory = 'SK_INVENTORY_EXPIRY_V1';
 
@@ -123,7 +122,9 @@ Future<void> _showInventoryNotification(
     id: notificationId,
     title: payload.title,
     body: payload.body,
-    notificationDetails: inventoryNotificationDetails(payload.actions),
+    // #139: không gắn nút — xử lý món (1 món / hàng loạt có xác nhận) chỉ ở
+    // hộp thư trong app; bấm thông báo mở hộp thư.
+    notificationDetails: inventoryNotificationDetails(const []),
     payload: encodeNotificationInteraction(
       payload.data,
       notificationId,
@@ -230,52 +231,13 @@ class NotificationService {
   }
 
   Future<void> _initLocalNotifications() async {
-    final platformLocale = PlatformDispatcher.instance.locale;
-    final l10n = lookupAppLocalizations(
-      platformLocale.languageCode == 'vi'
-          ? const Locale('vi')
-          : const Locale('en'),
+    // #139: không đăng ký category iOS có nút — push không còn nút action.
+    const initSettings = InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings(),
     );
-    final initSettings = InitializationSettings(
-      android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings(
-        notificationCategories: <DarwinNotificationCategory>[
-          DarwinNotificationCategory(
-            inventoryExpiryCategory,
-            actions: <DarwinNotificationAction>[
-              DarwinNotificationAction.plain(
-                'COOK_TODAY',
-                l10n.notificationActionCookToday,
-                options: <DarwinNotificationActionOption>{
-                  DarwinNotificationActionOption.foreground,
-                },
-              ),
-              // Giữ `.foreground` cho tới khi có iOS: bỏ nó thì action chạy
-              // ở engine nền, cần onDidReceiveBackgroundNotificationResponse
-              // + Dio/token trong isolate nền — chưa có nên nút bị nuốt
-              // (review #48 M2, OD-41, Q2).
-              DarwinNotificationAction.plain(
-                'MARK_USED',
-                l10n.notificationActionMarkUsed,
-                options: <DarwinNotificationActionOption>{
-                  DarwinNotificationActionOption.foreground,
-                },
-              ),
-              DarwinNotificationAction.plain(
-                'DISCARD',
-                l10n.notificationActionDiscard,
-                options: <DarwinNotificationActionOption>{
-                  DarwinNotificationActionOption.foreground,
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-    // Android: MARK_USED/DISCARD (showsUserInterface: false) đi callback nền
-    // top-level — Guard 25, A9. Nhánh `_applyQuickAction` bên dưới chỉ còn
-    // cho iOS (`.foreground`, E1).
+    // Callback nền giữ lại cho nút trên thông báo cũ còn nằm ở khay (trước
+    // #139) — Guard 25, A9.
     await _localNotifications.initialize(
       settings: initSettings,
       onDidReceiveNotificationResponse: _onLocalNotificationTap,
@@ -328,9 +290,6 @@ class NotificationService {
           importance: Importance.high,
           priority: Priority.high,
         ),
-        iOS: const DarwinNotificationDetails(
-          categoryIdentifier: inventoryExpiryCategory,
-        ),
       ),
       payload: encodeNotificationInteraction(
         message.data,
@@ -349,6 +308,11 @@ class NotificationService {
   }
 
   void _navigateFor(Map<String, dynamic> data) {
+    // #139: cảnh báo hết hạn mở hộp thư — nơi có nút xử lý + xác nhận.
+    if (data['type']?.toString() == 'INVENTORY_EXPIRY_ALERT') {
+      _onNavigate(NotificationTarget.notifications);
+      return;
+    }
     _onNavigationData?.call(data);
     _onNavigate(resolveNotificationTarget(data));
   }
