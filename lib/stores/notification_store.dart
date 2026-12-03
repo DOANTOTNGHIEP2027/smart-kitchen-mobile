@@ -36,6 +36,8 @@ class NotificationStore {
     required SessionStore session,
     NotificationApi? api,
     QuickActionApi? quickActionApi,
+    ExpiredQuickActionApi? expiredQuickActionApi,
+    List<String> Function(List<String> itemIds)? expiredItemNamesOf,
     Future<void> Function()? onInventoryChanged,
   })  : _gateway = gateway,
         _deviceApi = deviceApi,
@@ -43,6 +45,8 @@ class NotificationStore {
         _session = session,
         _api = api,
         _quickActionApi = quickActionApi,
+        _expiredQuickActionApi = expiredQuickActionApi,
+        _expiredItemNamesOf = expiredItemNamesOf,
         _onInventoryChanged = onInventoryChanged;
 
   /// Giới hạn danh sách trong phiên — chỉ áp khi không có API hộp thư.
@@ -60,6 +64,12 @@ class NotificationStore {
   final SessionStore _session;
   final NotificationApi? _api;
   final QuickActionApi? _quickActionApi;
+  final ExpiredQuickActionApi? _expiredQuickActionApi;
+
+  /// Tên các món ĐÃ hết hạn (theo kho local) trong danh sách id — nguồn số
+  /// "N" trên nút và danh sách ở sheet xác nhận (#139). Server vẫn là nơi
+  /// chốt tập món thật.
+  final List<String> Function(List<String> itemIds)? _expiredItemNamesOf;
   final Future<void> Function()? _onInventoryChanged;
 
   /// Id thông báo đang gọi quick-action — khoá nút chống bấm đúp.
@@ -594,6 +604,85 @@ class NotificationStore {
           name: 'FCM');
     }
     return null;
+  }
+
+  /// Món đã hết hạn của cảnh báo [notification] có thể "Đã dùng hết / Bỏ
+  /// hết" (#139). Rỗng = không hiện nút hàng loạt: bản ghi cũ thiếu
+  /// `itemIds`, push lạc quan chưa có id server, đã xử lý, hoặc kho local
+  /// không thấy món nào đã hết hạn.
+  List<String> expiredItemNamesOf(AppNotification notification) {
+    final lookup = _expiredItemNamesOf;
+    if (lookup == null ||
+        _expiredQuickActionApi == null ||
+        notification.type != 'INVENTORY_EXPIRY_ALERT' ||
+        notification.isResolved ||
+        _serverIdOf(notification) == null) {
+      return const <String>[];
+    }
+    final ids = notification.alertItemIds;
+    return ids.isEmpty ? const <String>[] : lookup(ids);
+  }
+
+  /// "Đã dùng hết / Bỏ hết" mọi món đã hết hạn của thông báo [id] (#139).
+  /// Thành công: đánh dấu đã xử lý tại chỗ + làm mới kho. Lỗi: trả lỗi, không
+  /// đổi trạng thái (nút vẫn còn).
+  Future<({ExpiredQuickActionResult? result, ApiException? error})>
+      applyExpiredQuickAction(String id, String action) async {
+    final api = _expiredQuickActionApi;
+    final index = notifications.indexWhere((n) => n.id == id);
+    if (api == null || index < 0 || _quickActionBusy.contains(id)) {
+      return (result: null, error: null);
+    }
+    final serverId = _serverIdOf(notifications[index]);
+    if (serverId == null) return (result: null, error: null);
+    final generation = _sessionGeneration;
+    runInAction(() => _quickActionBusy.add(id));
+    final ExpiredQuickActionResult result;
+    try {
+      result = await api.applyExpired(notificationId: serverId, action: action);
+    } catch (raw) {
+      final error = storeApiException(raw);
+      developer.log('Inbox expired quick action failed: $error', name: 'FCM');
+      return (result: null, error: error);
+    } finally {
+      runInAction(() => _quickActionBusy.remove(id));
+    }
+    if (generation != _sessionGeneration) return (result: null, error: null);
+    _markQuickActionResolved(
+      id,
+      action == 'MARK_USED' ? kResolutionMarkUsedAll : kResolutionDiscardAll,
+    );
+    try {
+      await _onInventoryChanged?.call();
+    } catch (error) {
+      developer.log('Inventory refresh after quick action failed: $error',
+          name: 'FCM');
+    }
+    return (result: result, error: null);
+  }
+
+  String? _serverIdOf(AppNotification n) {
+    final id = n.fromServer ? n.id : n.data['notificationId'];
+    return id == null || id.isEmpty ? null : id;
+  }
+
+  void _markQuickActionResolved(String id, String resolution) {
+    runInAction(() {
+      final i = notifications.indexWhere((n) => n.id == id);
+      if (i < 0) return;
+      final n = notifications[i];
+      final now = DateTime.now();
+      notifications[i] = n.copyWith(
+        read: true,
+        readAt: n.readAt ?? now,
+        resolvedAt: now,
+        resolution: resolution,
+      );
+      final count = _serverUnread.value;
+      if (!n.read && n.fromServer && count != null) {
+        _serverUnread.value = math.max(0, count - 1);
+      }
+    });
   }
 
   /// Kết quả đã chọn của thông báo mang [conflictId] trong hộp thư đang tải;

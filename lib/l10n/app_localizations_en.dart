@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -179,7 +180,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mealPlanWeekRange(
-      int startDay, int startMonth, int endDay, int endMonth) {
+    int startDay,
+    int startMonth,
+    int endDay,
+    int endMonth,
+  ) {
     return 'Week $startDay/$startMonth – $endDay/$endMonth';
   }
 
@@ -684,7 +689,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String cookingShortfallLine(
-      String required, String available, String shortfall, String unit) {
+    String required,
+    String available,
+    String shortfall,
+    String unit,
+  ) {
     return 'Need $required · Have $available · Short $shortfall $unit';
   }
 
@@ -3039,6 +3048,91 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationResolvedLabel => 'Handled';
 
   @override
+  String notificationActionMarkUsedItem(String name) {
+    return 'Used: $name';
+  }
+
+  @override
+  String notificationActionDiscardItem(String name) {
+    return 'Discard: $name';
+  }
+
+  @override
+  String notificationResolvedMarkUsedItem(String name) {
+    return 'Handled — used: $name';
+  }
+
+  @override
+  String notificationResolvedDiscardItem(String name) {
+    return 'Handled — discarded: $name';
+  }
+
+  @override
+  String notificationActionMarkUsedAll(int count) {
+    return 'Used all ($count)';
+  }
+
+  @override
+  String notificationActionDiscardAll(int count) {
+    return 'Discard all ($count)';
+  }
+
+  @override
+  String notificationExpiredScopeHint(int count) {
+    return 'Only the $count expired items are handled. Items expiring soon are not affected.';
+  }
+
+  @override
+  String notificationExpiredConfirmMarkUsedTitle(int count) {
+    return 'Mark $count expired items as used?';
+  }
+
+  @override
+  String notificationExpiredConfirmDiscardTitle(int count) {
+    return 'Discard $count expired items?';
+  }
+
+  @override
+  String get notificationExpiredConfirmMarkUsedNote =>
+      'Use this if you already cooked them outside the app — not counted as waste.';
+
+  @override
+  String get notificationExpiredConfirmUntouched =>
+      'Items expiring soon stay in your pantry.';
+
+  @override
+  String get notificationResolvedMarkUsedAll => 'Handled — expired items used';
+
+  @override
+  String get notificationResolvedDiscardAll =>
+      'Handled — expired items discarded';
+
+  @override
+  String get notificationBulkUntouchedNote =>
+      'Items expiring soon were not affected.';
+
+  @override
+  String get notificationOpenInventory => 'View pantry';
+
+  @override
+  String notificationExpiredDoneMarkUsed(int count, String names) {
+    return 'Marked $count items as used: $names';
+  }
+
+  @override
+  String notificationExpiredDoneDiscard(int count, String names) {
+    return 'Discarded $count items: $names';
+  }
+
+  @override
+  String notificationExpiredSkipped(int count) {
+    return '$count items were already handled';
+  }
+
+  @override
+  String get notificationExpiredNothing => 'No expired items left to handle';
+
+  @override
   String get notificationShowMore => 'Show more';
 
   @override
@@ -4497,7 +4591,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String insightsMacroTooltip(
-      int day, int month, String p, String c, String f, String total) {
+    int day,
+    int month,
+    String p,
+    String c,
+    String f,
+    String total,
+  ) {
     return 'Day $day/$month\n• Protein: $p g\n• Carbs: $c g\n• Fat: $f g\nTotal: $total g';
   }
 

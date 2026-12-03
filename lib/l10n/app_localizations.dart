@@ -63,7 +63,7 @@ import 'app_localizations_vi.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,16 +86,16 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('vi')
+    Locale('vi'),
   ];
 
   /// Application name shown in the OS task switcher
@@ -427,7 +427,11 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Week {startDay}/{startMonth} – {endDay}/{endMonth}'**
   String mealPlanWeekRange(
-      int startDay, int startMonth, int endDay, int endMonth);
+    int startDay,
+    int startMonth,
+    int endDay,
+    int endMonth,
+  );
 
   /// No description provided for @mealPlanDaySchedule.
   ///
@@ -1364,7 +1368,11 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Need {required} · Have {available} · Short {shortfall} {unit}'**
   String cookingShortfallLine(
-      String required, String available, String shortfall, String unit);
+    String required,
+    String available,
+    String shortfall,
+    String unit,
+  );
 
   /// No description provided for @cookingShortfallNoDetail.
   ///
@@ -5386,6 +5394,120 @@ abstract class AppLocalizations {
   /// **'Handled'**
   String get notificationResolvedLabel;
 
+  /// No description provided for @notificationActionMarkUsedItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Used: {name}'**
+  String notificationActionMarkUsedItem(String name);
+
+  /// No description provided for @notificationActionDiscardItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard: {name}'**
+  String notificationActionDiscardItem(String name);
+
+  /// No description provided for @notificationResolvedMarkUsedItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Handled — used: {name}'**
+  String notificationResolvedMarkUsedItem(String name);
+
+  /// No description provided for @notificationResolvedDiscardItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Handled — discarded: {name}'**
+  String notificationResolvedDiscardItem(String name);
+
+  /// No description provided for @notificationActionMarkUsedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Used all ({count})'**
+  String notificationActionMarkUsedAll(int count);
+
+  /// No description provided for @notificationActionDiscardAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard all ({count})'**
+  String notificationActionDiscardAll(int count);
+
+  /// No description provided for @notificationExpiredScopeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the {count} expired items are handled. Items expiring soon are not affected.'**
+  String notificationExpiredScopeHint(int count);
+
+  /// No description provided for @notificationExpiredConfirmMarkUsedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {count} expired items as used?'**
+  String notificationExpiredConfirmMarkUsedTitle(int count);
+
+  /// No description provided for @notificationExpiredConfirmDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard {count} expired items?'**
+  String notificationExpiredConfirmDiscardTitle(int count);
+
+  /// No description provided for @notificationExpiredConfirmMarkUsedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this if you already cooked them outside the app — not counted as waste.'**
+  String get notificationExpiredConfirmMarkUsedNote;
+
+  /// No description provided for @notificationExpiredConfirmUntouched.
+  ///
+  /// In en, this message translates to:
+  /// **'Items expiring soon stay in your pantry.'**
+  String get notificationExpiredConfirmUntouched;
+
+  /// No description provided for @notificationResolvedMarkUsedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Handled — expired items used'**
+  String get notificationResolvedMarkUsedAll;
+
+  /// No description provided for @notificationResolvedDiscardAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Handled — expired items discarded'**
+  String get notificationResolvedDiscardAll;
+
+  /// No description provided for @notificationBulkUntouchedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Items expiring soon were not affected.'**
+  String get notificationBulkUntouchedNote;
+
+  /// No description provided for @notificationOpenInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'View pantry'**
+  String get notificationOpenInventory;
+
+  /// No description provided for @notificationExpiredDoneMarkUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked {count} items as used: {names}'**
+  String notificationExpiredDoneMarkUsed(int count, String names);
+
+  /// No description provided for @notificationExpiredDoneDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discarded {count} items: {names}'**
+  String notificationExpiredDoneDiscard(int count, String names);
+
+  /// No description provided for @notificationExpiredSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items were already handled'**
+  String notificationExpiredSkipped(int count);
+
+  /// No description provided for @notificationExpiredNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No expired items left to handle'**
+  String get notificationExpiredNothing;
+
   /// No description provided for @notificationShowMore.
   ///
   /// In en, this message translates to:
@@ -7827,7 +7949,13 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Day {day}/{month}\n• Protein: {p} g\n• Carbs: {c} g\n• Fat: {f} g\nTotal: {total} g'**
   String insightsMacroTooltip(
-      int day, int month, String p, String c, String f, String total);
+    int day,
+    int month,
+    String p,
+    String c,
+    String f,
+    String total,
+  );
 
   /// No description provided for @mealPlanNoSlotsForDay.
   ///
@@ -8175,8 +8303,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

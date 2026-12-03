@@ -174,6 +174,29 @@ class FakeQuickActionApi implements QuickActionApi {
   }
 }
 
+/// "Đã dùng hết / Bỏ hết" giả (#139): ghi lại lời gọi; kết quả/lỗi bơm được.
+class FakeExpiredQuickActionApi implements ExpiredQuickActionApi {
+  Object? error;
+  ExpiredQuickActionResult? result;
+  final List<(String, String)> calls = <(String, String)>[];
+
+  @override
+  Future<ExpiredQuickActionResult> applyExpired({
+    required String notificationId,
+    required String action,
+  }) async {
+    calls.add((notificationId, action));
+    if (error != null) throw error!;
+    return result ??
+        ExpiredQuickActionResult(
+          action: action,
+          appliedNames: const <String>['Thịt bò', 'Cá'],
+          skippedCount: 0,
+          remainingExpiringCount: 1,
+        );
+  }
+}
+
 /// API hộp thư giả: dữ liệu theo trang trong bộ nhớ, lỗi/treo bơm được.
 class FakeNotificationApi implements NotificationApi {
   FakeNotificationApi({List<AppNotification>? items, this.size = 2})

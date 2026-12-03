@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -177,7 +178,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String mealPlanWeekRange(
-      int startDay, int startMonth, int endDay, int endMonth) {
+    int startDay,
+    int startMonth,
+    int endDay,
+    int endMonth,
+  ) {
     return 'Tuần $startDay/$startMonth – $endDay/$endMonth';
   }
 
@@ -678,7 +683,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String cookingShortfallLine(
-      String required, String available, String shortfall, String unit) {
+    String required,
+    String available,
+    String shortfall,
+    String unit,
+  ) {
     return 'Cần $required · Có $available · Thiếu $shortfall $unit';
   }
 
@@ -3005,6 +3014,93 @@ class AppLocalizationsVi extends AppLocalizations {
   String get notificationResolvedLabel => 'Đã xử lý';
 
   @override
+  String notificationActionMarkUsedItem(String name) {
+    return 'Đã dùng: $name';
+  }
+
+  @override
+  String notificationActionDiscardItem(String name) {
+    return 'Bỏ đi: $name';
+  }
+
+  @override
+  String notificationResolvedMarkUsedItem(String name) {
+    return 'Đã xử lý — đã dùng: $name';
+  }
+
+  @override
+  String notificationResolvedDiscardItem(String name) {
+    return 'Đã xử lý — đã bỏ: $name';
+  }
+
+  @override
+  String notificationActionMarkUsedAll(int count) {
+    return 'Đã dùng hết ($count)';
+  }
+
+  @override
+  String notificationActionDiscardAll(int count) {
+    return 'Bỏ hết ($count)';
+  }
+
+  @override
+  String notificationExpiredScopeHint(int count) {
+    return 'Chỉ xử lý $count món đã hết hạn. Món sắp hết hạn không bị ảnh hưởng.';
+  }
+
+  @override
+  String notificationExpiredConfirmMarkUsedTitle(int count) {
+    return 'Đánh dấu đã dùng $count món đã hết hạn?';
+  }
+
+  @override
+  String notificationExpiredConfirmDiscardTitle(int count) {
+    return 'Bỏ $count món đã hết hạn?';
+  }
+
+  @override
+  String get notificationExpiredConfirmMarkUsedNote =>
+      'Dùng khi bạn đã nấu ngoài ứng dụng — không tính là lãng phí.';
+
+  @override
+  String get notificationExpiredConfirmUntouched =>
+      'Món sắp hết hạn vẫn giữ trong kho.';
+
+  @override
+  String get notificationResolvedMarkUsedAll =>
+      'Đã xử lý — đã dùng hết món đã hết hạn';
+
+  @override
+  String get notificationResolvedDiscardAll =>
+      'Đã xử lý — đã bỏ hết món đã hết hạn';
+
+  @override
+  String get notificationBulkUntouchedNote =>
+      'Món sắp hết hạn không bị ảnh hưởng.';
+
+  @override
+  String get notificationOpenInventory => 'Xem kho';
+
+  @override
+  String notificationExpiredDoneMarkUsed(int count, String names) {
+    return 'Đã dùng $count món: $names';
+  }
+
+  @override
+  String notificationExpiredDoneDiscard(int count, String names) {
+    return 'Đã bỏ $count món: $names';
+  }
+
+  @override
+  String notificationExpiredSkipped(int count) {
+    return '$count món đã được xử lý trước đó';
+  }
+
+  @override
+  String get notificationExpiredNothing =>
+      'Không còn món đã hết hạn nào để xử lý';
+
+  @override
   String get notificationShowMore => 'Xem thêm';
 
   @override
@@ -4423,7 +4519,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String insightsMacroTooltip(
-      int day, int month, String p, String c, String f, String total) {
+    int day,
+    int month,
+    String p,
+    String c,
+    String f,
+    String total,
+  ) {
     return 'Ngày $day/$month\n• Đạm: $p g\n• Tinh bột: $c g\n• Béo: $f g\nTổng: $total g';
   }
 
