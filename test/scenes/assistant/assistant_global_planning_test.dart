@@ -95,24 +95,83 @@ void main() {
     });
   });
 
-  test('PLANNING: tạo phiên kèm mealPlanId/slotId/horizonDays, không mở lại phiên cũ',
-      () async {
-    final store = AssistantStore(
-      api: api,
-      contextType: AssistantContextType.planning,
-      contextKey: () => 'plan-1|slot-1',
-      planning: () => (mealPlanId: 'plan-1', slotId: 'slot-1', horizonDays: 2),
-      isOnline: () => true,
-    );
-    api.onSend = (call) async => answered('t-1');
+  group('PLANNING', () {
+    AssistantStore planning({int days = 2}) => AssistantStore(
+          api: api,
+          contextType: AssistantContextType.planning,
+          contextKey: () => 'plan-1|slot-1',
+          planning: () =>
+              (mealPlanId: 'plan-1', slotId: 'slot-1', horizonDays: days),
+          isOnline: () => true,
+        );
 
-    await store.open();
-    await store.send('Gợi ý món cho bữa này');
+    AssistantSessionSummary session(String id, String slot, int days) =>
+        AssistantSessionSummary(
+            id: id,
+            contextType: 'PLANNING',
+            updatedAt: DateTime.now().subtract(const Duration(days: 1)),
+            slotId: slot,
+            horizonDays: days);
 
-    expect(api.listSessionsCalls, 0);
-    expect(api.lastPlanning,
-        (mealPlanId: 'plan-1', slotId: 'slot-1', horizonDays: 2));
-    store.dispose();
+    test('không có phiên cùng ô bữa + số ngày ⇒ tạo phiên kèm đủ ngữ cảnh',
+        () async {
+      api.sessions = <AssistantSessionSummary>[
+        session('p-other-slot', 'slot-2', 2),
+        session('p-other-days', 'slot-1', 3),
+      ];
+      final store = planning();
+      api.onSend = (call) async => answered('t-1');
+
+      await store.open();
+      await store.send('Gợi ý món cho bữa này');
+
+      expect(store.messages.first.text, 'Gợi ý món cho bữa này');
+      expect(api.lastPlanning,
+          (mealPlanId: 'plan-1', slotId: 'slot-1', horizonDays: 2));
+      expect(api.sends.single.sessionId, 'as-1');
+      store.dispose();
+    });
+
+    test('có phiên cùng ô bữa + số ngày ⇒ mở lại + nạp lịch sử', () async {
+      api.sessions = <AssistantSessionSummary>[
+        session('p-3d', 'slot-1', 3),
+        session('p-2d', 'slot-1', 2),
+      ];
+      api.history['p-2d'] = <AssistMessage>[
+        AssistMessage(role: AssistRole.user, text: 'Lên món trưa mai'),
+        AssistMessage(role: AssistRole.assistant, text: 'Đây là thực đơn'),
+      ];
+      final store = planning();
+      api.onSend = (call) async => answered('t-1');
+
+      await store.open();
+      await store.send('Đổi món canh');
+
+      expect(store.messages.first.text, 'Lên món trưa mai');
+      expect(api.createdFor, isEmpty);
+      expect(api.sends.single.sessionId, 'p-2d');
+      store.dispose();
+    });
+
+    test('startNew() ⇒ bỏ lịch sử, câu kế tiếp tạo phiên mới', () async {
+      api.sessions = <AssistantSessionSummary>[session('p-2d', 'slot-1', 2)];
+      api.history['p-2d'] = <AssistMessage>[
+        AssistMessage(role: AssistRole.user, text: 'Cũ'),
+      ];
+      final store = planning();
+      api.onSend = (call) async => answered('t-1');
+
+      await store.open();
+      store.startNew();
+      await store.open();
+      await store.send('Bắt đầu lại');
+
+      expect(store.messages.first.text, 'Bắt đầu lại');
+      expect(api.listSessionsCalls, 1);
+      expect(api.createdFor, <String>['PLANNING']);
+      expect(api.sends.single.sessionId, 'as-1');
+      store.dispose();
+    });
   });
 
   group('mapper', () {
@@ -170,6 +229,19 @@ void main() {
       });
       expect(s.updatedAt.isUtc, isTrue);
       expect(s.contextType, 'GLOBAL');
+      expect(s.slotId, isNull);
+    });
+
+    test('tóm tắt phiên PLANNING mang slotId + horizonDays', () {
+      final s = mapSessionSummary(<String, dynamic>{
+        'id': 's',
+        'contextType': 'PLANNING',
+        'slotId': 'slot-1',
+        'horizonDays': 3,
+        'updatedAt': '2026-11-27T10:00:00Z',
+      });
+      expect(s.slotId, 'slot-1');
+      expect(s.horizonDays, 3);
     });
   });
 }

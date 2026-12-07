@@ -828,6 +828,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get assistantPlanningGreeting => 'Cùng lên món cho bữa này nhé.';
 
   @override
+  String get assistantNewConversation => 'Cuộc trò chuyện mới';
+
+  @override
   String get assistantSuggestTonight => 'Tối nay nấu gì?';
 
   @override

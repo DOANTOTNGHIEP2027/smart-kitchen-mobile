@@ -243,24 +243,23 @@ class AssistantStore {
   /// Đang nạp lịch sử của phiên mở lại.
   bool get isLoadingHistory => _loadingHistory.value;
 
-  /// Mở màn trợ lý. GLOBAL: dùng lại phiên GLOBAL gần nhất nếu cập nhật trong
-  /// [reuseWithin] và nạp lịch sử của nó; ngữ cảnh khác luôn là phiên mới, tạo
-  /// lười ở câu hỏi đầu. Lỗi khi nạp chỉ làm mất lịch sử cũ — vẫn hỏi được.
+  /// Mở màn trợ lý và nạp lại phiên cũ nếu có: GLOBAL — phiên GLOBAL gần nhất
+  /// cập nhật trong [reuseWithin]; PLANNING — phiên gần nhất của đúng ô bữa
+  /// và số ngày. Không có thì câu hỏi đầu tạo phiên mới (COOKING luôn mới).
+  /// Lỗi khi nạp chỉ làm mất lịch sử cũ — vẫn hỏi được.
   Future<void> open() async {
     final key = _contextKeyOf();
     if (key == null) return;
     _bind(key);
-    if (_opened || contextType != AssistantContextType.global || isOffline) {
-      return;
-    }
+    final matches = _resumable();
+    if (_opened || matches == null || isOffline) return;
     _opened = true;
     runInAction(() => _loadingHistory.value = true);
     try {
-      final sessions = await _api.listSessions();
-      final cutoff = DateTime.now().subtract(reuseWithin);
+      final sessions = await _api.listSessions(limit: 50);
       AssistantSessionSummary? recent;
       for (final s in sessions) {
-        if (s.contextType == 'GLOBAL' && s.updatedAt.isAfter(cutoff)) {
+        if (matches(s)) {
           recent = s;
           break;
         }
@@ -276,6 +275,34 @@ class AssistantStore {
     } finally {
       runInAction(() => _loadingHistory.value = false);
     }
+  }
+
+  /// Điều kiện một phiên BE được mở lại cho ngữ cảnh này; `null` = luôn mới.
+  bool Function(AssistantSessionSummary)? _resumable() {
+    switch (contextType) {
+      case AssistantContextType.global:
+        final cutoff = DateTime.now().subtract(reuseWithin);
+        return (s) => s.contextType == 'GLOBAL' && s.updatedAt.isAfter(cutoff);
+      case AssistantContextType.planning:
+        final planning = _planningOf?.call();
+        if (planning == null) return null;
+        return (s) =>
+            s.contextType == 'PLANNING' &&
+            s.slotId == planning.slotId &&
+            s.horizonDays == planning.horizonDays;
+      case AssistantContextType.cooking:
+        return null;
+    }
+  }
+
+  /// "Cuộc trò chuyện mới": bỏ hội thoại đang hiện, câu hỏi kế tiếp tạo phiên
+  /// mới. Phiên cũ vẫn ở BE.
+  void startNew() {
+    final key = _contextKeyOf();
+    reset();
+    if (key == null) return;
+    _boundKey = key;
+    _opened = true;
   }
 
   Future<void> send(String raw) async {

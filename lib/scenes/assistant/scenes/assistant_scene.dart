@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:get/get.dart';
 
 import '../../../constants/app_dimens.dart';
@@ -56,7 +57,22 @@ class _AssistantSceneState extends State<AssistantScene> {
     final l10n = context.l10n;
     final label = widget.entry.slotLabel;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.assistantTitle)),
+      appBar: AppBar(
+        title: Text(l10n.assistantTitle),
+        actions: <Widget>[
+          // Phiên cũ được mở lại ⇒ cho bắt đầu hội thoại mới khi cần.
+          Observer(
+            builder: (_) => _store.messages.isEmpty
+                ? const SizedBox.shrink()
+                : IconButton(
+                    key: const ValueKey<String>('assistant-new-conversation'),
+                    tooltip: l10n.assistantNewConversation,
+                    icon: const Icon(Icons.add_comment_outlined),
+                    onPressed: _store.isSending ? null : _store.startNew,
+                  ),
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: Column(

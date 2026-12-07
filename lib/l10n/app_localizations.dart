@@ -1614,6 +1614,12 @@ abstract class AppLocalizations {
   /// **'Let us plan this meal together.'**
   String get assistantPlanningGreeting;
 
+  /// No description provided for @assistantNewConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get assistantNewConversation;
+
   /// No description provided for @assistantSuggestTonight.
   ///
   /// In en, this message translates to:

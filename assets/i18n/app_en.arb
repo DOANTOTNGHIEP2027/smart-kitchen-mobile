@@ -366,6 +366,7 @@
   "assistantTitle": "Kitchen assistant",
   "assistantGreeting": "Hi! Ask me what to cook, what to use up, or how to plan meals.",
   "assistantPlanningGreeting": "Let us plan this meal together.",
+  "assistantNewConversation": "New conversation",
   "assistantSuggestTonight": "What should we cook tonight?",
   "assistantSuggestExpiring": "What can I cook with food about to expire?",
   "assistantSuggestFamily": "A dish the whole family can eat?",
