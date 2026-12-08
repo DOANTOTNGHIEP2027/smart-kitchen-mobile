@@ -834,6 +834,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantPlanningGreeting => 'Let us plan this meal together.';
 
   @override
+  String get assistantNewConversation => 'New conversation';
+
+  @override
   String get assistantSuggestTonight => 'What should we cook tonight?';
 
   @override

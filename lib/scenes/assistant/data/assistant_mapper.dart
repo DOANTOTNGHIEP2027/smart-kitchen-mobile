@@ -107,6 +107,8 @@ AssistantSessionSummary mapSessionSummary(Map<String, dynamic> json) =>
       id: json['id'] as String,
       contextType: json['contextType'] as String? ?? 'GLOBAL',
       updatedAt: DateTime.parse(json['updatedAt'] as String),
+      slotId: json['slotId'] as String?,
+      horizonDays: (json['horizonDays'] as num?)?.toInt(),
     );
 
 /// Một message của `GET /assistant/sessions/{id}/messages`. Message USER chưa

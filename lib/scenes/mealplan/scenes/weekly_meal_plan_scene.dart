@@ -19,6 +19,7 @@ import '../../../widgets/states/app_empty_view.dart';
 import '../../../widgets/states/app_error_view.dart';
 import '../../../widgets/states/app_loading_view.dart';
 import '../../planning/scenes/planning_routes.dart';
+import '../../shell/app_shell_store.dart';
 import '../domain/meal_plan_slot.dart';
 import '../stores/meal_plan_store.dart';
 import '../widgets/dish_cooked_badge.dart';
@@ -37,9 +38,13 @@ class WeeklyMealPlanScene extends StatefulWidget {
 
 class _WeeklyMealPlanSceneState extends State<WeeklyMealPlanScene>
     with WidgetsBindingObserver {
+  /// Vị trí tab Thực đơn trong bottom nav của shell.
+  static const int _planningTabIndex = 2;
+
   DateTime? _selectedDate;
   final List<StreamSubscription<void>> _realtimeSubs = [];
   ReactionDisposer? _focusReaction;
+  ReactionDisposer? _tabReaction;
 
   @override
   void initState() {
@@ -53,6 +58,14 @@ class _WeeklyMealPlanSceneState extends State<WeeklyMealPlanScene>
     });
     // Thành viên khác đổi món / gợi ý xong (`/mealplan`) hoặc WS vừa nối lại →
     // tải lại tuần. Trước đây thực đơn chỉ đổi khi mở lại màn.
+    // Tab giữ trạng thái trong IndexedStack: quay lại tab Thực đơn thì tải lại
+    // (món thêm từ trợ lý là sự kiện của chính mình, bị bỏ qua ở dưới).
+    if (Get.isRegistered<AppShellStore>()) {
+      final shell = Get.find<AppShellStore>();
+      _tabReaction = reaction<int>((_) => shell.selectedIndex, (index) {
+        if (index == _planningTabIndex) store.loadWeekPlan();
+      });
+    }
     if (Get.isRegistered<RealtimeStore>()) {
       final realtime = Get.find<RealtimeStore>();
       _realtimeSubs
@@ -76,6 +89,7 @@ class _WeeklyMealPlanSceneState extends State<WeeklyMealPlanScene>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _focusReaction?.call();
+    _tabReaction?.call();
     for (final sub in _realtimeSubs) {
       sub.cancel();
     }
@@ -557,6 +571,10 @@ Future<void> _askAssistant(
     slotLabel: slotLabel,
     horizonDays: days,
   );
+  // Trợ lý có thể vừa thêm món vào thực đơn.
+  if (Get.isRegistered<MealPlanStore>()) {
+    await Get.find<MealPlanStore>().loadWeekPlan();
+  }
 }
 
 class _MealScheduleCard extends StatelessWidget {

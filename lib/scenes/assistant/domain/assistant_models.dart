@@ -178,11 +178,17 @@ class AssistantSessionSummary {
     required this.id,
     required this.contextType,
     required this.updatedAt,
+    this.slotId,
+    this.horizonDays,
   });
 
   final String id;
   final String contextType;
   final DateTime updatedAt;
+
+  /// Ô bữa + số ngày của phiên PLANNING; `null` với ngữ cảnh khác.
+  final String? slotId;
+  final int? horizonDays;
 }
 
 /// AI cần hỏi lại (`NEEDS_INPUT`); mỗi option là một câu trả lời nhanh.
