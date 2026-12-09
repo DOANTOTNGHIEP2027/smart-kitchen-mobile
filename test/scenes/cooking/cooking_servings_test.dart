@@ -88,6 +88,16 @@ void main() {
       expect(s.displayIngredients.single.quantity, 400);
     });
 
+    test('recipeServings là số suất gốc, ưu tiên hơn servingsSnapshot', () {
+      final s = mapCookingSession(wire()
+        ..addAll(<String, dynamic>{
+          'servingsSnapshot': 6,
+          'servingsTarget': 6,
+          'recipeServings': 4,
+        }));
+      expect(s.servingsBase, 4);
+    });
+
     test('scaledSteps ưu tiên hơn stepsSnapshot; vắng ⇒ dùng snapshot', () {
       Map<String, dynamic> step(String text) =>
           <String, dynamic>{'stepNumber': 1, 'instruction': text};
@@ -229,7 +239,11 @@ void main() {
       expect(find.byKey(const ValueKey<String>('servings-increase')),
           findsOneWidget);
       expect(find.text('Cho 2 người'), findsOneWidget);
-      expect(find.text('Công thức gốc cho 4 người'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('scaled-amounts-notice')),
+          findsOneWidget);
+      expect(
+          find.textContaining('Lượng đã tính cho 2 người (công thức gốc 4 người)'),
+          findsOneWidget);
       expect(find.text('Cá lóc'), findsOneWidget);
       expect(find.textContaining('400'), findsOneWidget);
     });

@@ -45,7 +45,10 @@ CookingSession mapCookingSession(Map<String, dynamic> json) {
         .toList(growable: false),
     // W1 — field additive: server cũ không trả ⇒ null / rỗng.
     servingsTarget: (json['servingsTarget'] as num?)?.toInt(),
-    servingsBase: (json['servingsSnapshot'] as num?)?.toInt(),
+    // Số suất của công thức gốc; server cũ không trả `recipeServings` ⇒
+    // `servingsSnapshot` (món thực đơn: đó đã là số người ăn).
+    servingsBase: ((json['recipeServings'] ?? json['servingsSnapshot']) as num?)
+        ?.toInt(),
     ingredientsSnapshot: mapSessionIngredients(json['ingredientsSnapshot']),
     scaledIngredients: mapSessionIngredients(json['scaledIngredients']),
     servingsCapped: json['servingsCapped'] as bool? ?? false,

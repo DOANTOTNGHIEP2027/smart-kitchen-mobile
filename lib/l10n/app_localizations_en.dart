@@ -1369,6 +1369,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String scaledAmountsNotice(int count, int base) {
+    return 'Amounts are adjusted for $count people (original recipe serves $base). Adjust seasoning, water and oil to taste.';
+  }
+
+  @override
   String get servingsCapped => 'Capped at 10× the recipe';
 
   @override

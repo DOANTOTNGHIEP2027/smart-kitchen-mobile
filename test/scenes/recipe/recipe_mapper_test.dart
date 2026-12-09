@@ -45,6 +45,24 @@ void main() {
       expect(recipe.favorite.myRating, 4);
       expect(recipe.favorite.favoriteCount, 2);
       expect(recipe.favorite.avgRating, 4.5);
+      expect(recipe.displaySteps!.single.instruction, 'Nấu canh');
+    });
+
+    test('scaledSteps (lời bước đã quy) ưu tiên hơn steps', () {
+      final recipe = mapRecipe(<String, dynamic>{
+        'id': 'recipe-1',
+        'name': 'Canh chua cá',
+        'serves': 4,
+        'servingsTarget': 6,
+        'steps': <Map<String, dynamic>>[
+          <String, dynamic>{'stepNumber': 1, 'instruction': 'Nấu 2 lít nước'},
+        ],
+        'scaledSteps': <Map<String, dynamic>>[
+          <String, dynamic>{'stepNumber': 1, 'instruction': 'Nấu 3 lít nước'},
+        ],
+      });
+      expect(recipe.steps!.single.instruction, 'Nấu 2 lít nước');
+      expect(recipe.displaySteps!.single.instruction, 'Nấu 3 lít nước');
     });
 
     test('chấp nhận item danh sách yêu thích không có detail fields', () {

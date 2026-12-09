@@ -2592,6 +2592,12 @@ abstract class AppLocalizations {
   /// **'Original recipe serves {count}'**
   String servingsBase(int count);
 
+  /// No description provided for @scaledAmountsNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts are adjusted for {count} people (original recipe serves {base}). Adjust seasoning, water and oil to taste.'**
+  String scaledAmountsNotice(int count, int base);
+
   /// No description provided for @servingsCapped.
   ///
   /// In en, this message translates to:
