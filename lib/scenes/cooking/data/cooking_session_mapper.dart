@@ -39,6 +39,10 @@ CookingSession mapCookingSession(Map<String, dynamic> json) {
     stepsSnapshot: (json['stepsSnapshot'] as List<dynamic>?)
         ?.map((Object? e) => mapCookingSessionStep(e as Map<String, dynamic>))
         .toList(growable: false),
+    // Lời bước đã quy theo số người (field additive: server cũ không trả ⇒ null).
+    scaledSteps: (json['scaledSteps'] as List<dynamic>?)
+        ?.map((Object? e) => mapCookingSessionStep(e as Map<String, dynamic>))
+        .toList(growable: false),
     // W1 — field additive: server cũ không trả ⇒ null / rỗng.
     servingsTarget: (json['servingsTarget'] as num?)?.toInt(),
     servingsBase: (json['servingsSnapshot'] as num?)?.toInt(),

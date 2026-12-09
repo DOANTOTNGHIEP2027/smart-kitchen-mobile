@@ -53,6 +53,7 @@ class CookingSession {
     required this.startedAt,
     this.endedAt,
     this.stepsSnapshot,
+    this.scaledSteps,
     this.servingsTarget,
     this.servingsBase,
     this.ingredientsSnapshot = const <RecipeIngredient>[],
@@ -72,6 +73,13 @@ class CookingSession {
 
   /// Bước chụp lúc start (#157). `null` = session cũ → đọc recipe live.
   final List<CookingSessionStep>? stepsSnapshot;
+
+  /// Lời bước đã quy lượng cho đúng [servingsTarget] ("2 lít nước" → "3 lít
+  /// nước"); BE quy, FE không tính. `null` = server cũ.
+  final List<CookingSessionStep>? scaledSteps;
+
+  /// Bước để hiển thị: lời đã quy, không có thì bước chụp lúc start.
+  List<CookingSessionStep>? get displaySteps => scaledSteps ?? stepsSnapshot;
 
   /// W1: số người đang nấu cho — BE đã quy lượng, FE không nhân. `null` =
   /// công thức không ghi số suất hoặc server cũ.
@@ -108,6 +116,7 @@ class CookingSession {
         startedAt: startedAt,
         endedAt: endedAt ?? this.endedAt,
         stepsSnapshot: stepsSnapshot,
+        scaledSteps: scaledSteps,
         servingsTarget: servingsTarget,
         servingsBase: servingsBase,
         ingredientsSnapshot: ingredientsSnapshot,
