@@ -254,7 +254,7 @@ class CookingSessionStore {
     }
     // #157: session có snapshot → bước đã chụp lúc start, KHÔNG gọi
     // GET /recipes/{id}. `null` (session cũ) giữ luồng đọc recipe live.
-    final bundle = s.stepsSnapshot ?? await _recipeApi.getSteps(s.recipeId);
+    final bundle = s.displaySteps ?? await _recipeApi.getSteps(s.recipeId);
     if (_disposed) return;
     final count = math.min(s.totalSteps, bundle.length);
     if (count < 1) {
@@ -689,6 +689,11 @@ class CookingSessionStore {
       if (_disposed) return;
       runInAction(() {
         _session.value = updated;
+        // Lời bước được BE quy lại theo số người mới.
+        final steps = updated.displaySteps;
+        if (steps != null && steps.length >= _steps.value.length) {
+          _steps.value = steps.take(_steps.value.length).toList(growable: false);
+        }
         // Người dùng có thể đã bấm tiếp trong lúc chờ — giữ số mới nhất.
         if (_pendingServings.value == value) _pendingServings.value = null;
       });

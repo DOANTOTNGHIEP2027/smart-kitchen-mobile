@@ -15,7 +15,11 @@ import 'fake_cooking_api.dart';
 
 /// W1 — số người nấu (cooking-session-screen.md §15.5).
 void main() {
-  CookingSession session({int? target = 2, int? base = 4, double qty = 400}) =>
+  CookingSession session(
+          {int? target = 2,
+          int? base = 4,
+          double qty = 400,
+          List<CookingSessionStep>? scaledSteps}) =>
       CookingSession(
         id: 's1',
         householdId: 'h1',
@@ -35,7 +39,14 @@ void main() {
           CookingSessionStep(stepNumber: 2, instruction: 'Nấu'),
           CookingSessionStep(stepNumber: 3, instruction: 'Nêm'),
         ],
+        scaledSteps: scaledSteps,
       );
+
+  List<CookingSessionStep> litres(int n) => <CookingSessionStep>[
+        CookingSessionStep(stepNumber: 1, instruction: 'Đun $n lít nước'),
+        const CookingSessionStep(stepNumber: 2, instruction: 'Nấu'),
+        const CookingSessionStep(stepNumber: 3, instruction: 'Nêm'),
+      ];
 
   group('mapper', () {
     Map<String, dynamic> wire() => <String, dynamic>{
@@ -75,6 +86,29 @@ void main() {
       expect(s.servingsBase, 4);
       expect(s.servingsCapped, isTrue);
       expect(s.displayIngredients.single.quantity, 400);
+    });
+
+    test('recipeServings là số suất gốc, ưu tiên hơn servingsSnapshot', () {
+      final s = mapCookingSession(wire()
+        ..addAll(<String, dynamic>{
+          'servingsSnapshot': 6,
+          'servingsTarget': 6,
+          'recipeServings': 4,
+        }));
+      expect(s.servingsBase, 4);
+    });
+
+    test('scaledSteps ưu tiên hơn stepsSnapshot; vắng ⇒ dùng snapshot', () {
+      Map<String, dynamic> step(String text) =>
+          <String, dynamic>{'stepNumber': 1, 'instruction': text};
+      final base = wire()
+        ..['stepsSnapshot'] = <Map<String, dynamic>>[step('Đun 2 lít nước')];
+      expect(mapCookingSession(base).displaySteps!.single.instruction,
+          'Đun 2 lít nước');
+      final scaled = Map<String, dynamic>.of(base)
+        ..['scaledSteps'] = <Map<String, dynamic>>[step('Đun 3 lít nước')];
+      expect(mapCookingSession(scaled).displaySteps!.single.instruction,
+          'Đun 3 lít nước');
     });
   });
 
@@ -119,6 +153,20 @@ void main() {
       expect(api.updateServingsCalls, <int>[5]);
       expect(store.session!.displayIngredients.single.quantity, 1000);
       expect(store.servings, 5);
+      store.dispose();
+    });
+
+    test('màn nấu hiện lời bước đã quy, đổi số người thì quy lại', () async {
+      api.onStart = (_) async => session(scaledSteps: litres(1));
+      api.onUpdateServings = (_, n) async => session(target: n, scaledSteps: litres(n));
+      final store = build();
+      await store.init();
+      expect(store.steps.first.instruction, 'Đun 1 lít nước');
+
+      store.changeServings(6);
+      await waitDebounce();
+      expect(store.steps.first.instruction, 'Đun 6 lít nước');
+      expect(store.steps, hasLength(3));
       store.dispose();
     });
 
@@ -191,7 +239,11 @@ void main() {
       expect(find.byKey(const ValueKey<String>('servings-increase')),
           findsOneWidget);
       expect(find.text('Cho 2 người'), findsOneWidget);
-      expect(find.text('Công thức gốc cho 4 người'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('scaled-amounts-notice')),
+          findsOneWidget);
+      expect(
+          find.textContaining('Lượng đã tính cho 2 người (công thức gốc 4 người)'),
+          findsOneWidget);
       expect(find.text('Cá lóc'), findsOneWidget);
       expect(find.textContaining('400'), findsOneWidget);
     });

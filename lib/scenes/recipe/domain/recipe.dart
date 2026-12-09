@@ -115,6 +115,7 @@ class Recipe {
     this.servingsTarget,
     this.scaledIngredients,
     this.servingsCapped = false,
+    this.scaledSteps,
   });
 
   final String id;
@@ -145,6 +146,12 @@ class Recipe {
   /// Hệ số bị chặn ở 10× công thức.
   final bool servingsCapped;
 
+  /// Lời bước đã quy lượng cho [servingsTarget]; `null` = server cũ ⇒ [steps].
+  final List<RecipeStep>? scaledSteps;
+
+  /// Bước để hiển thị: lời đã quy nếu có, không thì công thức gốc.
+  List<RecipeStep>? get displaySteps => scaledSteps ?? steps;
+
   /// Nguyên liệu để hiển thị: lượng đã quy nếu có, không thì công thức gốc.
   List<RecipeIngredient>? get displayIngredients =>
       scaledIngredients ?? ingredients;
@@ -172,6 +179,7 @@ class Recipe {
         servingsTarget: servingsTarget,
         scaledIngredients: scaledIngredients,
         servingsCapped: servingsCapped,
+        scaledSteps: scaledSteps,
       );
 }
 

@@ -7,6 +7,7 @@ import '../../../utils/l10n_x.dart';
 import '../../../utils/text_format.dart';
 import '../../../utils/unit_label.dart';
 import '../../../widgets/inputs/servings_stepper.dart';
+import '../../../widgets/scaled_amounts_notice.dart';
 import '../stores/cooking_session_store.dart';
 
 /// Nút "Nguyên liệu · cho N người" trên thanh trên màn nấu (§15.2).
@@ -83,9 +84,7 @@ class CookingIngredientsSheet extends StatelessWidget {
                       Text(l10n.servingsFor(servings),
                           key: const ValueKey<String>('servings-readonly'),
                           style: const TextStyle(fontWeight: FontWeight.w700)),
-                    if (base != null && base != servings)
-                      Text(l10n.servingsBase(base),
-                          style: Theme.of(context).textTheme.bodySmall),
+                    ScaledAmountsNotice(servings: servings, base: base),
                     if (session.servingsCapped)
                       Text(l10n.servingsCapped,
                           style: Theme.of(context).textTheme.bodySmall),

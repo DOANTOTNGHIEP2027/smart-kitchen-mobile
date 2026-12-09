@@ -10,6 +10,7 @@ import '../../../data/network/api_exception.dart';
 import '../../../utils/l10n_x.dart';
 import '../../../utils/api_error_l10n.dart';
 import '../../../widgets/app_scaffold.dart';
+import '../../../widgets/scaled_amounts_notice.dart';
 import '../../../widgets/buttons/app_button.dart';
 import '../../../widgets/cards/app_card.dart';
 import '../../../widgets/feedback/app_toast.dart';
@@ -416,6 +417,11 @@ class _ActiveStepView extends StatelessWidget {
                 viewedStep: store.viewedStep,
                 currentStep: store.currentStep,
                 totalSteps: store.totalSteps,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppDimens.md),
+                child: ScaledAmountsNotice(
+                    servings: store.servings, base: store.session?.servingsBase),
               ),
               Expanded(
                 child: SingleChildScrollView(

@@ -1360,6 +1360,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String scaledAmountsNotice(int count, int base) {
+    return 'Lượng đã tính cho $count người (công thức gốc $base người). Gia vị, nước và dầu nên nêm, chỉnh lại theo thực tế.';
+  }
+
+  @override
   String get servingsCapped => 'Lượng tối đa gấp 10 công thức';
 
   @override

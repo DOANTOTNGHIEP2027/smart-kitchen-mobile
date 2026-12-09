@@ -10,6 +10,7 @@ import '../../../utils/recipe_images.dart';
 import '../../../utils/api_error_l10n.dart';
 import '../../../widgets/app_cached_image.dart';
 import '../../../widgets/app_scaffold.dart';
+import '../../../widgets/scaled_amounts_notice.dart';
 import '../../../widgets/buttons/app_button.dart';
 import '../../../widgets/inputs/servings_stepper.dart';
 import '../../../widgets/states/app_state_view.dart';
@@ -155,7 +156,8 @@ class _RecipeDetailBody extends StatelessWidget {
           _Ingredients(ingredients: recipe.displayIngredients),
           const SizedBox(height: AppDimens.lg),
           _SectionTitle(title: context.l10n.recipeSteps),
-          _Steps(steps: recipe.steps),
+          ScaledAmountsNotice(servings: recipe.servingsTarget, base: recipe.serves),
+          _Steps(steps: recipe.displaySteps),
           if (!viewOnly) ...<Widget>[
             const SizedBox(height: AppDimens.lg),
             _RatingCard(recipe: recipe, store: store),

@@ -501,6 +501,8 @@
   "@servingsFor": {"placeholders": {"count": {"type": "int"}}},
   "servingsBase": "Original recipe serves {count}",
   "@servingsBase": {"placeholders": {"count": {"type": "int"}}},
+  "scaledAmountsNotice": "Amounts are adjusted for {count} people (original recipe serves {base}). Adjust seasoning, water and oil to taste.",
+  "@scaledAmountsNotice": {"placeholders": {"count": {"type": "int"}, "base": {"type": "int"}}},
   "servingsCapped": "Capped at 10× the recipe",
   "servingsUpdateFailed": "Couldn't change the number of people",
   "servingsFewer": "Fewer people",

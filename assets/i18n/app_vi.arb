@@ -409,6 +409,8 @@
   "@servingsFor": {"placeholders": {"count": {"type": "int"}}},
   "servingsBase": "Công thức gốc cho {count} người",
   "@servingsBase": {"placeholders": {"count": {"type": "int"}}},
+  "scaledAmountsNotice": "Lượng đã tính cho {count} người (công thức gốc {base} người). Gia vị, nước và dầu nên nêm, chỉnh lại theo thực tế.",
+  "@scaledAmountsNotice": {"placeholders": {"count": {"type": "int"}, "base": {"type": "int"}}},
   "servingsCapped": "Lượng tối đa gấp 10 công thức",
   "servingsUpdateFailed": "Không đổi được số người",
   "servingsFewer": "Bớt người",

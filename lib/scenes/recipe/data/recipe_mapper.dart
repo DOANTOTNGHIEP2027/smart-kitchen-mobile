@@ -58,6 +58,11 @@ Recipe mapRecipe(Map<String, dynamic> json) {
             .toList(growable: false)
         : null,
     servingsCapped: json['servingsCapped'] as bool? ?? false,
+    scaledSteps: json['scaledSteps'] is List<dynamic>
+        ? (json['scaledSteps'] as List<dynamic>)
+            .map((value) => _mapStep(Map<String, dynamic>.from(value as Map)))
+            .toList(growable: false)
+        : null,
   );
 }
 
