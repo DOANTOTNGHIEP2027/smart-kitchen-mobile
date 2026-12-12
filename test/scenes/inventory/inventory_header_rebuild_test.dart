@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -80,6 +81,70 @@ void main() {
     await store.dispose();
     await db.close();
   });
+
+  for (final width in <double>[320, 430, 800]) {
+    for (final textScale in <double>[1, 2]) {
+      testWidgets('banner kho vừa màn hình $width, cỡ chữ $textScale',
+          (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 1000);
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.runAsync(() async {
+          await dao.upsertItem(item('a', 'Gạo', 'Khô', low: true));
+          await store.init();
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          // Stub API không cấu hình sync; chỉ kiểm tra banner thống kê ở đây.
+          await store.clearSyncError();
+        });
+        await tester.pumpAppWidget(
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(textScale),
+              ),
+              child: const InventoryListScene(),
+            ),
+          ),
+          wrapInScaffold: false,
+        );
+        await tester.pump();
+
+        final labels = <String>[
+          'Tổng mặt hàng',
+          'Sắp hết hạn',
+          'Sắp hết hàng',
+        ];
+        final labelRects =
+            labels.map((label) => tester.getRect(find.text(label))).toList();
+        for (final rect in labelRects) {
+          expect(rect.left, greaterThanOrEqualTo(0));
+          expect(rect.right, lessThanOrEqualTo(width));
+        }
+        expect(labelRects[0].right, lessThanOrEqualTo(labelRects[1].left));
+        expect(labelRects[1].right, lessThanOrEqualTo(labelRects[2].left));
+        if (width == 800 && textScale == 1) {
+          expect(labelRects.map((rect) => rect.top).toSet(), hasLength(1),
+              reason: 'màn hình rộng giữ nhãn trên cùng một hàng');
+          for (final label in labels) {
+            final paragraph =
+                tester.renderObject<RenderParagraph>(find.text(label));
+            final boxes = paragraph.getBoxesForSelection(
+              TextSelection(baseOffset: 0, extentOffset: label.length),
+            );
+            expect(boxes.map((box) => box.top).toSet(), hasLength(1),
+                reason: 'màn hình rộng giữ nhãn một dòng');
+          }
+        }
+
+        await tester.tap(find.text('Sắp hết hàng'));
+        await tester.pump();
+        expect(store.statusFilter, InventoryStatusFilter.lowStock);
+        expect(find.byType(InventoryItemTile), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+  }
 
   testWidgets('hết lượng biến mất khỏi kho, số đếm và nhóm; DB vẫn giữ lịch sử',
       (tester) async {

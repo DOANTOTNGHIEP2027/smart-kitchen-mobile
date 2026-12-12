@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:get/get.dart';
@@ -142,9 +144,8 @@ class _InventoryListSceneState extends State<InventoryListScene> {
                               ),
                             ],
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: <Widget>[
+                          child: _InventoryStatsRow(
+                            items: <_StatItem>[
                               _StatItem(
                                 label: context.l10n.inventoryStatTotal,
                                 value: '${items.length}',
@@ -154,11 +155,6 @@ class _InventoryListSceneState extends State<InventoryListScene> {
                                     InventoryStatusFilter.all,
                                 onTap: () => store.toggleStatusFilter(
                                     InventoryStatusFilter.all),
-                              ),
-                              Container(
-                                width: 1,
-                                height: 32,
-                                color: AppColors.border,
                               ),
                               _StatItem(
                                 label: context.l10n.inventoryStatExpiring,
@@ -171,11 +167,6 @@ class _InventoryListSceneState extends State<InventoryListScene> {
                                     InventoryStatusFilter.expiring,
                                 onTap: () => store.toggleStatusFilter(
                                     InventoryStatusFilter.expiring),
-                              ),
-                              Container(
-                                width: 1,
-                                height: 32,
-                                color: AppColors.border,
                               ),
                               _StatItem(
                                 label: context.l10n.inventoryStatLowStock,
@@ -359,6 +350,38 @@ class _InventoryListSceneState extends State<InventoryListScene> {
   }
 }
 
+class _InventoryStatsRow extends StatelessWidget {
+  const _InventoryStatsRow({required this.items});
+
+  final List<_StatItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Đo cả nhãn, số đếm và cỡ chữ hệ thống; giữ bố cục cũ khi đủ chỗ.
+        final naturalWidth = items.fold<double>(
+              0,
+              (width, item) => width + item.naturalWidth(context),
+            ) +
+            items.length -
+            1;
+        final compact = naturalWidth > constraints.maxWidth;
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: <Widget>[
+            for (var index = 0; index < items.length; index++) ...<Widget>[
+              if (index > 0)
+                Container(width: 1, height: 32, color: AppColors.border),
+              if (compact) Expanded(child: items[index]) else items[index],
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _StatItem extends StatelessWidget {
   const _StatItem({
     required this.label,
@@ -377,6 +400,40 @@ class _StatItem extends StatelessWidget {
   /// Bộ lọc của ô này đang bật → nền nhạt để người dùng biết danh sách đã lọc.
   final bool selected;
   final VoidCallback onTap;
+
+  static const _labelStyle = TextStyle(
+    fontSize: 11,
+    color: AppColors.textSecondary,
+    fontWeight: FontWeight.w500,
+  );
+
+  TextStyle get _valueStyle => TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+        color: color,
+      );
+
+  double naturalWidth(BuildContext context) {
+    double textWidth(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: Theme.of(context).textTheme.bodyMedium!.merge(style),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.maybeLocaleOf(context),
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    // Padding ngang 10 mỗi bên; icon 16 và khoảng cách 4 trước số đếm.
+    return 20 +
+        math.max(
+            textWidth(label, _labelStyle), 20 + textWidth(value, _valueStyle));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -397,29 +454,22 @@ class _StatItem extends StatelessWidget {
   Widget _buildContent() {
     return Column(
       children: <Widget>[
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 4),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
-            ),
-          ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 4),
+              Text(value, style: _valueStyle),
+            ],
+          ),
         ),
         const SizedBox(height: 2),
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 11,
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w500,
-          ),
+          textAlign: TextAlign.center,
+          style: _labelStyle,
         ),
       ],
     );
