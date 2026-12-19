@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart' show rootBundle;
+
 // Ảnh minh họa được chọn từ ai-native/data/recipes.json.
 // Chỉ bổ sung ảnh trình bày; không thay đổi công thức, nguyên liệu hay dữ liệu BE.
 // URL backend luôn được ưu tiên. Không fuzzy-match tên món lúc chạy.
@@ -8,7 +12,26 @@ String? recipeImageUrl(
   if (thumbnailUrl != null && thumbnailUrl.trim().isNotEmpty) {
     return thumbnailUrl;
   }
-  return _seedImages[recipeId] ?? _nameImages[recipeName.trim().toLowerCase()];
+  final name = recipeName.trim().toLowerCase();
+  return _seedImages[recipeId] ?? _nameImages[name] ?? _kbImages[name];
+}
+
+/// Ảnh minh họa cho món KB, tra theo đúng tên món (chữ thường).
+///
+/// `assets/data/recipe_images.json` = {tên món: url}: ảnh gốc của nguồn nếu
+/// còn tải được, còn lại là ảnh kết quả đầu khi tìm tên món trên Cookpad, nên
+/// có thể không khớp 100%. Chỉ dùng cho demo/nghiên cứu.
+Map<String, String> _kbImages = const <String, String>{};
+
+/// Nạp bảng ảnh món KB; lỗi thì giữ bảng rỗng (món chỉ mất ảnh minh họa).
+Future<void> loadKbRecipeImages() async {
+  try {
+    final raw = await rootBundle.loadString('assets/data/recipe_images.json');
+    _kbImages = (jsonDecode(raw) as Map<String, dynamic>).map(
+        (name, url) => MapEntry(name.trim().toLowerCase(), url as String));
+  } catch (_) {
+    _kbImages = const <String, String>{};
+  }
 }
 
 const _seedImages = <String, String>{
