@@ -18,6 +18,7 @@ import '../domain/auth/auth_refresh_usecase.dart';
 import '../domain/auth/auth_revoke_usecase.dart';
 import '../stores/session_store.dart';
 import '../stores/theme_store.dart';
+import '../utils/recipe_images.dart';
 import '../scenes/auth/api/auth_api.dart';
 import '../scenes/auth/stores/auth_store.dart';
 import '../scenes/household/api/household_api.dart';
@@ -75,6 +76,7 @@ Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await EnvConfig.load();
+  await loadKbRecipeImages();
   final firebaseAvailable = await _initFirebase();
 
   final tokenStorage = TokenStorage();
